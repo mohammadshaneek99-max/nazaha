@@ -3,13 +3,13 @@
 class AppConfig {
   static const supabaseUrl = String.fromEnvironment(
     'NZ_SUPABASE_URL',
-    defaultValue: 'https://slkfyblvpewlxrifzrhg.supabase.co',
+    defaultValue: 'https://bzzpanwrwcxgjtainpwn.supabase.co',
   );
 
   /// المفتاح العام (publishable) — آمن للتضمين في التطبيق.
   static const supabaseKey = String.fromEnvironment(
     'NZ_SUPABASE_KEY',
-    defaultValue: 'sb_publishable_1otcwSg3NdpjsEmXJWJO7g_yxdXR2xP',
+    defaultValue: 'sb_publishable_K8YPHAg4TvQguB7V8s_tSg_DEQ5eZX0',
   );
 
   /// رمز الجامعة الافتراضي (يُغيَّر لكل جامعة عند البيع).
@@ -26,7 +26,7 @@ class AppConfig {
   static bool get microsoftEnabled => msClientId.isNotEmpty;
 
   /// رابط سياسة الخصوصية المنشورة (مطلوب في متجري Apple وGoogle).
-  static const privacyUrl = String.fromEnvironment('NZ_PRIVACY_URL', defaultValue: '');
+  static const privacyUrl = String.fromEnvironment('NZ_PRIVACY_URL', defaultValue: 'https://mohammadshaneek99-max.github.io/nazaha/privacy.html');
 
   static const appVersion = '1.0.0';
 
