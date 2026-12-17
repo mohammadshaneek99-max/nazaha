@@ -1,6 +1,6 @@
 # رفع نزاهة على TestFlight (يدوي من تبويب Actions).
 # نسخة TestFlight بدون صلاحيات القفل (Screen Time ووضع الامتحان) لحد ما توافق Apple عليها.
-# يحتاج سر المستودع ASC_KEY_P8 = محتوى ملف AuthKey_4FG9LY28MB.p8
+# يحتاج سر المستودع ASC_KEY_P8 = محتوى ملف AuthKey_KJXCK3U6UK.p8
 
 name: TestFlight
 
@@ -11,7 +11,7 @@ concurrency:
   group: testflight
 
 env:
-  ASC_KEY_ID: 4FG9LY28MB
+  ASC_KEY_ID: KJXCK3U6UK
   ASC_ISSUER_ID: 2c94b229-afb9-49c2-a355-6c31edc36807
   APPLE_TEAM_ID: TM4F2HT4N6
 
