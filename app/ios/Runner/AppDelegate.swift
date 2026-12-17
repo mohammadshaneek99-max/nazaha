@@ -1,0 +1,247 @@
+import AutomaticAssessmentConfiguration
+import DeviceActivity
+import FamilyControls
+import Flutter
+import ManagedSettings
+import UIKit
+
+// ملف واحد عمداً: AppDelegate.swift مُضاف مسبقاً لمشروع Xcode الذي يولّده Flutter،
+// فلا حاجة لإضافة ملفات Swift يدوياً للـ Runner.
+
+@main
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  override func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+  ) -> Bool {
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // قناة القفل "nazaha/lock"
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "NazahaLock") {
+      NazahaLock.shared.register(with: registrar.messenger())
+    }
+  }
+}
+
+/// قفل الآيفون:
+///  1) Automatic Assessment Configuration (وضع الامتحان الرسمي من Apple): يحصر الجهاز في التطبيق.
+///  2) Screen Time (ManagedSettings): درع على كل التطبيقات يبقى حتى بعد إعادة التشغيل،
+///     ويُرفع تلقائياً عند نهاية الامتحان عبر امتداد DeviceActivityMonitor (NazahaMonitor).
+/// يتطلب الاستحقاقات: com.apple.developer.family-controls و com.apple.developer.automatic-assessment-configuration
+final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
+    static let shared = NazahaLock()
+    static let appGroup = "group.jo.nazaha"
+    static let storeName = ManagedSettingsStore.Name("nazaha")
+    static let activityName = DeviceActivityName("nazaha.exam")
+
+    private let defaults = UserDefaults(suiteName: NazahaLock.appGroup) ?? .standard
+    private var assessment: AEAssessmentSession?
+    private var screenOn = true
+
+    func register(with messenger: FlutterBinaryMessenger) {
+        let ch = FlutterMethodChannel(name: "nazaha/lock", binaryMessenger: messenger)
+        ch.setMethodCallHandler { [weak self] call, result in
+            guard let self = self else { return }
+            let args = call.arguments as? [String: Any] ?? [:]
+            switch call.method {
+            case "configure":
+                self.defaults.set(args["url"], forKey: "url")
+                self.defaults.set(args["key"], forKey: "key")
+                self.defaults.set(args["token"], forKey: "token")
+                result(nil)
+            case "clear":
+                self.defaults.removeObject(forKey: "token")
+                result(nil)
+            case "permissions":
+                result(["screen_time": AuthorizationCenter.shared.authorizationStatus == .approved])
+            case "request":
+                if (args["kind"] as? String) == "screen_time" {
+                    Task {
+                        do {
+                            try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+                            result(true)
+                        } catch {
+                            result(false)
+                        }
+                    }
+                } else {
+                    result(false)
+                }
+            case "startLock":
+                let ms = (args["endsAtMs"] as? NSNumber)?.doubleValue ?? 0
+                result(self.startLock(
+                    endsAt: Date(timeIntervalSince1970: ms / 1000),
+                    title: args["title"] as? String ?? "امتحان",
+                    sessionId: args["sessionId"] as? String))
+            case "stopLock":
+                self.stopLock()
+                result(nil)
+            case "setPowerApproved":
+                self.defaults.set(args["value"] as? Bool ?? false, forKey: "powerApproved")
+                result(nil)
+            case "state":
+                let active = self.isActive
+                result([
+                    "locked": active,
+                    "endsAtMs": active ? NSNumber(value: Int64(self.endsAt.timeIntervalSince1970 * 1000)) : NSNull(),
+                    "title": self.defaults.string(forKey: "title") ?? "امتحان",
+                    "sessionId": self.defaults.string(forKey: "sessionId") ?? NSNull(),
+                    "screenOn": self.screenOn,
+                ])
+            case "drainEvents":
+                let ev = self.defaults.array(forKey: "events") ?? []
+                self.defaults.set([], forKey: "events")
+                result(ev)
+            case "battery":
+                result(self.battery)
+            default:
+                result(FlutterMethodNotImplemented)
+            }
+        }
+
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(screenOff), name: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil)
+        nc.addObserver(self, selector: #selector(screenOnNotif), name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+        UIDevice.current.isBatteryMonitoringEnabled = true
+
+        // بعد إعادة تشغيل التطبيق أثناء امتحان: نعيد وضع الامتحان
+        if isActive { beginAssessment() } else if defaults.bool(forKey: "locked") { stopLock() }
+    }
+
+    // MARK: - الحالة
+
+    private var endsAt: Date { Date(timeIntervalSince1970: defaults.double(forKey: "endsAt")) }
+    private var isActive: Bool { defaults.bool(forKey: "locked") && Date() < endsAt }
+    private var battery: Int {
+        let l = UIDevice.current.batteryLevel
+        return l < 0 ? -1 : Int(l * 100)
+    }
+
+    private func addEvent(_ type: String, _ detail: [String: Any] = [:]) {
+        var ev = defaults.array(forKey: "events") ?? []
+        ev.append(["type": type, "at": Int64(Date().timeIntervalSince1970 * 1000), "battery": battery, "detail": detail])
+        if ev.count > 100 { ev.removeFirst(ev.count - 100) }
+        defaults.set(ev, forKey: "events")
+    }
+
+    // MARK: - القفل
+
+    private func startLock(endsAt: Date, title: String, sessionId: String?) -> Bool {
+        guard endsAt > Date() else { return false }
+        let wasActive = isActive && defaults.string(forKey: "sessionId") == sessionId
+        defaults.set(true, forKey: "locked")
+        defaults.set(endsAt.timeIntervalSince1970, forKey: "endsAt")
+        defaults.set(title, forKey: "title")
+        defaults.set(sessionId, forKey: "sessionId")
+        defaults.set(false, forKey: "powerApproved")
+        if !wasActive { addEvent("lock_started") }
+
+        var ok = true
+        // 1) درع Screen Time على كل التطبيقات والمواقع
+        if AuthorizationCenter.shared.authorizationStatus == .approved {
+            let store = ManagedSettingsStore(named: NazahaLock.storeName)
+            store.shield.applicationCategories = .all()
+            store.shield.webDomainCategories = .all()
+            store.application.denyAppRemoval = true
+            scheduleUnlock(at: endsAt)
+        } else {
+            ok = false
+        }
+        // 2) وضع الامتحان الرسمي
+        beginAssessment()
+        return ok
+    }
+
+    /// DeviceActivity يحتاج نافذة 15 دقيقة على الأقل، فنبدأ النافذة قبل الآن عند الحاجة.
+    private func scheduleUnlock(at end: Date) {
+        let cal = Calendar.current
+        let start = min(Date(), end.addingTimeInterval(-16 * 60))
+        let comps: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        let schedule = DeviceActivitySchedule(
+            intervalStart: cal.dateComponents(comps, from: start),
+            intervalEnd: cal.dateComponents(comps, from: end),
+            repeats: false)
+        let center = DeviceActivityCenter()
+        center.stopMonitoring([NazahaLock.activityName])
+        do {
+            try center.startMonitoring(NazahaLock.activityName, during: schedule)
+        } catch {
+            addEvent("lock_failed", ["reason": "schedule"])
+        }
+    }
+
+    private func beginAssessment() {
+        guard assessment == nil || assessment?.isActive == false else { return }
+        let s = AEAssessmentSession(configuration: AEAssessmentConfiguration())
+        s.delegate = self
+        assessment = s
+        s.begin()
+    }
+
+    private func stopLock() {
+        if defaults.bool(forKey: "locked") { addEvent("lock_ended") }
+        defaults.set(false, forKey: "locked")
+        defaults.set(false, forKey: "powerApproved")
+        ManagedSettingsStore(named: NazahaLock.storeName).clearAllSettings()
+        DeviceActivityCenter().stopMonitoring([NazahaLock.activityName])
+        if let s = assessment, s.isActive { s.end() }
+        assessment = nil
+    }
+
+    // MARK: - AEAssessmentSessionDelegate
+
+    func assessmentSessionDidBegin(_ session: AEAssessmentSession) {}
+
+    func assessmentSession(_ session: AEAssessmentSession, failedToBeginWithError error: Error) {
+        addEvent("lock_failed", ["reason": "aac", "error": error.localizedDescription])
+    }
+
+    func assessmentSession(_ session: AEAssessmentSession, wasInterruptedWithError error: Error) {
+        // مثلاً محاولة إنهاء الوضع بطريقة غير مسموحة
+        addEvent("exit_attempt", ["kind": "aac_interrupted"])
+        session.end()
+        assessment = nil
+        if isActive { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.beginAssessment() } }
+    }
+
+    func assessmentSessionDidEnd(_ session: AEAssessmentSession) {
+        if isActive {
+            // انتهى الوضع والامتحان ما زال جارياً → نعيده
+            assessment = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.beginAssessment() }
+        }
+    }
+
+    // MARK: - الشاشة + نبض سريع قبل أن يُعلّق النظام التطبيق
+
+    @objc private func screenOff() {
+        screenOn = false
+        guard isActive else { return }
+        addEvent("screen_off")
+        var task: UIBackgroundTaskIdentifier = .invalid
+        task = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(task) }
+        heartbeat(status: "screen_off") { UIApplication.shared.endBackgroundTask(task) }
+    }
+
+    @objc private func screenOnNotif() {
+        screenOn = true
+        if isActive { addEvent("screen_on") }
+    }
+
+    private func heartbeat(status: String, done: @escaping () -> Void) {
+        guard let url = defaults.string(forKey: "url"), let key = defaults.string(forKey: "key"),
+              let token = defaults.string(forKey: "token"),
+              let u = URL(string: "\(url)/rest/v1/rpc/nz_student_state") else { done(); return }
+        var req = URLRequest(url: u, timeoutInterval: 8)
+        req.httpMethod = "POST"
+        req.setValue(key, forHTTPHeaderField: "apikey")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let body: [String: Any] = ["p_token": token, "p_battery": battery, "p_status": status,
+                                   "p_locked": isActive, "p_screen_on": screenOn]
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        URLSession.shared.dataTask(with: req) { _, _, _ in done() }.resume()
+    }
+}

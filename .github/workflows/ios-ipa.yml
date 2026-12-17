@@ -1,0 +1,98 @@
+# بناء ملف IPA لتطبيق نزاهة على جهاز Mac سحابي من GitHub (مجاني للمستودعات العامة، ودقائق مجانية للخاصة).
+#
+# بدون أسرار التوقيع: يبني نسخة غير موقّعة (للتأكد أن الكود يُبنى بنجاح فقط، لا تُثبَّت على آيفون).
+# مع الأسرار التالية في Settings > Secrets and variables > Actions يبني IPA موقّعاً قابلاً للتثبيت:
+#   IOS_P12_BASE64         شهادة Apple (ملف .p12) بصيغة base64
+#   IOS_P12_PASSWORD       كلمة مرور ملف .p12
+#   IOS_PROFILE_BASE64     ملف Provisioning Profile (.mobileprovision) بصيغة base64
+#   IOS_TEAM_ID            معرّف الفريق في حساب Apple Developer (10 أحرف)
+#   IOS_EXPORT_METHOD      development أو ad-hoc أو app-store (الافتراضي development)
+
+name: iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      HAS_SIGNING: ${{ secrets.IOS_P12_BASE64 != '' }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: توليد ملفات المنصات وإعدادها
+        run: |
+          flutter create --org jo --project-name nazaha --platforms android,ios .
+          flutter pub get
+          python3 tool/setup_native.py
+          cd ios && pod install --repo-update && cd ..
+          python3 tool/setup_native.py
+
+      - name: بناء غير موقّع (تحقق من سلامة الكود)
+        if: ${{ env.HAS_SIGNING != 'true' }}
+        run: |
+          flutter build ios --release --no-codesign
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa && zip -qr nazaha-unsigned.ipa Payload
+
+      - name: تثبيت الشهادة وملف التوقيع
+        if: ${{ env.HAS_SIGNING == 'true' }}
+        env:
+          P12: ${{ secrets.IOS_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROFILE_BASE64 }}
+        run: |
+          KC=$RUNNER_TEMP/nz.keychain-db; KP=$(uuidgen)
+          echo "$P12" | base64 --decode > $RUNNER_TEMP/cert.p12
+          echo "$PROFILE" | base64 --decode > $RUNNER_TEMP/nz.mobileprovision
+          security create-keychain -p "$KP" $KC
+          security set-keychain-settings -lut 21600 $KC
+          security unlock-keychain -p "$KP" $KC
+          security import $RUNNER_TEMP/cert.p12 -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k $KC
+          security set-key-partition-list -S apple-tool:,apple: -k "$KP" $KC
+          security list-keychain -d user -s $KC
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" /dev/stdin <<< "$(security cms -D -i $RUNNER_TEMP/nz.mobileprovision)")
+          NAME=$(/usr/libexec/PlistBuddy -c "Print Name" /dev/stdin <<< "$(security cms -D -i $RUNNER_TEMP/nz.mobileprovision)")
+          cp $RUNNER_TEMP/nz.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+          echo "PROFILE_NAME=$NAME" >> $GITHUB_ENV
+
+      - name: بناء IPA موقّع
+        if: ${{ env.HAS_SIGNING == 'true' }}
+        env:
+          TEAM: ${{ secrets.IOS_TEAM_ID }}
+          METHOD: ${{ secrets.IOS_EXPORT_METHOD || 'development' }}
+        run: |
+          cat > $RUNNER_TEMP/export.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>$METHOD</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict><key>jo.nazaha</key><string>$PROFILE_NAME</string></dict>
+          </dict></plist>
+          EOF
+          # توقيع يدوي لهدف Runner فقط
+          perl -0pi -e "s/PRODUCT_BUNDLE_IDENTIFIER = jo\.nazaha;/CODE_SIGN_STYLE = Manual;\n\t\t\t\tDEVELOPMENT_TEAM = $TEAM;\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = \"$PROFILE_NAME\";\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = jo.nazaha;/g" ios/Runner.xcodeproj/project.pbxproj
+          flutter build ipa --release --export-options-plist=$RUNNER_TEMP/export.plist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nazaha-ios
+          path: |
+            app/build/ipa/*.ipa
+          if-no-files-found: error

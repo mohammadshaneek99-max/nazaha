@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""
+يُشغَّل مرة واحدة بعد:  flutter create --org jo --project-name nazaha --platforms android,ios .
+يعدّل الملفات التي يولّدها Flutter (ولا يلمس ملفات نزاهة الموجودة مسبقاً):
+  - أندرويد: minSdk 26 + رابط العودة لدخول Microsoft
+  - آيفون: iOS 16، الأذونات في Info.plist، الاستحقاقات، رابط العودة
+الاستخدام:  python tool/setup_native.py
+"""
+import os
+import plistlib
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCHEME = "jo.nazaha"
+ok, warn = [], []
+
+
+def p(*parts):
+    return os.path.join(ROOT, *parts)
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def write(path, s):
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(s)
+
+
+# ---------------- أندرويد ----------------
+def android():
+    kts, groovy = p("android", "app", "build.gradle.kts"), p("android", "app", "build.gradle")
+    path = kts if os.path.exists(kts) else groovy
+    if not os.path.exists(path):
+        warn.append("لم أجد android/app/build.gradle(.kts) — شغّل flutter create أولاً")
+        return
+    s = read(path)
+    is_kts = path.endswith(".kts")
+    s2 = re.sub(r"minSdk(Version)?\s*=?\s*flutter\.minSdkVersion", "minSdk = 26" if is_kts else "minSdkVersion 26", s)
+    s2 = re.sub(r"minSdk(Version)?\s*=?\s*(1\d|2[0-5])\b", "minSdk = 26" if is_kts else "minSdkVersion 26", s2)
+    if "appAuthRedirectScheme" not in s2:
+        line = (f'        manifestPlaceholders["appAuthRedirectScheme"] = "{SCHEME}"\n' if is_kts
+                else f"        manifestPlaceholders += [appAuthRedirectScheme: '{SCHEME}']\n")
+        s2 = re.sub(r"(defaultConfig\s*\{\s*\n)", r"\1" + line.replace("\\", "\\\\"), s2, count=1)
+    if s2 != s:
+        write(path, s2)
+    ok.append("أندرويد: minSdk 26 + appAuthRedirectScheme")
+
+    # حذف MainActivity مكرر إن أنشأه flutter create في مسار آخر
+    kroot = p("android", "app", "src", "main", "kotlin")
+    ours = os.path.join(kroot, "jo", "nazaha", "MainActivity.kt")
+    for d, _, files in os.walk(kroot):
+        for f in files:
+            fp = os.path.join(d, f)
+            if f == "MainActivity.kt" and os.path.abspath(fp) != os.path.abspath(ours):
+                os.remove(fp)
+                warn.append(f"حُذف MainActivity مكرر: {fp}")
+
+
+# ---------------- آيفون ----------------
+def ios():
+    plist_path = p("ios", "Runner", "Info.plist")
+    if not os.path.exists(plist_path):
+        warn.append("لم أجد ios/Runner/Info.plist")
+        return
+    with open(plist_path, "rb") as f:
+        pl = plistlib.load(f)
+    pl["CFBundleDisplayName"] = "نزاهة"
+    pl["CFBundleDevelopmentRegion"] = "ar"
+    pl["CFBundleLocalizations"] = ["ar"]
+    pl["NSBluetoothAlwaysUsageDescription"] = "يتواصل نزاهة مع جهاز المراقب بالبلوتوث أثناء الامتحان حتى بدون إنترنت، ويكشف الأجهزة القريبة عند الفحص."
+    pl["NSCameraUsageDescription"] = "يستخدم المراقب الكاميرا لمسح رمز QR الخاص بالطالب."
+    modes = set(pl.get("UIBackgroundModes", []))
+    modes.update(["bluetooth-peripheral", "bluetooth-central"])
+    pl["UIBackgroundModes"] = sorted(modes)
+    types = pl.get("CFBundleURLTypes", [])
+    if not any(SCHEME in t.get("CFBundleURLSchemes", []) for t in types):
+        types.append({"CFBundleURLName": "nazaha-auth", "CFBundleURLSchemes": [SCHEME]})
+    pl["CFBundleURLTypes"] = types
+    pl["UISupportedInterfaceOrientations"] = ["UIInterfaceOrientationPortrait"]
+    with open(plist_path, "wb") as f:
+        plistlib.dump(pl, f)
+    ok.append("آيفون: Info.plist (بلوتوث، كاميرا، خلفية، رابط العودة)")
+
+    podfile = p("ios", "Podfile")
+    if os.path.exists(podfile):
+        s = read(podfile)
+        s2 = re.sub(r"^#?\s*platform :ios, '[\d.]+'", "platform :ios, '16.0'", s, flags=re.M)
+        if "platform :ios" not in s2:
+            s2 = "platform :ios, '16.0'\n" + s2
+        # permission_handler على آيفون يحتاج تفعيل كل إذن صراحة، وإلا يُرفض دائماً
+        if "PERMISSION_BLUETOOTH=1" not in s2 and "flutter_additional_ios_build_settings(target)" in s2:
+            s2 = s2.replace(
+                "flutter_additional_ios_build_settings(target)",
+                "flutter_additional_ios_build_settings(target)\n"
+                "    target.build_configurations.each do |config|\n"
+                "      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= [\n"
+                "        '$(inherited)', 'PERMISSION_BLUETOOTH=1', 'PERMISSION_CAMERA=1', 'PERMISSION_NOTIFICATIONS=1',\n"
+                "      ]\n"
+                "    end",
+                1,
+            )
+        write(podfile, s2)
+        ok.append("آيفون: Podfile iOS 16 + أذونات permission_handler")
+    else:
+        warn.append("آيفون: Podfile غير موجود بعد — شغّل flutter build ios مرة ثم أعد تشغيل هذا السكربت")
+
+    pbx = p("ios", "Runner.xcodeproj", "project.pbxproj")
+    if os.path.exists(pbx):
+        s = read(pbx)
+        s = re.sub(r"IPHONEOS_DEPLOYMENT_TARGET = [\d.]+;", "IPHONEOS_DEPLOYMENT_TARGET = 16.0;", s)
+        if "CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;" not in s:
+            s = s.replace(
+                f"PRODUCT_BUNDLE_IDENTIFIER = {SCHEME};",
+                f"CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = {SCHEME};",
+            )
+        write(pbx, s)
+        ok.append("آيفون: الهدف 16.0 + Runner.entitlements")
+    warn.append("آيفون: أضف في Xcode هدف «Device Activity Monitor Extension» باسم NazahaMonitor واستبدل ملفه بـ ios/NazahaMonitor/NazahaMonitor.swift (انظر docs/SETUP.md)")
+
+
+if __name__ == "__main__":
+    android()
+    ios()
+    for m in ok:
+        print("✓", m)
+    for m in warn:
+        print("!", m)
+    sys.exit(0)

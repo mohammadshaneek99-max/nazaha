@@ -1,0 +1,194 @@
+package jo.nazaha
+
+import android.app.NotificationManager
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.net.VpnService
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.view.WindowManager
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import org.json.JSONObject
+
+class MainActivity : FlutterActivity() {
+    private lateinit var store: LockStore
+    private var lastLeaveEvent = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        store = LockStore(this)
+        applyLockWindow()
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        store = LockStore(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nazaha/lock").setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "configure" -> {
+                        store.url = call.argument<String>("url")
+                        store.key = call.argument<String>("key")
+                        store.token = call.argument<String>("token")
+                        result.success(null)
+                    }
+                    "clear" -> { store.clearAuth(); result.success(null) }
+                    "permissions" -> result.success(permissions())
+                    "request" -> { request(call.argument<String>("kind") ?: ""); result.success(true) }
+                    "startLock" -> result.success(startLock(
+                        (call.argument<Number>("endsAtMs") ?: 0).toLong(),
+                        call.argument<String>("title") ?: "امتحان",
+                        call.argument<String>("sessionId"),
+                        call.argument<Int>("bleCode") ?: 0,
+                        call.argument<Int>("bleId") ?: 0,
+                    ))
+                    "stopLock" -> { stopLock(); result.success(null) }
+                    "setPowerApproved" -> {
+                        store.powerApproved = call.argument<Boolean>("value") == true
+                        result.success(null)
+                    }
+                    "state" -> result.success(mapOf(
+                        "locked" to store.isActive(),
+                        "endsAtMs" to if (store.isActive()) store.endsAtMs else null,
+                        "title" to store.title,
+                        "sessionId" to store.sessionId,
+                        "screenOn" to store.screenOn,
+                    ))
+                    "drainEvents" -> {
+                        val arr = store.drainEvents()
+                        val list = ArrayList<Map<String, Any?>>()
+                        for (i in 0 until arr.length()) list.add(jsonToMap(arr.getJSONObject(i)))
+                        result.success(list)
+                    }
+                    "battery" -> result.success(Util.battery(this))
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("NZ_NATIVE", e.message, null)
+            }
+        }
+    }
+
+    // ---------------- الأذونات ----------------
+    private fun permissions(): Map<String, Boolean> {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        return mapOf(
+            "accessibility" to Util.accessibilityEnabled(this),
+            "overlay" to Settings.canDrawOverlays(this),
+            "dnd" to nm.isNotificationPolicyAccessGranted,
+            "vpn" to (VpnService.prepare(this) == null),
+            "device_admin" to dpm.isAdminActive(ComponentName(this, NazahaAdminReceiver::class.java)),
+            "battery" to pm.isIgnoringBatteryOptimizations(packageName),
+        )
+    }
+
+    private fun request(kind: String) {
+        val pkg = Uri.parse("package:$packageName")
+        val intent: Intent? = when (kind) {
+            "accessibility" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            "overlay" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)
+            "dnd" -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+            "vpn" -> VpnService.prepare(this)
+            "device_admin" -> Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+                putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, ComponentName(this@MainActivity, NazahaAdminReceiver::class.java))
+                putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "يمنع حذف تطبيق نزاهة أثناء الامتحان فقط.")
+            }
+            "battery" -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg)
+            else -> null
+        }
+        if (intent != null) {
+            try {
+                if (kind == "vpn" || kind == "device_admin") startActivityForResult(intent, 4711) else startActivity(intent)
+            } catch (_: Exception) {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))
+            }
+        }
+    }
+
+    // ---------------- القفل ----------------
+    private fun startLock(endsAt: Long, title: String, sessionId: String?, bleCode: Int, bleId: Int): Boolean {
+        if (endsAt <= System.currentTimeMillis()) return false
+        val wasActive = store.isActive() && store.sessionId == sessionId
+        store.startLock(endsAt, title, sessionId, bleCode, bleId)
+        if (!wasActive) store.addEvent("lock_started", Util.battery(this))
+        LockService.start(this)
+        applyLockWindow()
+        // الحجز الأساسي يعتمد على خدمة إمكانية الوصول
+        return Util.accessibilityEnabled(this)
+    }
+
+    private fun stopLock() {
+        if (store.locked) store.addEvent("lock_ended", Util.battery(this))
+        store.clearLock()
+        LockService.stop(this)
+        applyLockWindow()
+    }
+
+    /** أثناء القفل: يظهر التطبيق فوق شاشة القفل، ويُثبَّت (Screen pinning) كطبقة إضافية. */
+    private fun applyLockWindow() {
+        val active = store.isActive()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(active)
+        } else {
+            @Suppress("DEPRECATION")
+            if (active) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+        }
+        if (active) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) // منع تصوير الشاشة
+            try { startLockTask() } catch (_: Exception) {}
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            try { stopLockTask() } catch (_: Exception) {}
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyLockWindow()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // ضغط زر الرئيسية أثناء القفل: خدمة إمكانية الوصول تعيده، ونسجّل المحاولة مرة كل 20 ثانية
+        if (store.isActive()) {
+            val now = System.currentTimeMillis()
+            if (now - lastLeaveEvent > 20_000) {
+                lastLeaveEvent = now
+                store.addEvent("exit_attempt", Util.battery(this), JSONObject().put("via", "home"))
+            }
+            Util.bringToFront(this)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (store.isActive()) return
+        @Suppress("DEPRECATION")
+        super.onBackPressed()
+    }
+
+    private fun jsonToMap(o: JSONObject): Map<String, Any?> {
+        val m = HashMap<String, Any?>()
+        val it = o.keys()
+        while (it.hasNext()) {
+            val k = it.next()
+            val v = o.get(k)
+            m[k] = when (v) {
+                is JSONObject -> jsonToMap(v)
+                JSONObject.NULL -> null
+                else -> v
+            }
+        }
+        return m
+    }
+}

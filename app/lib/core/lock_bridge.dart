@@ -1,0 +1,96 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+
+import '../config.dart';
+
+/// جسر إلى كود القفل الأصلي:
+/// أندرويد: android/app/src/main/kotlin/jo/nazaha/*.kt
+/// آيفون:   ios/Runner/AppDelegate.swift (class NazahaLock)
+class LockBridge {
+  LockBridge._();
+  static final LockBridge instance = LockBridge._();
+
+  static const _ch = MethodChannel('nazaha/lock');
+
+  Future<T?> _call<T>(String m, [dynamic args]) async {
+    try {
+      return await _ch.invokeMethod<T>(m, args);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  /// يمرر بيانات الاتصال حتى يرسل الكود الأصلي النبض في الخلفية.
+  Future<void> configure(String token) => _call('configure', {
+        'url': AppConfig.supabaseUrl,
+        'key': AppConfig.supabaseKey,
+        'token': token,
+        'companyId': AppConfig.bleCompanyId,
+      });
+
+  Future<void> clear() => _call('clear');
+
+  /// الأذونات المطلوبة وحالتها. المفاتيح تختلف حسب النظام.
+  Future<Map<String, bool>> permissions() async {
+    final r = await _call<Map>('permissions');
+    if (r == null) return {};
+    return r.map((k, v) => MapEntry(k.toString(), v == true));
+  }
+
+  Future<bool> request(String kind) async => (await _call<bool>('request', {'kind': kind})) ?? false;
+
+  Future<bool> startLock({
+    required DateTime endsAt,
+    required String title,
+    required String sessionId,
+    required int bleCode,
+    required int bleId,
+  }) async =>
+      (await _call<bool>('startLock', {
+        'endsAtMs': endsAt.millisecondsSinceEpoch,
+        'title': title,
+        'sessionId': sessionId,
+        'bleCode': bleCode,
+        'bleId': bleId,
+      })) ??
+      false;
+
+  Future<void> stopLock() => _call('stopLock');
+
+  Future<void> setPowerApproved(bool v) => _call('setPowerApproved', {'value': v});
+
+  Future<NativeLockState> state() async {
+    final r = await _call<Map>('state');
+    if (r == null) return const NativeLockState(locked: false);
+    return NativeLockState(
+      locked: r['locked'] == true,
+      endsAt: r['endsAtMs'] is int ? DateTime.fromMillisecondsSinceEpoch(r['endsAtMs'] as int) : null,
+      title: r['title'] as String?,
+      sessionId: r['sessionId'] as String?,
+      screenOn: r['screenOn'] != false,
+    );
+  }
+
+  /// الأحداث المخزنة في الكود الأصلي (محاولة خروج، إطفاء، إقلاع...).
+  Future<List<Map<String, dynamic>>> drainEvents() async {
+    final r = await _call<List>('drainEvents');
+    if (r == null) return [];
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<int?> battery() => _call<int>('battery');
+
+  static bool get supported => Platform.isAndroid || Platform.isIOS;
+}
+
+class NativeLockState {
+  final bool locked;
+  final DateTime? endsAt;
+  final String? title;
+  final String? sessionId;
+  final bool screenOn;
+  const NativeLockState({required this.locked, this.endsAt, this.title, this.sessionId, this.screenOn = true});
+}

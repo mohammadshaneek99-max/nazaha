@@ -1,0 +1,48 @@
+name: nazaha
+description: نزاهة — نظام نزاهة الامتحانات الجامعية
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.7.0 <4.0.0"
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  http: ^1.2.2
+  crypto: ^3.0.6
+  flutter_secure_storage: ^9.2.2
+  shared_preferences: ^2.3.2
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^6.0.2
+  sensors_plus: ^6.1.0
+  flutter_reactive_ble: ^5.3.1
+  flutter_ble_peripheral: ^1.2.6
+  battery_plus: ^6.1.0
+  device_info_plus: ^11.1.0
+  permission_handler: ^11.3.1
+  wakelock_plus: ^1.2.8
+  flutter_appauth: ^8.0.2
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Plex
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700

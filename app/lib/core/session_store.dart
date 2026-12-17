@@ -1,0 +1,130 @@
+import 'dart:convert';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+/// بيانات الدخول المحفوظة على الجهاز بشكل مشفّر.
+class Account {
+  final String id;
+  final String role; // student | proctor | admin
+  final String fullName;
+  final String? number;
+  final String? faculty;
+  final String? email;
+  final String institutionCode;
+  final String institutionName;
+
+  Account({
+    required this.id,
+    required this.role,
+    required this.fullName,
+    required this.institutionCode,
+    required this.institutionName,
+    this.number,
+    this.faculty,
+    this.email,
+  });
+
+  bool get isStudent => role == 'student';
+  bool get isStaff => role == 'proctor' || role == 'admin';
+
+  factory Account.fromLogin(Map<String, dynamic> j) {
+    final a = j['account'] as Map<String, dynamic>;
+    final i = j['institution'] as Map<String, dynamic>;
+    return Account(
+      id: a['id'] as String,
+      role: a['role'] as String,
+      fullName: a['full_name'] as String,
+      number: a['university_number'] as String?,
+      faculty: a['faculty'] as String?,
+      email: a['email'] as String?,
+      institutionCode: i['code'] as String,
+      institutionName: i['name'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'role': role,
+        'full_name': fullName,
+        'number': number,
+        'faculty': faculty,
+        'email': email,
+        'inst_code': institutionCode,
+        'inst_name': institutionName,
+      };
+
+  factory Account.fromJson(Map<String, dynamic> j) => Account(
+        id: j['id'] as String,
+        role: j['role'] as String,
+        fullName: j['full_name'] as String,
+        number: j['number'] as String?,
+        faculty: j['faculty'] as String?,
+        email: j['email'] as String?,
+        institutionCode: j['inst_code'] as String,
+        institutionName: j['inst_name'] as String,
+      );
+}
+
+class SessionData {
+  final String token;
+  final String deviceId;
+  final String qrSecret;
+  final Account account;
+  SessionData({required this.token, required this.deviceId, required this.qrSecret, required this.account});
+}
+
+class SessionStore {
+  SessionStore._();
+  static final SessionStore instance = SessionStore._();
+
+  static const _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
+  );
+
+  SessionData? current;
+
+  Future<SessionData?> load() async {
+    try {
+      final token = await _storage.read(key: 'nz_token');
+      final dev = await _storage.read(key: 'nz_device');
+      final sec = await _storage.read(key: 'nz_secret');
+      final acc = await _storage.read(key: 'nz_account');
+      if (token == null || dev == null || sec == null || acc == null) return null;
+      current = SessionData(
+        token: token,
+        deviceId: dev,
+        qrSecret: sec,
+        account: Account.fromJson(jsonDecode(acc) as Map<String, dynamic>),
+      );
+      return current;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<SessionData> saveLogin(Map<String, dynamic> j) async {
+    final s = SessionData(
+      token: j['token'] as String,
+      deviceId: (j['device'] as Map)['id'] as String,
+      qrSecret: (j['device'] as Map)['qr_secret'] as String,
+      account: Account.fromLogin(j),
+    );
+    await _storage.write(key: 'nz_token', value: s.token);
+    await _storage.write(key: 'nz_device', value: s.deviceId);
+    await _storage.write(key: 'nz_secret', value: s.qrSecret);
+    await _storage.write(key: 'nz_account', value: jsonEncode(s.account.toJson()));
+    current = s;
+    return s;
+  }
+
+  Future<void> clear() async {
+    current = null;
+    for (final k in ['nz_token', 'nz_device', 'nz_secret', 'nz_account']) {
+      await _storage.delete(key: k);
+    }
+  }
+
+  Future<bool> get permissionsDone async => (await _storage.read(key: 'nz_perms_done')) == '1';
+  Future<void> setPermissionsDone() => _storage.write(key: 'nz_perms_done', value: '1');
+}

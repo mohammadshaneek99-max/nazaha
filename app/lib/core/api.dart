@@ -1,0 +1,129 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../config.dart';
+
+/// خطأ من الخادم برمز NZ_* أو خطأ شبكة.
+class ApiError implements Exception {
+  final String code;
+  final String? detail;
+  final bool network;
+  ApiError(this.code, {this.detail, this.network = false});
+
+  bool get isAuth => code == 'NZ_AUTH' || code == 'NZ_DEVICE_REVOKED';
+
+  String get message => errorText(code, detail);
+
+  @override
+  String toString() => 'ApiError($code)';
+}
+
+String errorText(String code, [String? detail]) {
+  switch (code) {
+    case 'NZ_BAD_LOGIN':
+      return 'الرقم الجامعي أو كلمة المرور غير صحيحة';
+    case 'NZ_NEEDS_ACTIVATION':
+      return 'حسابك يحتاج تفعيلاً أول مرة';
+    case 'NZ_BAD_ACTIVATION':
+      return 'بيانات التفعيل غير صحيحة';
+    case 'NZ_ALREADY_ACTIVE':
+      return 'الحساب مفعّل مسبقاً، سجّل الدخول بكلمة المرور';
+    case 'NZ_WEAK_PASSWORD':
+      return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
+    case 'NZ_RATE':
+      return 'محاولات كثيرة. حاول بعد 15 دقيقة';
+    case 'NZ_AUTH':
+      return 'انتهت الجلسة، سجّل الدخول من جديد';
+    case 'NZ_DEVICE_REVOKED':
+      return 'تم تسجيل الدخول من جهاز آخر';
+    case 'NZ_FORBIDDEN':
+      return 'لا تملك صلاحية لهذا الإجراء';
+    case 'NZ_IN_EXAM':
+      return 'لا يمكن تنفيذ هذا أثناء امتحان جارٍ';
+    case 'NZ_BAD_QR':
+      return 'الرمز غير صالح أو منتهي. اطلب من الطالب تحديث الشاشة';
+    case 'NZ_BAD_CODE':
+      return 'الرمز اليدوي غير صحيح';
+    case 'NZ_IN_OTHER_SESSION':
+      return 'الطالب مسجّل في جلسة أخرى${detail != null ? ': $detail' : ''}';
+    case 'NZ_SESSION_ENDED':
+      return 'انتهت هذه الجلسة';
+    case 'NZ_ALREADY_STARTED':
+      return 'الامتحان بدأ مسبقاً';
+    case 'NZ_NO_STUDENTS':
+      return 'امسح طالباً واحداً على الأقل قبل البدء';
+    case 'NZ_NOT_FOUND':
+      return 'غير موجود';
+    case 'NZ_NOT_ENROLLED':
+      return 'حسابك غير مسجّل في نزاهة. راجع عمادة القبول والتسجيل';
+    case 'NZ_MS_NOT_CONFIGURED':
+      return 'الدخول بحساب الجامعة غير مفعّل بعد';
+    case 'NZ_MS_TOKEN_INVALID':
+      return 'تعذّر التحقق من حساب الجامعة';
+    case 'NZ_NETWORK':
+      return 'لا يوجد اتصال بالإنترنت';
+    case 'NZ_SELF_LOCKOUT':
+      return 'لا يمكنك إيقاف حسابك';
+    default:
+      return 'حدث خطأ، حاول مرة أخرى';
+  }
+}
+
+/// غلاف بسيط لدوال قاعدة البيانات (public.nz_*).
+class Api {
+  Api._();
+  static final Api instance = Api._();
+
+  final http.Client _client = http.Client();
+
+  Map<String, String> get _headers => {
+        'apikey': AppConfig.supabaseKey,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      };
+
+  Future<dynamic> rpc(String fn, [Map<String, dynamic> args = const {}, Duration timeout = const Duration(seconds: 12)]) async {
+    final uri = Uri.parse('${AppConfig.supabaseUrl}/rest/v1/rpc/$fn');
+    http.Response res;
+    try {
+      res = await _client.post(uri, headers: _headers, body: jsonEncode(args)).timeout(timeout);
+    } on TimeoutException {
+      throw ApiError('NZ_NETWORK', network: true);
+    } catch (_) {
+      throw ApiError('NZ_NETWORK', network: true);
+    }
+    final body = res.body.isEmpty ? null : _tryDecode(res.body);
+    if (res.statusCode >= 200 && res.statusCode < 300) return body;
+    if (body is Map && body['message'] is String) {
+      final msg = body['message'] as String;
+      throw ApiError(msg.startsWith('NZ_') ? msg : 'NZ_UNKNOWN',
+          detail: body['details'] is String ? body['details'] as String : null);
+    }
+    throw ApiError(res.statusCode >= 500 ? 'NZ_NETWORK' : 'NZ_UNKNOWN', network: res.statusCode >= 500);
+  }
+
+  Future<Map<String, dynamic>> function(String name, Map<String, dynamic> body) async {
+    final uri = Uri.parse('${AppConfig.supabaseUrl}/functions/v1/$name');
+    http.Response res;
+    try {
+      res = await _client
+          .post(uri, headers: {..._headers, 'Authorization': 'Bearer ${AppConfig.supabaseKey}'}, body: jsonEncode(body))
+          .timeout(const Duration(seconds: 20));
+    } catch (_) {
+      throw ApiError('NZ_NETWORK', network: true);
+    }
+    final data = _tryDecode(res.body);
+    if (res.statusCode == 200 && data is Map<String, dynamic>) return data;
+    throw ApiError(data is Map && data['error'] is String ? data['error'] as String : 'NZ_UNKNOWN');
+  }
+
+  static dynamic _tryDecode(String s) {
+    try {
+      return jsonDecode(s);
+    } catch (_) {
+      return null;
+    }
+  }
+}
