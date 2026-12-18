@@ -54,6 +54,19 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// تجربة بكبسة وحدة: بتظهر بس بنسخة الجامعة التجريبية (demo)
+  Future<void> _demoLogin(String role) async {
+    setState(() => _busy = true);
+    try {
+      final res = await Api.instance.rpc('nz_demo_login', {'p_role': role, 'p_device': await deviceMeta()});
+      await _done(Map<String, dynamic>.from(res as Map));
+    } on ApiError catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _microsoftLogin() async {
     setState(() => _busy = true);
     try {
@@ -174,6 +187,23 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivateScreen())),
             child: const Text('أول مرة؟ فعّل حسابك', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
           ),
+          if (AppConfig.institution == 'demo') ...[
+            const SizedBox(height: 14),
+            const Row(children: [
+              Expanded(child: Divider()),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 10),
+                child: Text('تجربة سريعة', style: TextStyle(color: Nz.muted, fontSize: 12.5)),
+              ),
+              Expanded(child: Divider()),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: SecondaryButton('كدكتور', icon: Icons.badge_outlined, onPressed: _busy ? null : () => _demoLogin('proctor'))),
+              const SizedBox(width: 10),
+              Expanded(child: SecondaryButton('كطالب', icon: Icons.school_outlined, onPressed: _busy ? null : () => _demoLogin('student'))),
+            ]),
+          ],
           if (AppConfig.microsoftEnabled)
             TextButton(
               onPressed: () => setState(() => _showForm = false),
