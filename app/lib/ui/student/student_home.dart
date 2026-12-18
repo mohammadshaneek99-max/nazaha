@@ -96,7 +96,10 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
       status = StatusPill('تم المسح${sess.seat != null ? ' · المقعد ${sess.seat}' : ''} — بانتظار بدء الامتحان',
           color: Nz.green, icon: Icons.check_circle_rounded);
     } else if (_c.phase == StudentPhase.ended) {
-      status = const StatusPill('تم فتح جهازك', color: Nz.muted, icon: Icons.task_alt_rounded);
+      // آيفون بوضع «الوصول الموجّه»: الطالب لازم يطلع منه بإيده بعد الامتحان
+      status = _guided && Theme.of(context).platform == TargetPlatform.iOS
+          ? const StatusPill('خلص الامتحان. للخروج: اكبس الزر الجانبي 3 مرات ثم «إنهاء»', color: Nz.green, icon: Icons.task_alt_rounded)
+          : const StatusPill('تم فتح جهازك', color: Nz.muted, icon: Icons.task_alt_rounded);
     } else if (!_c.online) {
       status = const StatusPill('بلا إنترنت — المراقبة شغالة بالبلوتوث', color: Nz.amber, icon: Icons.wifi_off_rounded);
     } else if (!ServerClock.synced) {

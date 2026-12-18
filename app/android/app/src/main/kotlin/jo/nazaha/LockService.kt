@@ -195,6 +195,10 @@ class LockService : Service() {
         beacon?.advertise(store.bleCode, store.bleId, Util.battery(this).coerceIn(0, 100), flags)
     }
 
+    private fun parseIso(v: String): Long = try {
+        if (v.isEmpty() || v == "null") 0L else java.time.OffsetDateTime.parse(v).toInstant().toEpochMilli()
+    } catch (_: Exception) { 0L }
+
     // ---------------- النبض ----------------
     private fun heartbeat() {
         val url = store.url ?: return
@@ -234,6 +238,11 @@ class LockService : Service() {
                     }
                     val code2 = s.optInt("ble_code", 0)
                     if (code2 > 0) store.bleCode = code2
+                    // الامتحان بدأ أو تمدّد والتطبيق بالخلفية: نحدّث وقت نهاية القفل من السيرفر
+                    if (s.optString("status") == "running") {
+                        val end = parseIso(s.optString("ends_at", ""))
+                        if (end > System.currentTimeMillis() && kotlin.math.abs(end - store.endsAtMs) > 30_000) store.endsAtMs = end
+                    }
                 }
             }
             c.disconnect()

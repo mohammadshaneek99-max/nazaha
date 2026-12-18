@@ -254,7 +254,10 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
     func assessmentSessionDidBegin(_ session: AEAssessmentSession) {}
 
     func assessmentSession(_ session: AEAssessmentSession, failedToBeginWithError error: Error) {
-        addEvent("lock_failed", ["reason": "aac", "error": error.localizedDescription])
+        // بدون إذن Apple وضع الامتحان ما بيبدأ. إذا القفل مطبّق بطريقة ثانية (الوصول الموجّه أو Screen Time)
+        // ما منبلّغ «فشل القفل»، وإلا الطالب بيطلع أحمر عند المراقب وهو مقفول فعلاً.
+        assessment = nil
+        if !enforced { addEvent("lock_failed", ["reason": "aac", "error": error.localizedDescription]) }
     }
 
     func assessmentSession(_ session: AEAssessmentSession, wasInterruptedWithError error: Error) {
