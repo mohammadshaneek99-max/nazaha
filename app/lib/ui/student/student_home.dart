@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../core/lock_bridge.dart';
 import '../../core/qr_token.dart';
 import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
@@ -26,6 +27,22 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   Timer? _ui;
   bool _showManual = false;
 
+  /// آيفون: لحد ما آبل توافق على «وضع الامتحان»، الحجز بيصير بـ«الوصول الموجّه».
+  /// رمز الـ QR ما بيطلع إلا وهو شغّال، فالطالب ما بيوصل للمراقب وهو قادر يطلع من التطبيق.
+  bool _guided = true;
+  bool _checkingGuided = false;
+
+  Future<void> _checkGuided() async {
+    if (_checkingGuided) return;
+    _checkingGuided = true;
+    try {
+      final on = await LockBridge.instance.guidedAccessOn();
+      if (mounted && on != _guided) setState(() => _guided = on);
+    } finally {
+      _checkingGuided = false;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -34,7 +51,9 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _c.addListener(_onChange);
     _c.start();
+    _checkGuided();
     _ui = Timer.periodic(const Duration(seconds: 1), (_) {
+      _checkGuided();
       if (mounted) setState(() {});
     });
   }
@@ -69,6 +88,8 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     final acc = SessionStore.instance.current!.account;
     final sess = _c.session;
     final checked = _c.phase == StudentPhase.checkedIn;
+    final needGuided = !_guided && Theme.of(context).platform == TargetPlatform.iOS && _c.phase != StudentPhase.ended;
+    if (needGuided) return _GuidedAccessGate(name: acc.fullName);
 
     final Widget status;
     if (checked && sess != null) {
@@ -159,3 +180,67 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     );
   }
 }
+
+/// قبل ما يطلع رمز الـ QR على الآيفون: الطالب لازم يشغّل «الوصول الموجّه»
+/// (بيحجز الجوال جوّا نزاهة). الشاشة بتتحول للرمز لحالها أول ما ينشغّل.
+class _GuidedAccessGate extends StatelessWidget {
+  final String name;
+  const _GuidedAccessGate({required this.name});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget step(String n, String title, String body) => Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 28, height: 28, alignment: Alignment.center,
+              decoration: const BoxDecoration(color: Nz.navy, shape: BoxShape.circle),
+              child: Text(n, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 3),
+                Text(body, style: const TextStyle(color: Nz.muted, height: 1.45)),
+              ]),
+            ),
+          ]),
+        );
+    return Scaffold(
+      appBar: AppBar(title: const NzBrand(), automaticallyImplyLeading: false, actions: [
+        Builder(builder: (c) => IconButton(icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(c).openEndDrawer())),
+        const SizedBox(width: 4),
+      ]),
+      endDrawer: const AppMenu(),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
+          FadeSlideIn(
+            child: NzCard(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
+              borderColor: Nz.amber,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Icon(Icons.lock_outline_rounded, color: Nz.amber, size: 40),
+                const SizedBox(height: 10),
+                const Text('قفل الجوال قبل الامتحان', textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                const Text('رمز الدخول بيطلع بعد ما تشغّل «الوصول الموجّه». هيك بيضل جوالك جوّا نزاهة حتى نهاية الامتحان.',
+                    textAlign: TextAlign.center, style: TextStyle(color: Nz.muted, height: 1.5)),
+                const SizedBox(height: 22),
+                step('1', 'شغّل الميزة (مرة وحدة بس)', 'الإعدادات ← تسهيلات الاستخدام ← الوصول الموجّه ← شغّله'),
+                step('2', 'ارجع لهون', 'افتح نزاهة على هاي الشاشة'),
+                step('3', 'اكبس الزر الجانبي 3 مرات', 'وبعدين اكبس «ابدأ» فوق على اليمين'),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Center(child: StatusPill('بانتظار تشغيل الوصول الموجّه…', color: Nz.amber, icon: Icons.hourglass_top_rounded)),
+          const SizedBox(height: 12),
+          Text(name, textAlign: TextAlign.center, style: const TextStyle(color: Nz.gray, fontSize: 12.5)),
+        ]),
+      ),
+    );
+  }
+}
+

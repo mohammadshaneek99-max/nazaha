@@ -85,6 +85,9 @@ class LockBridge {
 
   Future<int?> battery() => _call<int>('battery');
 
+  /// آيفون: هل «الوصول الموجّه» شغّال هسا؟ (أندرويد ما بيحتاجه: يرجع true)
+  Future<bool> guidedAccessOn() async => (await _call<bool>('guidedAccess')) ?? true;
+
   static bool get supported => Platform.isAndroid || Platform.isIOS;
 }
 

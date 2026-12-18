@@ -125,6 +125,7 @@ class SessionStore {
     }
   }
 
-  Future<bool> get permissionsDone async => (await _storage.read(key: 'nz_perms_done')) == '1';
-  Future<void> setPermissionsDone() => _storage.write(key: 'nz_perms_done', value: '1');
+  // v2: شاشة الأذونات بتطلع مرة ثانية بعد تحديث القفل (ديسمبر 2026)
+  Future<bool> get permissionsDone async => (await _storage.read(key: 'nz_perms_done_v2')) == '1';
+  Future<void> setPermissionsDone() => _storage.write(key: 'nz_perms_done_v2', value: '1');
 }

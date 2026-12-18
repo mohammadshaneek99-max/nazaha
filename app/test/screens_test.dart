@@ -1,6 +1,7 @@
 // لقطات شاشة للواجهات (تُولّد في GitHub Actions وتُحفظ بفرع screenshots).
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -163,4 +164,19 @@ void main() {
       ..phase = StudentPhase.locked;
     await _shot(t, LockedScreen(controller: c), '7_locked_waiting');
   });
+
+  // آيفون بدون «الوصول الموجّه»: بدل رمز الـ QR بتطلع خطوات تشغيله
+  testWidgets('student ios gate', (t) async {
+    SessionStore.instance.current = _session('student');
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    m.setMockMethodCallHandler(const MethodChannel('nazaha/lock'), (call) async => call.method == 'guidedAccess' ? false : null);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await _shot(t, const StudentHome(), '8_student_ios_gate');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+      m.setMockMethodCallHandler(const MethodChannel('nazaha/lock'), null);
+    }
+  });
 }
+

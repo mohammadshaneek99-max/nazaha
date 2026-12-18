@@ -103,6 +103,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
                 result(ev)
             case "battery":
                 result(self.battery)
+            case "guidedAccess":
+                result(UIAccessibility.isGuidedAccessEnabled)
             default:
                 result(FlutterMethodNotImplemented)
             }
