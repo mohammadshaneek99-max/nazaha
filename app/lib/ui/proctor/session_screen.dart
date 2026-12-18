@@ -22,6 +22,7 @@ class SessionScreen extends StatefulWidget {
 class _SessionScreenState extends State<SessionScreen> {
   late final ProctorController _c = ProctorController(widget.sessionId);
   bool _busy = false;
+  bool _acting = false; // كبسة ثانية وقت ما الأولى لسه شغّالة بتنهمل
 
   @override
   void initState() {
@@ -74,6 +75,7 @@ class _SessionScreenState extends State<SessionScreen> {
   }
 
   Future<void> _manual() async {
+    if (_acting) return;
     final num = TextEditingController();
     final code = TextEditingController();
     final ok = await showDialog<bool>(
@@ -94,16 +96,20 @@ class _SessionScreenState extends State<SessionScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    _acting = true;
     try {
       final r = await _c.checkinManual(num.text.trim(), code.text.trim());
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => StudentFoundScreen(controller: _c, student: r)));
     } catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      _acting = false;
     }
   }
 
   Future<void> _noDevice() async {
+    if (_acting) return;
     final num = TextEditingController();
     String reason = 'بطارية ضعيفة';
     final ok = await showDialog<bool>(
@@ -129,25 +135,33 @@ class _SessionScreenState extends State<SessionScreen> {
       ),
     );
     if (ok != true) return;
+    _acting = true;
     try {
       await _c.markNoDevice(num.text.trim(), reason);
       if (mounted) showInfo(context, 'تم التسجيل');
     } catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      _acting = false;
     }
   }
 
   Future<void> _end() async {
+    if (_acting) return;
     final ok = await confirm(context, 'إنهاء الامتحان', 'سينتهي الامتحان لكل الطلاب الآن وتتوقف المراقبة.', ok: 'إنهاء', danger: true);
     if (!ok) return;
+    _acting = true;
     try {
       await _c.endExam();
     } catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      _acting = false;
     }
   }
 
   Future<void> _extend() async {
+    if (_acting) return;
     final m = await showDialog<int>(
       context: context,
       builder: (c) => SimpleDialog(title: const Text('تمديد الوقت'), children: [
@@ -155,10 +169,13 @@ class _SessionScreenState extends State<SessionScreen> {
       ]),
     );
     if (m == null) return;
+    _acting = true;
     try {
       await _c.extend(m);
     } catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      _acting = false;
     }
   }
 
@@ -168,7 +185,15 @@ class _SessionScreenState extends State<SessionScreen> {
     if (s == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: Center(child: _c.lastError != null ? Text(_c.lastError!) : const CircularProgressIndicator()),
+        body: Center(
+          child: _c.lastError == null
+              ? const CircularProgressIndicator()
+              : Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(_c.lastError!, textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  TextButton(onPressed: _c.refresh, child: const Text('حاول مرة ثانية')),
+                ]),
+        ),
       );
     }
 
@@ -212,7 +237,7 @@ class _SessionScreenState extends State<SessionScreen> {
               Expanded(child: LiveView(controller: _c)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: SecondaryButton('إنهاء الامتحان', icon: Icons.lock_open_rounded, color: Nz.red, onPressed: _end),
+                child: SecondaryButton('إنهاء الامتحان', icon: Icons.stop_circle_outlined, color: Nz.red, onPressed: _end),
               ),
             ]),
           'ended' => _Ended(controller: _c),

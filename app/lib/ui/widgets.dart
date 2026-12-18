@@ -324,3 +324,35 @@ class StatusInfo {
     }
   }
 }
+
+
+/// الاستثناء الطبي معلومة حساسة: المراقب بيشوف إنه في استثناء، والتفاصيل ما بتظهر إلا إذا كبس.
+class MedicalNote extends StatefulWidget {
+  final String note;
+  const MedicalNote(this.note, {super.key});
+  @override
+  State<MedicalNote> createState() => _MedicalNoteState();
+}
+
+class _MedicalNoteState extends State<MedicalNote> {
+  bool _open = false;
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => setState(() => _open = !_open),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(border: Border.all(color: Nz.amber), borderRadius: BorderRadius.circular(8)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.medical_information_outlined, color: Nz.amber, size: 20),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(_open ? 'استثناء طبي: ${widget.note}' : 'عنده استثناء طبي · اكبس لعرض التفاصيل',
+                style: const TextStyle(color: Nz.amber)),
+          ),
+        ]),
+      ),
+    );
+  }
+}

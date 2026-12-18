@@ -2,7 +2,7 @@
 
 ## معلومات التطبيق
 - **الاسم:** نزاهة - امتحانات بلا غش
-- **العنوان الفرعي (Subtitle):** قفل الجوال وقت الامتحان
+- **العنوان الفرعي (Subtitle):** مراقبة الجوال وقت الامتحان
 - **التصنيف:** Education (ثانوي: Utilities)
 - **العمر:** 4+
 - **رابط الخصوصية:** https://mohammadshaneek99-max.github.io/nazaha/privacy.html
@@ -12,19 +12,19 @@
 ## الوصف (عربي)
 نزاهة بتحمي امتحانات الجامعة من الغش بالجوال.
 
-على باب القاعة، المراقب بيمسح رمز الطالب، وجوال الطالب بيضل جوّا نزاهة طول الامتحان. ما بيقدر يفتح تطبيقات ثانية، وإذا حاول يطلع، المراقب بيشوف فوراً.
+على باب القاعة، المراقب بيمسح رمز الطالب، وجوال الطالب بيضل على نزاهة طول الامتحان. إذا طلع من التطبيق، المراقب بيشوف فوراً.
 
 للمراقب:
-• شاشة حيّة بحالة كل طالب: مقفول، حاول يطلع، طفى جواله، انقطع.
+• شاشة حيّة بحالة كل طالب: داخل نزاهة، طلع من التطبيق، طفى جواله، انقطع.
 • كاشف الأجهزة: بيعرض أجهزة البلوتوث الشغّالة بالقاعة وبيساعد تلاقي الجهاز المخبّى.
 • فحص الطالب عند الدخول.
-• إنهاء الامتحان وفتح كل الأجهزة بكبسة.
+• إنهاء الامتحان لكل الطلاب بكبسة.
 
 للطالب:
 • شاشة بسيطة فيها اسم المادة والوقت المتبقي.
-• الجوال بينفتح لحاله أول ما يخلص الامتحان.
+• بدون أي إعدادات: بس اعرض رمزك للمراقب.
 
-الخصوصية: نزاهة ما بتقرأ صورك ولا رسائلك ولا أي محتوى على جوالك. بتسجّل بس حالة القفل ومحاولات الخروج وقت الامتحان.
+الخصوصية: نزاهة ما بتقرأ صورك ولا رسائلك ولا أي محتوى على جوالك. بتسجّل بس إذا طلعت من التطبيق وقت الامتحان.
 
 الحسابات بتصدرها الجامعة.
 
@@ -45,11 +45,11 @@ Privacy: Nazaha never reads your photos, messages or any content on your phone. 
 ## ملاحظات للمراجع (App Review Information → Notes)
 Sign-in is not required for review. On the login screen tap «تجربة سريعة» (Quick demo):
 - «كدكتور» opens the proctor demo (start a session, scan, live view, device scanner).
-- «كطالب» opens the student demo (QR code, then the exam lock screen).
+- «كطالب» opens the student demo (QR code, then the exam screen).
 
 To test the full flow you need two devices: open the proctor demo on one, tap «مسح طالب», and scan the QR code shown on the student demo on the other.
 
-On iPhone the student is asked to turn on Guided Access (Settings → Accessibility → Guided Access) so the phone stays in the app during the exam; the app shows the steps. Nazaha does not read any content on the device; it only reports the lock state and exit attempts to the proctor during an exam.
+On iPhone there is no setup for the student. During an exam the app only knows whether it is in the foreground; if the student leaves it, that is reported to the proctor. Nazaha does not read any content on the device and cannot see which app the student opened.
 
 Accounts in production are issued by the institution (Hashemite University, Jordan).
 

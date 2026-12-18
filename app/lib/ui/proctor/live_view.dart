@@ -34,7 +34,10 @@ class _LiveViewState extends State<LiveView> {
     super.dispose();
   }
 
+  bool _deciding = false;
+
   Future<void> _open(HallStudent s) async {
+    if (_deciding) return;
     final info = StatusInfo.of(s.status);
     final isPower = s.status == 'power_requested';
     // «لم يُرصد بالبلوتوث» برتقالي بس بيحتاج قرار: المراقب بيتأكد بعينه وبيقبل أو بيسجّل مخالفة
@@ -58,12 +61,12 @@ class _LiveViewState extends State<LiveView> {
               Text(info.label, style: TextStyle(color: info.color, fontWeight: FontWeight.w600)),
             ]),
             if (s.medicalNote != null) ...[
-              const SizedBox(height: 6),
-              Text('استثناء طبي: ${s.medicalNote}', style: const TextStyle(color: Nz.amber)),
+              const SizedBox(height: 10),
+              MedicalNote(s.medicalNote!),
             ],
             const SizedBox(height: 20),
             if (s.status != 'finished' && s.status != 'no_device') ...[
-              SecondaryButton('فك قفل جهازه', icon: Icons.lock_open_rounded, onPressed: () => Navigator.pop(c, 'release')),
+              SecondaryButton('إخراجه من الامتحان', icon: Icons.logout_rounded, onPressed: () => Navigator.pop(c, 'release')),
               const SizedBox(height: 8),
             ],
             if (isPower) ...[
@@ -86,7 +89,7 @@ class _LiveViewState extends State<LiveView> {
     );
     if (decision == null || !mounted) return;
     if (decision == 'release') {
-      final ok = await confirm(context, 'فك قفل الجهاز', 'سيُفتح جهاز ${s.fullName} الآن ويخرج من الامتحان.', ok: 'فك القفل');
+      final ok = await confirm(context, 'إخراج من الامتحان', 'ستتوقف مراقبة جوال ${s.fullName} الآن ويخرج من الامتحان.', ok: 'إخراج');
       if (!ok) return;
     }
     if (decision == 'violation') {
@@ -94,10 +97,13 @@ class _LiveViewState extends State<LiveView> {
       final ok = await confirm(context, 'تسجيل مخالفة', 'ستُرفع الحالة للعمادة باسم ${s.fullName}.', ok: 'تسجيل', danger: true);
       if (!ok) return;
     }
+    _deciding = true;
     try {
       await widget.controller.decide(s.accountId, decision);
     } catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      _deciding = false;
     }
   }
 

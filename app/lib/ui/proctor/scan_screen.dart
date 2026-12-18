@@ -81,8 +81,17 @@ class StudentFoundScreen extends StatefulWidget {
 
 class _StudentFoundScreenState extends State<StudentFoundScreen> {
   late final _seat = TextEditingController(text: widget.student['seat'] as String?);
+  bool _going = false;
+
+  @override
+  void dispose() {
+    _seat.dispose();
+    super.dispose();
+  }
 
   Future<void> _next() async {
+    if (_going) return;
+    _going = true;
     final seat = _seat.text.trim();
     if (seat.isNotEmpty && seat != widget.student['seat']) {
       try {
@@ -142,7 +151,7 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
                     border: Border.all(color: color.withValues(alpha: 0.45)),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(locked ? Icons.lock_rounded : failed ? Icons.lock_open_rounded : Icons.hourglass_top_rounded,
+                    Icon(locked ? Icons.verified_user_rounded : failed ? Icons.error_outline_rounded : Icons.hourglass_top_rounded,
                         size: 18, color: color),
                     const SizedBox(width: 6),
                     Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
@@ -161,22 +170,19 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
             ),
             if (med != null) ...[
               const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(border: Border.all(color: Nz.amber), borderRadius: BorderRadius.circular(8)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.medical_information_outlined, color: Nz.amber, size: 20),
-                  const SizedBox(width: 8),
-                  Flexible(child: Text('استثناء طبي: $med', style: const TextStyle(color: Nz.amber))),
-                ]),
-              ),
+              MedicalNote(med),
             ],
             const Spacer(),
             PrimaryButton('افحص', onPressed: _next),
             const SizedBox(height: 8),
             TextButton(
               onPressed: () async {
-                await widget.controller.sweep(s['account_id'] as String, 'skipped', {});
+                try {
+                  await widget.controller.sweep(s['account_id'] as String, 'skipped', {});
+                } catch (e) {
+                  if (context.mounted) showError(context, e);
+                  return;
+                }
                 if (context.mounted) Navigator.of(context).pop();
               },
               child: const Text('تخطي الفحص', style: TextStyle(color: Nz.muted)),

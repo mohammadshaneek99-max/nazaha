@@ -126,7 +126,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                         painter: _RingPainter(waiting ? 1.0 : progress),
                         child: Center(
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.lock_rounded, color: Nz.green, size: 30),
+                            const Icon(Icons.verified_user_rounded, color: Nz.green, size: 30),
                             const SizedBox(height: 8),
                             if (waiting) ...[
                               const Text('بانتظار البدء',

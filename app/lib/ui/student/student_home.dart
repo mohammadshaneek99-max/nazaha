@@ -30,7 +30,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
 
   /// آيفون: لحد ما آبل توافق على «وضع الامتحان»، الحجز بيصير بـ«الوصول الموجّه».
   /// رمز الـ QR ما بيطلع إلا وهو شغّال، فالطالب ما بيوصل للمراقب وهو قادر يطلع من التطبيق.
-  bool _guided = true;
+  bool _guided = false;
   bool _checkingGuided = false;
 
   /// أول دخول بس: مربعات النظام العادية (سماح / عدم السماح) للبلوتوث والإشعارات، بدون أي شاشة إعدادات.
@@ -114,7 +114,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
       // آيفون بوضع «الوصول الموجّه»: الطالب لازم يطلع منه بإيده بعد الامتحان
       status = _guided && Theme.of(context).platform == TargetPlatform.iOS
           ? const StatusPill('خلص الامتحان. للخروج: اكبس الزر الجانبي 3 مرات ثم «إنهاء»', color: Nz.green, icon: Icons.task_alt_rounded)
-          : const StatusPill('تم فتح جهازك', color: Nz.muted, icon: Icons.task_alt_rounded);
+          : const StatusPill('خلص الامتحان، بالتوفيق', color: Nz.muted, icon: Icons.task_alt_rounded);
     } else if (!_c.online) {
       status = const StatusPill('بلا إنترنت — المراقبة شغالة بالبلوتوث', color: Nz.amber, icon: Icons.wifi_off_rounded);
     } else if (!ServerClock.synced) {

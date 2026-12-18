@@ -108,7 +108,10 @@ class _ProctorHomeState extends State<ProctorHome> {
     if (ok == true) _open(course: course.text, hall: hall.text, duration: duration);
   }
 
+  bool _joining = false;
+
   Future<void> _join() async {
+    if (_joining) return;
     final code = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
@@ -127,6 +130,7 @@ class _ProctorHomeState extends State<ProctorHome> {
       ),
     );
     if (ok != true) return;
+    _joining = true;
     try {
       final r = await Api.instance.rpc('nz_session_join', {'p_token': _token, 'p_join_code': code.text.trim()});
       if (!mounted) return;
@@ -134,6 +138,8 @@ class _ProctorHomeState extends State<ProctorHome> {
       _load();
     } catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      _joining = false;
     }
   }
 
