@@ -41,6 +41,23 @@ def android():
     is_kts = path.endswith(".kts")
     s2 = re.sub(r"minSdk(Version)?\s*=?\s*flutter\.minSdkVersion", "minSdk = 26" if is_kts else "minSdkVersion 26", s)
     s2 = re.sub(r"minSdk(Version)?\s*=?\s*(1\d|2[0-5])\b", "minSdk = 26" if is_kts else "minSdkVersion 26", s2)
+    # كل مكتبات الإضافات تُبنى على compileSdk 37 (بعضها قديم على 31)
+    root = p("android", "build.gradle.kts")
+    if os.path.exists(root):
+        r = read(root)
+        if "nz-compileSdk" not in r and "subprojects {" in r:
+            snippet = (
+                "// nz-compileSdk\n"
+                "subprojects {\n"
+                "    afterEvaluate {\n"
+                "        if (name != \"app\") {\n"
+                "            extensions.findByName(\"android\")?.withGroovyBuilder { \"compileSdkVersion\"(37) }\n"
+                "        }\n"
+                "    }\n"
+                "}\n\n"
+            )
+            r = r.replace("subprojects {", snippet + "subprojects {", 1)
+            write(root, r)
     # بعض المكتبات (reactive_ble_mobile) تحتاج compileSdk 37 أو أحدث
     s2 = re.sub(r"compileSdk(Version)?\s*=?\s*(flutter\.compileSdkVersion|\d+)", "compileSdk = 37" if is_kts else "compileSdkVersion 37", s2)
     if "appAuthRedirectScheme" not in s2:
