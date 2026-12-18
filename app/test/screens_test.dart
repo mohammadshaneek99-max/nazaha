@@ -11,6 +11,7 @@ import 'package:nazaha/ui/auth/login_screen.dart';
 import 'package:nazaha/ui/proctor/proctor_home.dart';
 import 'package:nazaha/ui/student/student_home.dart';
 import 'package:nazaha/ui/theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _loadFont(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -67,6 +68,11 @@ Future<void> _shot(WidgetTester tester, Widget home, String name) async {
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    for (final ch in ['plugins.it_nomads.com/flutter_secure_storage', 'dev.fluttercommunity.plus/battery', 'dev.fluttercommunity.plus/device_info']) {
+      m.setMockMethodCallHandler(MethodChannel(ch), (call) async => null);
+    }
     await initializeDateFormatting('ar');
     await _loadFont('Plex', [
       'assets/fonts/IBMPlexSansArabic-Regular.ttf',
