@@ -6,7 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:nazaha/core/lock_bridge.dart';
 import 'package:nazaha/core/session_store.dart';
+import 'package:nazaha/core/student_controller.dart';
+import 'package:nazaha/ui/student/locked_screen.dart';
 import 'package:nazaha/ui/auth/login_screen.dart';
 import 'package:nazaha/ui/proctor/proctor_home.dart';
 import 'package:nazaha/ui/student/student_home.dart';
@@ -94,5 +97,18 @@ void main() {
   testWidgets('proctor', (t) async {
     SessionStore.instance.current = _session('proctor');
     await _shot(t, const ProctorHome(), '3_proctor');
+  });
+
+  testWidgets('locked', (t) async {
+    SessionStore.instance.current = _session('student');
+    final ends = DateTime.now().add(const Duration(minutes: 84, seconds: 37));
+    final c = StudentController(onSignedOut: () {})
+      ..session = StudentSession.fromJson({
+        'id': 's1', 'status': 'running', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+        'ends_at': ends.toUtc().toIso8601String(), 'ble_code': 1, 'duration_min': 120,
+      }, {'seat': 'B12', 'ble_id': 3, 'state': 'checked_in', 'status': 'locked'})
+      ..native = NativeLockState(locked: true, endsAt: ends, title: 'مختبر فحص المواد')
+      ..phase = StudentPhase.locked;
+    await _shot(t, LockedScreen(controller: c), '4_locked');
   });
 }

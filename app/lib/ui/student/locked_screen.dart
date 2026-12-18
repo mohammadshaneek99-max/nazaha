@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,7 +10,7 @@ import '../../core/student_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// شاشة الحجز: قفل، اسم المادة، العداد. لا رجوع ولا تنقل.
+/// شاشة الحجز أثناء الامتحان: داكنة، عداد دائري كبير، لا رجوع ولا تنقل.
 class LockedScreen extends StatefulWidget {
   final StudentController controller;
   const LockedScreen({super.key, required this.controller});
@@ -17,8 +18,10 @@ class LockedScreen extends StatefulWidget {
   State<LockedScreen> createState() => _LockedScreenState();
 }
 
-class _LockedScreenState extends State<LockedScreen> {
+class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderStateMixin {
   Timer? _t;
+  late final AnimationController _pulse =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat(reverse: true);
 
   @override
   void initState() {
@@ -32,6 +35,7 @@ class _LockedScreenState extends State<LockedScreen> {
   @override
   void dispose() {
     _t?.cancel();
+    _pulse.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -52,50 +56,176 @@ class _LockedScreenState extends State<LockedScreen> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     final left = ServerClock.remaining(c.lockEndsAt);
+    final totalMin = c.session?.durationMin ?? 0;
+    final total = totalMin > 0 ? Duration(minutes: totalMin) : null;
+    final progress = total == null || total.inSeconds == 0
+        ? 1.0
+        : (left.inSeconds / total.inSeconds).clamp(0.0, 1.0);
     final acc = SessionStore.instance.current?.account;
     final approved = c.session?.powerApproved == true;
+    final endsAt = c.lockEndsAt;
+    final endsText = endsAt == null
+        ? null
+        : 'ينتهي الساعة ${endsAt.hour % 12 == 0 ? 12 : endsAt.hour % 12}:${endsAt.minute.toString().padLeft(2, '0')} ${endsAt.hour < 12 ? 'ص' : 'م'}';
 
     return PopScope(
       canPop: false,
-      child: Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(children: [
-              const Spacer(flex: 3),
-              const Icon(Icons.lock_outline, size: 64, color: Nz.navy),
-              const SizedBox(height: 20),
-              Text(c.lockTitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 18),
-              Text(ServerClock.format(left),
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w700, color: Nz.navy, height: 1.1,
-                      fontFeatures: [FontFeature.tabularFigures()])),
-              const SizedBox(height: 10),
-              const Text('يُفتح الجهاز عند انتهاء الامتحان', style: TextStyle(color: Nz.muted)),
-              const Spacer(flex: 3),
-              if (approved)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: Text('وافق المراقب. يمكنك إطفاء الجهاز الآن', style: TextStyle(color: Nz.green, fontWeight: FontWeight.w600)),
-                )
-              else if (c.powerRequested)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: Text('بانتظار موافقة المراقب...', style: TextStyle(color: Nz.amber, fontWeight: FontWeight.w600)),
-                ),
-              if (!approved)
-                TextButton(
-                  onPressed: _power,
-                  child: Text(c.powerRequested ? 'إلغاء طلب الإطفاء' : 'أريد إطفاء جهازي',
-                      style: const TextStyle(color: Nz.muted, fontSize: 13)),
-                ),
-              Text('${acc?.fullName ?? ''} · ${acc?.number ?? ''}', style: const TextStyle(color: Nz.gray, fontSize: 12)),
-              const SizedBox(height: 16),
-            ]),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: const Color(0xFF070F24),
+          body: Container(
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0, -0.25),
+                radius: 1.1,
+                colors: [Color(0xFF14285A), Color(0xFF0B1636), Color(0xFF060C1E)],
+                stops: [0, 0.55, 1],
+              ),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: Column(children: [
+                  const SizedBox(height: 18),
+                  Row(children: [
+                    const NzLogo(size: 30),
+                    const SizedBox(width: 10),
+                    const Text('نزاهة', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                    const Spacer(),
+                    _Chip(online: c.online),
+                  ]),
+                  const Spacer(flex: 2),
+                  Text(c.lockTitle,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700, height: 1.3)),
+                  if (totalMin > 0) ...[
+                    const SizedBox(height: 6),
+                    Text('مدة الامتحان $totalMin دقيقة',
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 14)),
+                  ],
+                  const SizedBox(height: 34),
+                  AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (_, child) => Container(
+                      decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
+                        BoxShadow(
+                          color: Nz.green.withValues(alpha: 0.10 + 0.10 * _pulse.value),
+                          blurRadius: 60 + 30 * _pulse.value,
+                          spreadRadius: 4,
+                        ),
+                      ]),
+                      child: child,
+                    ),
+                    child: SizedBox(
+                      width: 260,
+                      height: 260,
+                      child: CustomPaint(
+                        painter: _RingPainter(progress),
+                        child: Center(
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.lock_rounded, color: Nz.green, size: 30),
+                            const SizedBox(height: 8),
+                            Text(ServerClock.format(left),
+                                textDirection: TextDirection.ltr,
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 54,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.05,
+                                    fontFeatures: [FontFeature.tabularFigures()])),
+                            const SizedBox(height: 6),
+                            Text('الوقت المتبقي', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  Text('الجهاز مقفول حتى نهاية الامتحان',
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 15, fontWeight: FontWeight.w600)),
+                  if (endsText != null) ...[
+                    const SizedBox(height: 4),
+                    Text(endsText, style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13)),
+                  ],
+                  const Spacer(flex: 3),
+                  if (approved)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Text('وافق المراقب. يمكنك إطفاء الجهاز الآن',
+                          style: TextStyle(color: Nz.green, fontWeight: FontWeight.w600)),
+                    )
+                  else if (c.powerRequested)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Text('بانتظار موافقة المراقب...', style: TextStyle(color: Nz.amber, fontWeight: FontWeight.w600)),
+                    ),
+                  if (!approved)
+                    TextButton(
+                      onPressed: _power,
+                      child: Text(c.powerRequested ? 'إلغاء طلب الإطفاء' : 'أريد إطفاء جهازي',
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 13)),
+                    ),
+                  Text('${acc?.fullName ?? ''}${acc?.number != null ? ' · ${acc!.number}' : ''}',
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.35), fontSize: 12)),
+                  const SizedBox(height: 14),
+                ]),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _Chip extends StatelessWidget {
+  final bool online;
+  const _Chip({required this.online});
+  @override
+  Widget build(BuildContext context) {
+    final color = online ? Nz.green : Nz.amber;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.circle, size: 7, color: color),
+        const SizedBox(width: 6),
+        Text(online ? 'مراقَب' : 'بلا إنترنت', style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+      ]),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  final double progress;
+  _RingPainter(this.progress);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2 - 8;
+    final track = Paint()
+      ..color = Colors.white.withValues(alpha: 0.08)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10;
+    canvas.drawCircle(c, r, track);
+    final arc = Paint()
+      ..shader = const SweepGradient(
+        startAngle: -math.pi / 2,
+        endAngle: 3 * math.pi / 2,
+        colors: [Color(0xFF2BD47A), Nz.green, Color(0xFF2BD47A)],
+      ).createShader(Rect.fromCircle(center: c, radius: r))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, 2 * math.pi * progress, false, arc);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.progress != progress;
 }

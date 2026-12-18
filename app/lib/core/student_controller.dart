@@ -27,6 +27,7 @@ class StudentSession {
   final String myStatus;
   final bool relock;
   final bool powerApproved;
+  final int durationMin;
 
   StudentSession.fromJson(Map<String, dynamic> s, Map<String, dynamic> me)
       : id = s['id'] as String,
@@ -40,7 +41,8 @@ class StudentSession {
         myState = me['state'] as String? ?? 'checked_in',
         myStatus = me['status'] as String? ?? '',
         relock = me['relock'] == true,
-        powerApproved = me['power_approved'] == true;
+        powerApproved = me['power_approved'] == true,
+        durationMin = (s['duration_min'] as num?)?.toInt() ?? 0;
 
   String get title => [courseName, hallName].whereType<String>().where((e) => e.isNotEmpty).join(' - ');
 }
