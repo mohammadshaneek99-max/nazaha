@@ -153,7 +153,8 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                     ),
                   ),
                   const SizedBox(height: 30),
-                  Text(c.native.enforced ? 'الجهاز مقفول حتى نهاية الامتحان' : 'القفل غير مكتمل',
+                  Text(c.native.enforced ? 'خلّيك على نزاهة لنهاية الامتحان.\nأي خروج من التطبيق بيتسجّل عند المراقب فوراً' : 'ارجع لنزاهة: خروجك تسجّل عند المراقب',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                           color: c.native.enforced ? Colors.white.withValues(alpha: 0.85) : Nz.amber,
                           fontSize: 15,
@@ -161,10 +162,6 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                   if (endsText != null) ...[
                     const SizedBox(height: 4),
                     Text(endsText, style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13)),
-                  ],
-                  if (!c.native.enforced) ...[
-                    const SizedBox(height: 16),
-                    _NotEnforcedNote(ios: Theme.of(context).platform == TargetPlatform.iOS),
                   ],
                   const Spacer(flex: 3),
                   if (approved)

@@ -130,10 +130,10 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
                 final failed = st != null && StatusInfo.of(st.status).red;
                 final color = locked ? Nz.green : failed ? Nz.red : Nz.amber;
                 final text = locked
-                    ? 'جواله مقفول ✓'
+                    ? 'جواله داخل نزاهة ✓'
                     : failed
                         ? StatusInfo.of(st.status).label
-                        : 'بانتظار قفل جواله…';
+                        : 'بانتظار جواله…';
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(

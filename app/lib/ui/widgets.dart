@@ -284,7 +284,7 @@ class StatusInfo {
   static StatusInfo of(String s) {
     switch (s) {
       case 'locked':
-        return const StatusInfo('مقفول', Nz.green);
+        return const StatusInfo('داخل نزاهة', Nz.green);
       case 'asleep':
         return const StatusInfo('الشاشة مطفأة', Nz.green);
       case 'asleep_check':
@@ -295,9 +295,9 @@ class StatusInfo {
       case 'violation':
         return const StatusInfo('مخالفة مسجّلة', Nz.red, red: true);
       case 'exit_attempt':
-        return const StatusInfo('حاول الخروج من التطبيق', Nz.red, red: true);
+        return const StatusInfo('طلع من التطبيق', Nz.red, red: true);
       case 'not_locked':
-        return const StatusInfo('الجهاز غير مقفول', Nz.red, red: true);
+        return const StatusInfo('خارج نزاهة', Nz.red, red: true);
       case 'offline':
         return const StatusInfo('انقطع الاتصال', Nz.red, red: true);
       case 'unlocked_boot':

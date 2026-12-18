@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -32,6 +33,17 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   bool _guided = true;
   bool _checkingGuided = false;
 
+  /// أول دخول بس: مربعات النظام العادية (سماح / عدم السماح) للبلوتوث والإشعارات، بدون أي شاشة إعدادات.
+  Future<void> _askSystemPermissions() async {
+    try {
+      if (await SessionStore.instance.permissionsDone) return;
+      await SessionStore.instance.setPermissionsDone();
+      await LockBridge.instance.request('bluetooth');
+      await LockBridge.instance.request('notifications');
+      if (Platform.isAndroid) await LockBridge.instance.request('calls');
+    } catch (_) {}
+  }
+
   Future<void> _checkGuided() async {
     if (_checkingGuided) return;
     _checkingGuided = true;
@@ -51,6 +63,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _c.addListener(_onChange);
     _c.start();
+    _askSystemPermissions();
     _checkGuided();
     _ui = Timer.periodic(const Duration(seconds: 1), (_) {
       _checkGuided();
@@ -88,7 +101,9 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     final acc = SessionStore.instance.current!.account;
     final sess = _c.session;
     final checked = _c.phase == StudentPhase.checkedIn;
-    final needGuided = !_guided && Theme.of(context).platform == TargetPlatform.iOS && _c.phase != StudentPhase.ended;
+    // «الوصول الموجّه» صار اختياري: بدونه التطبيق بيشتغل بوضع المراقبة (أي خروج بينكشف عند المراقب).
+    const requireGuided = false;
+    final needGuided = requireGuided && !_guided && Theme.of(context).platform == TargetPlatform.iOS && _c.phase != StudentPhase.ended;
     if (needGuided) return _GuidedAccessGate(name: acc.fullName);
 
     final Widget status;

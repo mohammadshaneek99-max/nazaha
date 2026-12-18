@@ -44,6 +44,15 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     private var screenOn = true
     private var webAuth: ASWebAuthenticationSession?
 
+    // وضع المراقبة (بدون إذن Apple وبدون «الوصول الموجّه»): الجوال ما بينقفل،
+    // بس أي خروج من نزاهة بينكشف وبيتبلّغ للمراقب فوراً.
+    private var appActive = true
+    private var leftAt: Date?
+    private var exitFlagged = false
+    private var awayToken = 0
+    /// في قفل حقيقي (Apple أو الوصول الموجّه)؟ وقتها الطالب ما بيقدر يطلع أصلاً وما في داعي للمراقبة.
+    private var hardLocked: Bool { assessment?.isActive == true || UIAccessibility.isGuidedAccessEnabled }
+
     // MARK: - دخول Microsoft: نافذة النظام بترجّع رابط العودة للتطبيق
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
@@ -159,6 +168,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         nc.addObserver(self, selector: #selector(screenOff), name: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil)
         nc.addObserver(self, selector: #selector(screenOnNotif), name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
         nc.addObserver(self, selector: #selector(didEnterBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        nc.addObserver(self, selector: #selector(willResignActive), name: UIApplication.willResignActiveNotification, object: nil)
+        nc.addObserver(self, selector: #selector(didBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         nc.addObserver(self, selector: #selector(guidedAccessChanged), name: UIAccessibility.guidedAccessStatusDidChangeNotification, object: nil)
 
         // نقل رمز الدخول القديم من UserDefaults إلى الـ Keychain
@@ -209,6 +220,9 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         if assessment?.isActive == true { return true }
         if UIAccessibility.isGuidedAccessEnabled { return true }
         if defaults.bool(forKey: "shieldOn") && AuthorizationCenter.shared.authorizationStatus == .approved { return true }
+        // وضع المراقبة: «تمام» طول ما نزاهة قدام الطالب، أو الشاشة مطفية، أو لسا عم نتأكد شو صار.
+        if appActive || !screenOn { return true }
+        if leftAt != nil && !exitFlagged { return true }
         return false
     }
     private var battery: Int {
@@ -250,8 +264,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         } else {
             ok = false
         }
-        // الوصول الموجّه (يدوي) يكفي كقفل مؤقت لحد موافقة Apple
-        if UIAccessibility.isGuidedAccessEnabled { ok = true }
+        // بدون Screen Time: وضع المراقبة (أي خروج بينكشف)، فما منعتبره فشل
+        ok = true
         // 2) وضع الامتحان الرسمي
         beginAssessment()
         return ok
@@ -338,6 +352,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         addEvent("screen_on")
         // نبلّغ فوراً إنه الجهاز انفتح، حتى ما يضل الطالب ظاهر «نايم» عند المراقب
         runInBackground(seconds: 10) { done in self.heartbeat(status: "screen_on", done: done) }
+        // فتح الجوال وما رجع لنزاهة (دخل على تطبيق ثاني من شاشة القفل): بنراقبها كخروج
+        if !appActive && !hardLocked { beginAway() }
     }
 
     /// الطالب طلع من التطبيق (أو طفّى الشاشة). نبلّغ فوراً بحالة «background»:
@@ -346,6 +362,81 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     @objc private func didEnterBackground() {
         guard isActive else { return }
         runInBackground(seconds: 20) { done in self.heartbeat(status: "background", done: done) }
+    }
+
+    // MARK: - وضع المراقبة: كشف الخروج من التطبيق
+
+    @objc private func willResignActive() {
+        appActive = false
+        guard isActive, !hardLocked else { return }
+        beginAway()
+    }
+
+    /// بنستنى لحد 11 ثانية عشان نفرّق بين «طفّى الشاشة» (مسموح) و«طلع لتطبيق ثاني».
+    private func beginAway() {
+        leftAt = Date()
+        exitFlagged = false
+        awayToken += 1
+        let token = awayToken
+        runInBackground(seconds: 3) { done in self.pollAway(token, done) }
+    }
+
+    private func pollAway(_ token: Int, _ done: @escaping () -> Void) {
+        guard token == awayToken, let left = leftAt, isActive else { done(); return }
+        if appActive { done(); return }
+        if !screenOn || !UIApplication.shared.isProtectedDataAvailable {
+            leftAt = nil // الشاشة انقفلت: «نايم»، مش خروج
+            done(); return
+        }
+        if Date().timeIntervalSince(left) >= 11 {
+            exitFlagged = true
+            sendEventNow("exit_attempt", ["kind": "left_app"]) {
+                self.heartbeat(status: "background", done: done)
+            }
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.pollAway(token, done) }
+    }
+
+    @objc private func didBecomeActive() {
+        let left = leftAt
+        let flagged = exitFlagged
+        appActive = true
+        leftAt = nil
+        exitFlagged = false
+        awayToken += 1
+        guard isActive else { return }
+        if let l = left, !flagged, !hardLocked {
+            let away = Date().timeIntervalSince(l)
+            // أقل من ثانيتين: لمسة بالغلط (سحب الإشعارات ورجّعها). أكثر: طلع ورجع.
+            if away >= 2 {
+                sendEventNow("exit_attempt", ["kind": "left_and_returned", "away_s": Int(away)]) {}
+            }
+        }
+        runInBackground(seconds: 3) { done in self.heartbeat(status: "locked", done: done) }
+    }
+
+    /// بيبعث الحدث للسيرفر فوراً من الكود الأصلي (التطبيق ممكن يكون بالخلفية). إذا فشل، بينحفظ للإرسال لاحقاً.
+    private func sendEventNow(_ type: String, _ detail: [String: Any], _ done: @escaping () -> Void) {
+        guard let url = defaults.string(forKey: "url"), let key = defaults.string(forKey: "key"),
+              let token = Keychain.get(),
+              let u = URL(string: "\(url)/rest/v1/rpc/nz_student_event") else {
+            addEvent(type, detail); done(); return
+        }
+        var req = URLRequest(url: u, timeoutInterval: 8)
+        req.httpMethod = "POST"
+        req.setValue(key, forHTTPHeaderField: "apikey")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var body: [String: Any] = ["p_token": token, "p_type": type, "p_detail": detail]
+        if battery >= 0 { body["p_battery"] = battery }
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        URLSession.shared.dataTask(with: req) { _, resp, err in
+            DispatchQueue.main.async {
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                if err != nil || code >= 500 || code == 0 { self.addEvent(type, detail) }
+                done()
+            }
+        }.resume()
     }
 
     @objc private func guidedAccessChanged() {

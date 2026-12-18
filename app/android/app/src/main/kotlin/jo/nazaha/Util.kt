@@ -25,7 +25,16 @@ object Util {
     }
 
     /** القفل مطبّق فعلاً: الامتحان جارٍ على الجهاز وخدمة الحارس شغّالة. بدونها الطالب يقدر يطلع من التطبيق. */
-    fun enforced(ctx: Context, store: LockStore): Boolean = store.isActive() && accessibilityEnabled(ctx)
+    fun enforced(ctx: Context, store: LockStore): Boolean {
+        if (!store.isActive()) return false
+        if (accessibilityEnabled(ctx)) return true
+        // وضع المراقبة (بدون إمكانية الوصول): «تمام» طول ما نزاهة قدام الطالب أو الشاشة مطفية.
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        return appVisible || !pm.isInteractive
+    }
+
+    /** شاشة نزاهة ظاهرة قدام الطالب؟ (بيحدّثها MainActivity) */
+    @Volatile var appVisible: Boolean = false
 
     fun bringToFront(ctx: Context) {
         val i = Intent(ctx, MainActivity::class.java).addFlags(

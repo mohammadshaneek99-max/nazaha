@@ -136,7 +136,11 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
       if (_perms.every((p) => p.granted || p.key == 'screen_time' || p.key == 'calls')) {
         await SessionStore.instance.setPermissionsDone();
         if (!mounted) return;
-        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const StudentHome()));
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop(); // انفتحت من القائمة: بنرجع للشاشة الرئيسية
+        } else {
+          Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const StudentHome()));
+        }
       }
     } finally {
       if (mounted) setState(() => _busy = false);

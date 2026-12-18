@@ -7,7 +7,6 @@ import 'core/remote_config.dart';
 import 'core/lock_bridge.dart';
 import 'core/session_store.dart';
 import 'ui/auth/login_screen.dart';
-import 'ui/auth/permissions_screen.dart';
 import 'ui/proctor/proctor_home.dart';
 import 'ui/student/student_home.dart';
 import 'ui/theme.dart';
@@ -35,8 +34,8 @@ Future<void> main() async {
 /// الشاشة الأولى حسب الدور.
 Future<Widget> homeFor(SessionData s) async {
   if (s.account.isStudent) {
-    final done = await SessionStore.instance.permissionsDone;
-    return done ? const StudentHome() : const PermissionsScreen();
+    // بدون شاشة أذونات: الطالب بيدخل دغري. أذونات النظام (بلوتوث، إشعارات) بتنطلب بكبسة من الشاشة الرئيسية.
+    return const StudentHome();
   }
   return const ProctorHome();
 }

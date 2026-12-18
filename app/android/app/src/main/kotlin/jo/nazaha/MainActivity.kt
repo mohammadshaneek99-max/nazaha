@@ -170,6 +170,28 @@ class MainActivity : FlutterActivity() {
         applyLockWindow()
     }
 
+    override fun onStart() {
+        super.onStart()
+        Util.appVisible = true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        Util.appVisible = false
+        // وضع المراقبة: الطالب طلع من نزاهة والشاشة شغّالة (مش طفّى الشاشة) ← نسجّل خروج ونرجّعه
+        if (store.isActive() && !Util.accessibilityEnabled(this)) {
+            val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
+            if (pm.isInteractive) {
+                val now = System.currentTimeMillis()
+                if (now - lastLeaveEvent > 5_000) {
+                    lastLeaveEvent = now
+                    store.addEvent("exit_attempt", Util.battery(this), JSONObject().put("kind", "left_app"))
+                }
+                Util.bringToFront(this)
+            }
+        }
+    }
+
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         // ضغط زر الرئيسية أثناء القفل: خدمة إمكانية الوصول تعيده، ونسجّل المحاولة مرة كل 20 ثانية
