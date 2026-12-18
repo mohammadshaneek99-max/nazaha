@@ -3,7 +3,7 @@
 //
 // المتغيرات المطلوبة (Supabase > Edge Functions > Secrets):
 //   NZ_MS_CLIENT_ID   معرّف التطبيق المسجّل في Entra ID (إلزامي، مش سرّ)
-// مستأجر كل جامعة محفوظ بالقاعدة (institutions.ms_tenant_id): التوكن من مستأجر مش مسجّل بينرفض،
+// مستأجر كل جامعة محفوظ بالقاعدة (institutions.ms_tenant_ids): التوكن من مستأجر مش مسجّل بينرفض،
 // والبريد لازم يكون على نطاق الجامعة. الطالب الجديد بينعمل له حساب تلقائياً إذا الجامعة مفعّلة ms_auto_enroll.
 // SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY متوفران تلقائياً.
 
