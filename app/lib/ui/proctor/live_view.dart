@@ -61,6 +61,10 @@ class _LiveViewState extends State<LiveView> {
               Text('استثناء طبي: ${s.medicalNote}', style: const TextStyle(color: Nz.amber)),
             ],
             const SizedBox(height: 20),
+            if (s.status != 'finished' && s.status != 'no_device') ...[
+              SecondaryButton('فك قفل جهازه', icon: Icons.lock_open_rounded, onPressed: () => Navigator.pop(c, 'release')),
+              const SizedBox(height: 8),
+            ],
             if (isPower) ...[
               PrimaryButton('موافقة على الإطفاء', onPressed: () => Navigator.pop(c, 'approve_power')),
               const SizedBox(height: 8),
@@ -80,6 +84,10 @@ class _LiveViewState extends State<LiveView> {
       ),
     );
     if (decision == null || !mounted) return;
+    if (decision == 'release') {
+      final ok = await confirm(context, 'فك قفل الجهاز', 'سيُفتح جهاز ${s.fullName} الآن ويخرج من الامتحان.', ok: 'فك القفل');
+      if (!ok) return;
+    }
     if (decision == 'violation') {
       final ok = await confirm(context, 'تسجيل مخالفة', 'ستُرفع الحالة للعمادة باسم ${s.fullName}.', ok: 'تسجيل', danger: true);
       if (!ok) return;

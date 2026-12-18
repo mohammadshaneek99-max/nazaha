@@ -190,7 +190,13 @@ class _SessionScreenState extends State<SessionScreen> {
       ]),
       body: SafeArea(
         child: switch (s.status) {
-          'running' => LiveView(controller: _c),
+          'running' => Column(children: [
+              Expanded(child: LiveView(controller: _c)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: SecondaryButton('إنهاء الامتحان وفتح كل الأجهزة', icon: Icons.lock_open_rounded, color: Nz.red, onPressed: _end),
+              ),
+            ]),
           'ended' => _Ended(controller: _c),
           _ => _Preparing(controller: _c, busy: _busy, onStart: _start),
         },

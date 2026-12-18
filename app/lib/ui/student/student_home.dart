@@ -75,7 +75,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
       status = StatusPill('تم المسح${sess.seat != null ? ' · المقعد ${sess.seat}' : ''} — بانتظار بدء الامتحان',
           color: Nz.green, icon: Icons.check_circle_rounded);
     } else if (_c.phase == StudentPhase.ended) {
-      status = const StatusPill('انتهى الامتحان وتم فتح الجهاز', color: Nz.muted, icon: Icons.task_alt_rounded);
+      status = const StatusPill('تم فتح جهازك', color: Nz.muted, icon: Icons.task_alt_rounded);
     } else if (!_c.online) {
       status = const StatusPill('بلا إنترنت — المراقبة شغالة بالبلوتوث', color: Nz.amber, icon: Icons.wifi_off_rounded);
     } else if (!ServerClock.synced) {

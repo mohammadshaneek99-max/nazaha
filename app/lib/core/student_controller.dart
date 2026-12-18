@@ -141,6 +141,7 @@ class StudentController extends ChangeNotifier {
       if (sess != null) {
         final running = sess.status == 'running' &&
             sess.myState != 'no_device' &&
+            sess.myState != 'finished' &&
             sess.endsAt != null &&
             sess.endsAt!.isAfter(ServerClock.now());
         if (running && (!native.locked || sess.relock || native.sessionId != sess.id)) {
@@ -154,7 +155,8 @@ class StudentController extends ChangeNotifier {
           if (!ok) await _sendNow(s.token, 'lock_failed', {});
           native = await LockBridge.instance.state();
         }
-        if (sess.status == 'ended' && native.locked) {
+        // انتهى الامتحان، أو فكّ المراقب قفل هذا الطالب وحده
+        if ((sess.status == 'ended' || sess.myState == 'finished') && native.locked) {
           await LockBridge.instance.stopLock();
           native = await LockBridge.instance.state();
         }
@@ -188,7 +190,7 @@ class StudentController extends ChangeNotifier {
       phase = StudentPhase.locked;
     } else if (session == null) {
       phase = StudentPhase.idle;
-    } else if (session!.status == 'ended') {
+    } else if (session!.status == 'ended' || session!.myState == 'finished') {
       phase = StudentPhase.ended;
     } else {
       phase = StudentPhase.checkedIn;
