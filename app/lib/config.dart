@@ -17,7 +17,7 @@ class AppConfig {
 
   /// Microsoft Entra ID. القيم الفعلية بتيجي من السيرفر (nz_app_config) عشان نقدر نشغّل الزر
   /// أو نغيّر التسجيل بدون نسخة جديدة. الزر مخفي لحد ما السيرفر يحكي enabled.
-  static String msClientId = const String.fromEnvironment('NZ_MS_CLIENT_ID', defaultValue: '81d9b490-f8c9-46cc-819c-c28fe58a166a');
+  static String msClientId = const String.fromEnvironment('NZ_MS_CLIENT_ID', defaultValue: '');
 
   /// مستأجر طلاب الجامعة الهاشمية. لازم مستأجر محدد (مش organizations) عشان التحقق من المُصدر على الآيفون.
   static String msTenant = const String.fromEnvironment('NZ_MS_TENANT', defaultValue: '5cb6ce2a-2f85-4834-8578-a9a8caac5d6f');

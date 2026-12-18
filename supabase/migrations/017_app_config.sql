@@ -12,7 +12,7 @@ revoke all on nazaha.app_config from public, anon, authenticated;
 
 insert into nazaha.app_config(key, value) values ('microsoft', jsonb_build_object(
   'enabled', false,
-  'client_id', '81d9b490-f8c9-46cc-819c-c28fe58a166a',
+  'client_id', '',
   'tenant', '5cb6ce2a-2f85-4834-8578-a9a8caac5d6f'))
 on conflict (key) do nothing;
 
