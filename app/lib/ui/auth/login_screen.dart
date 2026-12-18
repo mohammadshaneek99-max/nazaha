@@ -86,8 +86,34 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// سطر تشخيص للسيرفر (رمز الخطأ ونصه بس، بدون أي بيانات شخصية).
+  void _log(String kind, [Map<String, dynamic> detail = const {}]) {
+    Api.instance.rpc('nz_client_log', {'p_kind': kind, 'p_detail': detail}, const Duration(seconds: 6)).catchError((_) => null);
+  }
+
+  String _clip(Object? v) {
+    final t = (v ?? '').toString();
+    return t.length > 400 ? t.substring(0, 400) : t;
+  }
+
+  Future<void> _msFailed(String kind, String code, String message) async {
+    _log(kind, {'code': _clip(code), 'message': _clip(message)});
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('ما زبط الدخول بحساب الجامعة'),
+        content: SingleChildScrollView(
+          child: Text('صوّر هاي الشاشة وابعثها للدعم.\n\n$code\n${_clip(message)}', textDirection: TextDirection.ltr),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام'))],
+      ),
+    );
+  }
+
   Future<void> _microsoftLogin() async {
     setState(() => _busy = true);
+    _log('ms_start');
     try {
       final result = await FlutterAppAuth().authorizeAndExchangeCode(
         AuthorizationTokenRequest(
@@ -100,17 +126,24 @@ class _LoginScreenState extends State<LoginScreen> {
       ).timeout(const Duration(minutes: 3)); // ما نخلي الزر يضل يحمّل للأبد إذا النافذة ما فتحت
       final idToken = result.idToken;
       if (idToken == null) throw ApiError('NZ_MS_TOKEN_INVALID');
+      _log('ms_token_ok');
       final res = await Api.instance.function('nz-microsoft-login', {
         'id_token': idToken,
         'device': await deviceMeta(),
       });
       await _done(res);
     } on ApiError catch (e) {
+      _log('ms_server_error', {'code': e.code});
       if (mounted) showError(context, e);
     } on FlutterAppAuthUserCancelledException {
-      // المستخدم سكّر نافذة Microsoft
-    } catch (_) {
-      if (mounted) showInfo(context, 'ما زبط الدخول بحساب الجامعة. جرّب مرة ثانية');
+      _log('ms_cancelled');
+    } on FlutterAppAuthPlatformException catch (e) {
+      final d = e.platformErrorDetails;
+      await _msFailed('ms_auth_error', '${e.code} ${d.code ?? ''} ${d.error ?? ''}', '${e.message ?? ''} ${d.errorDescription ?? ''}');
+    } on TimeoutException {
+      await _msFailed('ms_timeout', 'timeout', 'ما رجع رد من صفحة Microsoft خلال 3 دقايق');
+    } catch (e) {
+      await _msFailed('ms_unknown_error', e.runtimeType.toString(), e.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
     }
