@@ -350,6 +350,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         screenOn = true
         guard isActive else { return }
         addEvent("screen_on")
+        // القاعدة: الشاشة بتضل مطفأة طول الامتحان. فتح قفل الجوال بينحسب محاولة غش وبيوصل للمراقب فوراً
+        sendEventNow("screen_opened", ["kind": "unlocked"]) {}
         // نبلّغ فوراً إنه الجهاز انفتح، حتى ما يضل الطالب ظاهر «نايم» عند المراقب
         runInBackground(seconds: 10) { done in self.heartbeat(status: "screen_on", done: done) }
         // فتح الجوال وما رجع لنزاهة (دخل على تطبيق ثاني من شاشة القفل): بنراقبها كخروج

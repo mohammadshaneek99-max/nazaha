@@ -145,9 +145,9 @@ void main() {
         'duration_min': 120, 'ends_at': ends.toUtc().toIso8601String(), 'join_code': '468662', 'ble_code': 14925,
       })
       ..students = [
-        HallStudent.fromJson(st('2', 'سارة الطالبة', '2022118', 'A2', 'exit_attempt', 64)),
+        HallStudent.fromJson(st('2', 'سارة الطالبة', '2022118', 'A2', 'screen_opened', 64)),
         HallStudent.fromJson(st('3', 'خالد يوسف', '2023104', 'B7', 'unseen', 88)),
-        HallStudent.fromJson(st('1', 'محمد الطالب', '2021453', 'A1', 'locked', 80)),
+        HallStudent.fromJson(st('1', 'محمد الطالب', '2021453', 'A1', 'asleep', 80)),
       ]
       ..redCount = 1;
     await _shot(t, Scaffold(body: LiveView(controller: c)), '6_proctor_live');

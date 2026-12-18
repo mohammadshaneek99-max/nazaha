@@ -153,7 +153,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                     ),
                   ),
                   const SizedBox(height: 30),
-                  Text(c.native.enforced ? 'خلّيك على نزاهة لنهاية الامتحان.\nأي خروج من التطبيق بيتسجّل عند المراقب فوراً' : 'ارجع لنزاهة: خروجك تسجّل عند المراقب',
+                  Text(c.native.enforced ? 'اطفِ الشاشة الآن من زر الجنب، وخلّي الجوال مطفي لنهاية الامتحان.\nممنوع تفتح الجوال: أي فتح بيتسجّل غش عند المراقب' : 'ارجع لنزاهة: خروجك تسجّل عند المراقب',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           color: c.native.enforced ? Colors.white.withValues(alpha: 0.85) : Nz.amber,

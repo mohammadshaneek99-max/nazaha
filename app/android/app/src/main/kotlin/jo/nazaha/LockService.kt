@@ -57,9 +57,21 @@ class LockService : Service() {
                     store.addEvent("screen_off", Util.battery(c))
                     net.post { heartbeat() }
                 }
+                Intent.ACTION_USER_PRESENT -> {
+                    // فتح قفل الجوال وقت الامتحان: ممنوع، وبيوصل للمراقب «فتح جواله»
+                    if (store.isActive()) {
+                        store.addEvent("screen_opened", Util.battery(c), JSONObject().put("kind", "unlocked"))
+                        net.post { heartbeat() }
+                    }
+                }
                 Intent.ACTION_SCREEN_ON -> {
                     store.screenOn = true
                     store.addEvent("screen_on", Util.battery(c))
+                    // جوال بدون قفل شاشة: تشغيل الشاشة هو نفسه فتح الجوال
+                    val km = c.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+                    if (store.isActive() && !km.isKeyguardSecure) {
+                        store.addEvent("screen_opened", Util.battery(c), JSONObject().put("kind", "screen_on_no_lock"))
+                    }
                     // عند تشغيل الشاشة تظهر شاشة الامتحان فوق شاشة القفل
                     if (store.isActive()) Util.bringToFront(c)
                 }
@@ -100,6 +112,7 @@ class LockService : Service() {
         val f = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
         }
         try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenReceiver, f, RECEIVER_NOT_EXPORTED)

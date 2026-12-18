@@ -291,7 +291,7 @@ async function overview(){
 }
 
 const STATUS = {locked:['مقفول','green'],asleep:['الشاشة مطفأة','green'],ready:['تم المسح','green'],violation:['مخالفة','red'],
-  exit_attempt:['حاول الخروج','red'],not_locked:['غير مقفول','red'],offline:['انقطع الاتصال','red'],unlocked_boot:['اشتغل بدون حجز','red'],
+  exit_attempt:['طلع من التطبيق','red'],screen_opened:['فتح جواله','red'],not_locked:['غير مقفول','red'],offline:['انقطع الاتصال','red'],unlocked_boot:['اشتغل بدون حجز','red'],
   device_detected:['رُصد جهاز','red'],unexpected_shutdown:['أُطفئ بدون إذن','red'],power_requested:['يطلب الإطفاء','amber'],
   powered_off:['مطفأ بإذن',''],battery_dead:['نفدت البطارية',''],no_device:['بلا جهاز',''],finished:['انتهى','']};
 const chip = s => { const [t,c] = STATUS[s] || [s,'']; return `<span class="chip ${c}">${t}</span>`; };
@@ -485,7 +485,7 @@ function importDialog(){
 
 // ===================== السجل =====================
 const EV = {decision_violation:'مخالفة مسجّلة',decision_excuse:'قبول عذر',decision_reactivate:'إعادة تفعيل',decision_approve_power:'موافقة على الإطفاء',
-  decision_deny_power:'رفض الإطفاء',decision_clear_violation:'إلغاء مخالفة',exit_attempt:'محاولة خروج',boot_unlocked:'تشغيل بدون حجز',lock_failed:'فشل القفل',
+  decision_deny_power:'رفض الإطفاء',decision_clear_violation:'إلغاء مخالفة',exit_attempt:'خروج من التطبيق',screen_opened:'فتح الجوال وقت الامتحان',boot_unlocked:'تشغيل بدون حجز',lock_failed:'فشل القفل',
   shutdown:'إطفاء الجهاز',sweep_detected:'رصد جهاز',no_device:'بلا جهاز',session_started:'بدء امتحان',session_ended:'إنهاء امتحان',power_request:'طلب إطفاء'};
 async function log(only=false){
   try {
