@@ -7,12 +7,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:nazaha/core/device_radar.dart';
 import 'package:nazaha/core/lock_bridge.dart';
 import 'package:nazaha/core/proctor_controller.dart';
 import 'package:nazaha/core/session_store.dart';
 import 'package:nazaha/core/student_controller.dart';
 import 'package:nazaha/ui/student/locked_screen.dart';
 import 'package:nazaha/ui/auth/login_screen.dart';
+import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
 import 'package:nazaha/ui/proctor/live_view.dart';
 import 'package:nazaha/ui/proctor/proctor_home.dart';
 import 'package:nazaha/ui/student/student_home.dart';
@@ -177,6 +179,33 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
       m.setMockMethodCallHandler(const MethodChannel('nazaha/lock'), null);
     }
+  });
+
+  // كاشف الأجهزة عند المراقب: سماعة قريبة جداً، جوال قريب، وجهاز بعيد
+  DeviceRadar demoRadar() {
+    final r = DeviceRadar()..bindSession('demo-radar');
+    final md = {
+      'buds': Uint8List.fromList([0x4C, 0x00, 0x07, 0x19]),
+      'phone': Uint8List.fromList([0x75, 0x00, 0x42]),
+      'laptop': Uint8List.fromList([0x06, 0x00, 0x01]),
+    };
+    for (var i = 0; i < 3; i++) {
+      r.feed(id: 'buds', name: '', rssi: -48, manufacturerData: md['buds']!);
+      r.feed(id: 'phone', name: '', rssi: -66, manufacturerData: md['phone']!);
+      r.feed(id: 'laptop', name: '', rssi: -86, manufacturerData: md['laptop']!);
+    }
+    return r;
+  }
+
+  testWidgets('hall scan', (t) async {
+    SessionStore.instance.current = _session('proctor');
+    final c = ProctorController('demo-radar');
+    await _shot(t, HallScanScreen(controller: c, radar: demoRadar(), startScan: false), '9_hall_scan');
+  });
+
+  testWidgets('device finder', (t) async {
+    SessionStore.instance.current = _session('proctor');
+    await _shot(t, DeviceFinderScreen(radar: demoRadar(), deviceId: 'buds'), '10_device_finder');
   });
 }
 

@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'hall_scan_screen.dart';
 import 'live_view.dart';
 import 'scan_screen.dart';
 
@@ -186,6 +187,12 @@ class _SessionScreenState extends State<SessionScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.title), actions: [
         if (!_c.online) const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.wifi_off, color: Nz.amber, size: 20)),
+        if (s.status != 'ended')
+          IconButton(
+            tooltip: 'كاشف الأجهزة',
+            icon: const Icon(Icons.radar_rounded),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HallScanScreen(controller: _c))),
+          ),
         menu,
       ]),
       body: SafeArea(

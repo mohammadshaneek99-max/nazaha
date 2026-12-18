@@ -91,11 +91,14 @@ class ProctorController extends ChangeNotifier {
 
   /// التقاط نبضات الطلاب بالبلوتوث. شاشة الفحص توقفه مؤقتاً ثم تستدعيه من جديد.
   void resumeBeaconScan() {
-    BleService.instance.startScan(onBeacon: (b) {
-      if (b.kind == 1 && session != null && b.code == session!.bleCode && b.bleId > 0) {
-        _seen[b.bleId] = {'bat': b.battery, 'f': b.flags};
-      }
-    });
+    BleService.instance.startScan(onBeacon: handleBeacon);
+  }
+
+  /// نبضة من جوال طالب. شاشة كاشف الأجهزة تمرّرها هون عشان ما يوقف رصد الطلاب وهي مفتوحة.
+  void handleBeacon(NzBeacon b) {
+    if (b.kind == 1 && session != null && b.code == session!.bleCode && b.bleId > 0) {
+      _seen[b.bleId] = {'bat': b.battery, 'f': b.flags};
+    }
   }
 
   @override

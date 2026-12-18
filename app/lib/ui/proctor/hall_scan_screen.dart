@@ -1,0 +1,359 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/ble.dart';
+import '../../core/device_radar.dart';
+import '../../core/proctor_controller.dart';
+import '../theme.dart';
+import '../widgets.dart';
+
+/// كاشف الأجهزة: المراقب بيشوف كل جهاز بلوتوث شغّال بالقاعة غير جوالات نزاهة،
+/// وبيقدر يختار جهاز ويمشي فيه «سخن وبارد» لحد ما يوصل لمكانه.
+class HallScanScreen extends StatefulWidget {
+  final ProctorController controller;
+  final DeviceRadar? radar; // للاختبار
+  final bool startScan;
+  const HallScanScreen({super.key, required this.controller, this.radar, this.startScan = true});
+  @override
+  State<HallScanScreen> createState() => _HallScanScreenState();
+}
+
+class _HallScanScreenState extends State<HallScanScreen> {
+  late final DeviceRadar _radar = widget.radar ?? DeviceRadar();
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _radar.bindSession(widget.controller.sessionId);
+    _radar.addListener(_onRadar);
+    if (widget.startScan) {
+      BleService.instance.startScan(
+        onDevice: (d) => _radar.feed(
+          id: d.id, name: d.name, rssi: d.rssi, manufacturerData: d.manufacturerData,
+          isNazaha: NzBeacon.parse(d) != null,
+        ),
+        onBeacon: widget.controller.handleBeacon,
+      );
+    }
+    // إعادة رسم كل ثانية عشان الأجهزة اللي اختفت تطلع من القائمة.
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => _onRadar());
+  }
+
+  DateTime _lastPaint = DateTime(0);
+  void _onRadar() {
+    final now = DateTime.now();
+    if (now.difference(_lastPaint) < const Duration(milliseconds: 400)) return;
+    _lastPaint = now;
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    _radar.removeListener(_onRadar);
+    if (widget.startScan) {
+      BleService.instance.stopScan();
+      widget.controller.resumeBeaconScan();
+    }
+    super.dispose();
+  }
+
+  Future<void> _ignoreNow() async {
+    final ok = await confirm(
+      context,
+      'حفظ أجهزة القاعة',
+      'اعملها والقاعة فاضية قبل ما يدخل الطلاب. كل جهاز ظاهر هسا (جوالك، ساعتك، البروجكتر) ما رح يطلع بالقائمة بعدين.',
+      ok: 'احفظ',
+    );
+    if (!ok) return;
+    final n = _radar.ignoreCurrent();
+    if (mounted) showInfo(context, n == 0 ? 'ما في أجهزة ظاهرة هسا' : 'انحفظ $n جهاز وما رح يطلعوا');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _radar.visible();
+    final suspicious = list.where((d) => d.suspicious).length;
+    final close = list.where((d) => d.rssi >= -70).length;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('كاشف الأجهزة'), actions: [
+        PopupMenuButton<String>(
+          icon: const Icon(Icons.more_vert),
+          color: Colors.white,
+          onSelected: (v) {
+            if (v == 'ignore') _ignoreNow();
+            if (v == 'reset') _radar.clearIgnored();
+          },
+          itemBuilder: (_) => [
+            const PopupMenuItem(value: 'ignore', child: Text('القاعة فاضية: احفظ أجهزتها')),
+            if (_radar.ignoredCount > 0)
+              PopupMenuItem(value: 'reset', child: Text('رجّع الأجهزة المحفوظة (${_radar.ignoredCount})')),
+          ],
+        ),
+      ]),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+          NzCard(
+            borderColor: suspicious > 0 ? Nz.amber : null,
+            child: Row(children: [
+              _Radar(active: true, color: suspicious > 0 ? Nz.amber : Nz.green),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    list.isEmpty ? 'ما في أجهزة غريبة شغّالة' : '${list.length} جهاز غير جوالات نزاهة',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    list.isEmpty
+                        ? 'بيضل يفحص طول ما الشاشة مفتوحة'
+                        : '$suspicious منها جوال أو سماعة أو ساعة · $close قريب منك',
+                    style: const TextStyle(color: Nz.muted, fontSize: 13.5),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          const _Tip(
+            'اختار جهاز وامشِ بين المقاعد: كل ما تقرّب منه بتقوى الإشارة. '
+            'القائمة دليل للتفتيش مش حكم: جوال الطالب المقفول نفسه ممكن يطلع فيها، والجهاز المطفي ما بيطلع.',
+          ),
+          if (Platform.isIOS) ...[
+            const SizedBox(height: 8),
+            const _Tip('على الآيفون بعض أجهزة آبل ما بتظهر للتطبيقات. للنتيجة الأدق افحص بجوال أندرويد.'),
+          ],
+          const SizedBox(height: 14),
+          for (final d in list)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _DeviceTile(
+                device: d,
+                onTrack: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => DeviceFinderScreen(radar: _radar, deviceId: d.id),
+                )),
+                onIgnore: () => _radar.ignore(d.id),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Tip extends StatelessWidget {
+  final String text;
+  const _Tip(this.text);
+  @override
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline_rounded, size: 16, color: Nz.muted)),
+        const SizedBox(width: 6),
+        Expanded(child: Text(text, style: const TextStyle(color: Nz.muted, fontSize: 12.5, height: 1.45))),
+      ]);
+}
+
+class _DeviceTile extends StatelessWidget {
+  final RadarDevice device;
+  final VoidCallback onTrack;
+  final VoidCallback onIgnore;
+  const _DeviceTile({required this.device, required this.onTrack, required this.onIgnore});
+
+  @override
+  Widget build(BuildContext context) {
+    final d = device;
+    final color = d.rssi >= -55 ? Nz.red : (d.rssi >= -70 ? Nz.amber : Nz.muted);
+    final icon = d.kind.contains('سماع')
+        ? Icons.headphones_rounded
+        : d.kind.contains('ساعة')
+            ? Icons.watch_rounded
+            : d.suspicious
+                ? Icons.smartphone_rounded
+                : Icons.bluetooth_rounded;
+    return NzCard(
+      onTap: onTrack,
+      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+      child: Row(children: [
+        Container(
+          width: 42, height: 42, alignment: Alignment.center,
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
+          child: Icon(icon, color: color, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(d.kind, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            const SizedBox(height: 4),
+            _SignalBar(level: d.level, color: color),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        Text(d.distance, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13)),
+        PopupMenuButton<String>(
+          icon: const Icon(Icons.more_vert, size: 20, color: Nz.gray),
+          color: Colors.white,
+          onSelected: (v) => v == 'track' ? onTrack() : onIgnore(),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'track', child: Text('تتبّع الجهاز')),
+            PopupMenuItem(value: 'ignore', child: Text('تجاهل (جهازي أو جهاز القاعة)')),
+          ],
+        ),
+      ]),
+    );
+  }
+}
+
+class _SignalBar extends StatelessWidget {
+  final double level;
+  final Color color;
+  const _SignalBar({required this.level, required this.color});
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: LinearProgressIndicator(
+          value: level, minHeight: 6, color: color, backgroundColor: Nz.border,
+        ),
+      );
+}
+
+/// دائرة رادار بسيطة بتنبض عشان المراقب يعرف إنه الفحص شغّال.
+class _Radar extends StatefulWidget {
+  final bool active;
+  final Color color;
+  const _Radar({required this.active, required this.color});
+  @override
+  State<_Radar> createState() => _RadarState();
+}
+
+class _RadarState extends State<_Radar> with SingleTickerProviderStateMixin {
+  late final _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat();
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 52, height: 52,
+        child: AnimatedBuilder(
+          animation: _a,
+          builder: (_, __) => Stack(alignment: Alignment.center, children: [
+            Container(
+              width: 24 + 28 * _a.value, height: 24 + 28 * _a.value,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: widget.color.withValues(alpha: 0.25 * (1 - _a.value))),
+            ),
+            Icon(Icons.radar_rounded, color: widget.color, size: 28),
+          ]),
+        ),
+      );
+}
+
+/// «سخن وبارد»: الدائرة بتكبر وبتحمرّ والجوال بيهتز أسرع كل ما المراقب يقرب من الجهاز.
+class DeviceFinderScreen extends StatefulWidget {
+  final DeviceRadar radar;
+  final String deviceId;
+  const DeviceFinderScreen({super.key, required this.radar, required this.deviceId});
+  @override
+  State<DeviceFinderScreen> createState() => _DeviceFinderScreenState();
+}
+
+class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
+  Timer? _tick;
+  DateTime _lastBuzz = DateTime(0);
+  double _peak = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.radar.addListener(_update);
+    _tick = Timer.periodic(const Duration(milliseconds: 250), (_) => _update());
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    widget.radar.removeListener(_update);
+    super.dispose();
+  }
+
+  void _update() {
+    final d = widget.radar.byId(widget.deviceId);
+    if (d != null && widget.radar.isFresh(d)) {
+      if (d.level > _peak) _peak = d.level;
+      // كل ما قرّب، الاهتزاز أسرع: من مرة كل ثانية ونص لمرة كل 150 جزء من الثانية.
+      final gap = Duration(milliseconds: (1500 - 1350 * d.level).round());
+      final now = DateTime.now();
+      if (d.level > 0.25 && now.difference(_lastBuzz) >= gap) {
+        _lastBuzz = now;
+        d.level > 0.7 ? HapticFeedback.heavyImpact() : HapticFeedback.selectionClick();
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.radar.byId(widget.deviceId);
+    final lost = d == null || !widget.radar.isFresh(d);
+    final level = lost ? 0.0 : d.level;
+    final color = lost ? Nz.gray : Color.lerp(Nz.blue, Nz.red, level)!;
+    final label = lost
+        ? 'اختفت الإشارة'
+        : level > 0.75
+            ? 'سخن كثير! الجهاز جنبك'
+            : level > 0.5
+                ? 'سخن… قرّبت'
+                : level > 0.3
+                    ? 'دافي'
+                    : 'بارد… بعيد';
+
+    return Scaffold(
+      appBar: AppBar(title: Text(d?.kind ?? 'تتبّع جهاز')),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(children: [
+            const Text(
+              'امشِ ببطء بين المقاعد ووقّف شوي عند كل صف. الإشارة بتحتاج ثانيتين لتلحقك.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Nz.muted, fontSize: 14, height: 1.5),
+            ),
+            const Spacer(),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              width: 150 + 110 * level, height: 150 + 110 * level,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color.withValues(alpha: 0.10 + 0.25 * level),
+                border: Border.all(color: color, width: 6),
+              ),
+              alignment: Alignment.center,
+              child: lost
+                  ? const Icon(Icons.bluetooth_disabled_rounded, size: 44, color: Nz.gray)
+                  : Text('${(level * 100).round()}٪', style: TextStyle(fontSize: 42, fontWeight: FontWeight.w800, color: color)),
+            ),
+            const SizedBox(height: 22),
+            Text(label, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: color)),
+            const SizedBox(height: 8),
+            if (lost)
+              const Text(
+                'ممكن انطفى، أو غيّر عنوانه، أو بعدت عنه كثير. ارجع للقائمة واختاره من جديد.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Nz.muted, height: 1.5),
+              )
+            else
+              Text('أعلى قراءة: ${(_peak * 100).round()}٪', style: const TextStyle(color: Nz.muted)),
+            const Spacer(),
+            SecondaryButton('رجوع للقائمة', onPressed: () => Navigator.of(context).pop()),
+          ]),
+        ),
+      ),
+    );
+  }
+}
