@@ -83,8 +83,8 @@ class BleService {
   BleService._();
   static final BleService instance = BleService._();
 
-  final _ble = FlutterReactiveBle();
-  final _peripheral = FlutterBlePeripheral();
+  late final _ble = FlutterReactiveBle();
+  late final _peripheral = FlutterBlePeripheral();
   StreamSubscription<DiscoveredDevice>? _scanSub;
   String? _advertising;
 
