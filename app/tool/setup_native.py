@@ -100,6 +100,8 @@ def ios():
         types.append({"CFBundleURLName": "nazaha-auth", "CFBundleURLSchemes": [SCHEME]})
     pl["CFBundleURLTypes"] = types
     pl["UISupportedInterfaceOrientations"] = ["UIInterfaceOrientationPortrait"]
+    # HTTPS فقط: تشفير معفى، فما بيسأل App Store Connect عن التصدير بكل نسخة
+    pl["ITSAppUsesNonExemptEncryption"] = False
     with open(plist_path, "wb") as f:
         plistlib.dump(pl, f)
     ok.append("آيفون: Info.plist (بلوتوث، كاميرا، خلفية، رابط العودة)")

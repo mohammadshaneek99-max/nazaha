@@ -46,6 +46,15 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
 
   bool _busy = false;
 
+  static const _disclosure = {
+    'accessibility':
+        'نزاهة بتستخدم خدمة «إمكانية الوصول» عشان تعرف بس إذا طلعت من التطبيق لتطبيق ثاني وقت الامتحان، فبترجّعك لنزاهة وبتبلّغ المراقب.\n\n'
+        'ما بتقرأ محتوى شاشتك ولا رسائلك ولا صورك، وما بتجمع أي بيانات شخصية، وما بتشتغل إلا بين بداية الامتحان ونهايته.',
+    'vpn':
+        'نزاهة بتشغّل «VPN» محلي على جوالك وقت الامتحان بس، وظيفته يقطع الإنترنت عن باقي التطبيقات.\n\n'
+        'ما في سيرفر VPN، وما بيمرّ أي إنترنت من خلالنا، وما بنشوف أي إشي من تصفحك. بيوقف لحاله أول ما يخلص الامتحان.',
+  };
+
   @override
   void initState() {
     super.initState();
@@ -101,6 +110,16 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
           p.granted = await _runtime(p.key, request: true);
           continue;
         }
+        // إفصاح واضح وموافقة قبل الأذونات الحساسة (شرط Google Play لإمكانية الوصول والـ VPN)
+        final note = _disclosure[p.key];
+        if (note != null) {
+          if (!mounted) return;
+          final ok = await confirm(context, p.label, note, ok: 'موافق، كمّل');
+          if (!ok) {
+            if (mounted) setState(() {});
+            return;
+          }
+        }
         // يفتح صفحة الإعداد؛ نعود لهذه الشاشة بعدها ونكمل بالضغط مرة أخرى
         try {
           await LockBridge.instance.request(p.key);
@@ -126,7 +145,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
 
   @override
   Widget build(BuildContext context) {
-    final allDone = _perms.every((p) => p.granted || p.key == 'screen_time');
+    final allDone = _perms.every((p) => p.granted || p.key == 'screen_time' || p.key == 'calls');
     return Scaffold(
       appBar: AppBar(title: const NzBrand()),
       body: SafeArea(
