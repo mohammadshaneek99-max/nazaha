@@ -46,7 +46,9 @@ class _ProctorHomeState extends State<ProctorHome> {
     }
   }
 
-  Future<void> _open({String? examId, String? course, String? hall, int? duration}) async {
+  bool get _isDemo => SessionStore.instance.current?.account.institutionCode == 'demo';
+
+  Future<void> _open({String? examId, String? course, String? hall, int? duration, int bots = 0}) async {
     setState(() => _busy = true);
     try {
       final r = await Api.instance.rpc('nz_session_open', {
@@ -56,8 +58,15 @@ class _ProctorHomeState extends State<ProctorHome> {
         'p_hall': hall,
         'p_duration_min': duration,
       });
+      final id = (r as Map)['id'] as String;
+      if (bots > 0) {
+        // تجريبي: القاعة بتنفتح وفيها طلاب وهميين جاهزين
+        try {
+          await Api.instance.rpc('nz_demo_add_bots', {'p_token': _token, 'p_session_id': id, 'p_count': bots});
+        } catch (_) {}
+      }
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: (r as Map)['id'] as String)));
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: id)));
       _load();
     } catch (e) {
       if (mounted) showError(context, e);
@@ -70,6 +79,7 @@ class _ProctorHomeState extends State<ProctorHome> {
     final course = TextEditingController();
     final hall = TextEditingController();
     int duration = 60;
+    int bots = _isDemo ? 40 : 0;
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -99,13 +109,30 @@ class _ProctorHomeState extends State<ProctorHome> {
                   showCheckmark: false,
                 ),
             ]),
+            if (_isDemo) ...[
+              const SizedBox(height: 16),
+              const Text('بوتات (تجريبي): طلاب وهميين بالقاعة', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, children: [
+                for (final b in [0, 10, 20, 40])
+                  ChoiceChip(
+                    label: Text(b == 0 ? 'بدون' : '$b بوت'),
+                    selected: bots == b,
+                    onSelected: (_) => set(() => bots = b),
+                    selectedColor: Nz.navy,
+                    labelStyle: TextStyle(color: bots == b ? Colors.white : Nz.ink),
+                    side: const BorderSide(color: Nz.border),
+                    showCheckmark: false,
+                  ),
+              ]),
+            ],
             const SizedBox(height: 24),
             PrimaryButton('فتح الجلسة', onPressed: () => Navigator.pop(c, true)),
           ]),
         ),
       ),
     );
-    if (ok == true) _open(course: course.text, hall: hall.text, duration: duration);
+    if (ok == true) _open(course: course.text, hall: hall.text, duration: duration, bots: bots);
   }
 
   bool _joining = false;
