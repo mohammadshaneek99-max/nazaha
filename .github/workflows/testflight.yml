@@ -6,6 +6,10 @@ name: TestFlight
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'جهاز البناء (macos-15 بديل لما يكون في ضغط على macos-26)'
+        default: 'macos-26'
 
 permissions:
   contents: write
@@ -20,7 +24,7 @@ env:
 
 jobs:
   upload:
-    runs-on: macos-26
+    runs-on: ${{ github.event.inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     defaults:
       run:
