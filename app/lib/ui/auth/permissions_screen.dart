@@ -101,15 +101,18 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
           continue;
         }
         // يفتح صفحة الإعداد؛ نعود لهذه الشاشة بعدها ونكمل بالضغط مرة أخرى
-        await LockBridge.instance.request(p.key);
+        try {
+          await LockBridge.instance.request(p.key);
+        } catch (_) {}
         await _refresh();
-        if (!p.granted) {
+        // Screen Time ينتظر موافقة Apple: ما نوقف الطالب عنده.
+        if (!p.granted && p.key != 'screen_time') {
           if (mounted) setState(() {});
           return;
         }
       }
       await _refresh();
-      if (_perms.every((p) => p.granted)) {
+      if (_perms.every((p) => p.granted || p.key == 'screen_time')) {
         await SessionStore.instance.setPermissionsDone();
         if (!mounted) return;
         Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const StudentHome()));
@@ -121,7 +124,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
 
   @override
   Widget build(BuildContext context) {
-    final allDone = _perms.every((p) => p.granted);
+    final allDone = _perms.every((p) => p.granted || p.key == 'screen_time');
     return Scaffold(
       appBar: AppBar(title: const NzBrand()),
       body: SafeArea(
