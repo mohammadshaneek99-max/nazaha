@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_appauth/flutter_appauth.dart';
@@ -7,6 +8,7 @@ import '../../config.dart';
 import '../../core/api.dart';
 import '../../core/device_meta.dart';
 import '../../core/lock_bridge.dart';
+import '../../core/ms_auth.dart';
 import '../../core/remote_config.dart';
 import '../../core/session_store.dart';
 import '../../main.dart';
@@ -122,18 +124,23 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _microsoftLogin() async {
     setState(() => _busy = true);
-    _log('ms_start');
+    _log('ms_start', {'via': Platform.isIOS ? 'native' : 'appauth'});
     try {
-      final result = await FlutterAppAuth().authorizeAndExchangeCode(
-        AuthorizationTokenRequest(
-          AppConfig.msClientId,
-          AppConfig.msRedirect,
-          issuer: 'https://login.microsoftonline.com/${AppConfig.msTenant}/v2.0',
-          scopes: const ['openid', 'profile', 'email'],
-          promptValues: const ['select_account'],
-        ),
-      ).timeout(const Duration(minutes: 3)); // ما نخلي الزر يضل يحمّل للأبد إذا النافذة ما فتحت
-      final idToken = result.idToken;
+      String? idToken;
+      if (Platform.isIOS) {
+        idToken = await MsAuth.signIn(onStep: _log).timeout(const Duration(minutes: 5));
+      } else {
+        final result = await FlutterAppAuth().authorizeAndExchangeCode(
+          AuthorizationTokenRequest(
+            AppConfig.msClientId,
+            AppConfig.msRedirect,
+            issuer: 'https://login.microsoftonline.com/${AppConfig.msTenant}/v2.0',
+            scopes: const ['openid', 'profile', 'email'],
+            promptValues: const ['select_account'],
+          ),
+        ).timeout(const Duration(minutes: 5));
+        idToken = result.idToken;
+      }
       if (idToken == null) throw ApiError('NZ_MS_TOKEN_INVALID');
       _log('ms_token_ok');
       final res = await Api.instance.function('nz-microsoft-login', {
@@ -144,13 +151,19 @@ class _LoginScreenState extends State<LoginScreen> {
     } on ApiError catch (e) {
       _log('ms_server_error', {'code': e.code});
       if (mounted) showError(context, e);
+    } on MsAuthError catch (e) {
+      if (e.cancelled) {
+        _log('ms_cancelled');
+      } else {
+        await _msFailed('ms_auth_error', e.code, e.message);
+      }
     } on FlutterAppAuthUserCancelledException {
       _log('ms_cancelled');
     } on FlutterAppAuthPlatformException catch (e) {
       final d = e.platformErrorDetails;
       await _msFailed('ms_auth_error', '${e.code} ${d.code ?? ''} ${d.error ?? ''}', '${e.message ?? ''} ${d.errorDescription ?? ''}');
     } on TimeoutException {
-      await _msFailed('ms_timeout', 'timeout', 'ما رجع رد من صفحة Microsoft خلال 3 دقايق');
+      await _msFailed('ms_timeout', 'timeout', 'ما رجع رد من صفحة Microsoft');
     } catch (e) {
       await _msFailed('ms_unknown_error', e.runtimeType.toString(), e.toString());
     } finally {

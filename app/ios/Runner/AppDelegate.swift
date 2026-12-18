@@ -1,3 +1,4 @@
+import AuthenticationServices
 import AutomaticAssessmentConfiguration
 import DeviceActivity
 import FamilyControls
@@ -32,7 +33,7 @@ import UIKit
 ///  2) Screen Time (ManagedSettings): درع على كل التطبيقات يبقى حتى بعد إعادة التشغيل،
 ///     ويُرفع تلقائياً عند نهاية الامتحان عبر امتداد DeviceActivityMonitor (NazahaMonitor).
 /// يتطلب الاستحقاقات: com.apple.developer.family-controls و com.apple.developer.automatic-assessment-configuration
-final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
+final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticationPresentationContextProviding {
     static let shared = NazahaLock()
     static let appGroup = "group.jo.nazaha"
     static let storeName = ManagedSettingsStore.Name("nazaha")
@@ -41,6 +42,45 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
     private let defaults = UserDefaults(suiteName: NazahaLock.appGroup) ?? .standard
     private var assessment: AEAssessmentSession?
     private var screenOn = true
+    private var webAuth: ASWebAuthenticationSession?
+
+    // MARK: - دخول Microsoft: نافذة النظام بترجّع رابط العودة للتطبيق
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let active = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        if let w = active?.windows.first(where: { $0.isKeyWindow }) ?? active?.windows.first { return w }
+        if let s = active { return ASPresentationAnchor(windowScene: s) }
+        return ASPresentationAnchor()
+    }
+
+    private func startWebAuth(url: URL, scheme: String, result: @escaping FlutterResult) {
+        webAuth?.cancel()
+        var answered = false
+        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] callback, error in
+            DispatchQueue.main.async {
+                guard !answered else { return }
+                answered = true
+                self?.webAuth = nil
+                if let callback = callback {
+                    result(callback.absoluteString)
+                } else if let e = error as? ASWebAuthenticationSessionError, e.code == .canceledLogin {
+                    result(FlutterError(code: "cancelled", message: nil, details: nil))
+                } else {
+                    let ns = error as NSError?
+                    result(FlutterError(code: "\(ns?.domain ?? "unknown")_\(ns?.code ?? 0)", message: ns?.localizedDescription, details: nil))
+                }
+            }
+        }
+        session.presentationContextProvider = self
+        session.prefersEphemeralWebBrowserSession = false
+        webAuth = session
+        if !session.start() {
+            answered = true
+            webAuth = nil
+            result(FlutterError(code: "start_failed", message: "ASWebAuthenticationSession did not start", details: nil))
+        }
+    }
 
     func register(with messenger: FlutterBinaryMessenger) {
         let ch = FlutterMethodChannel(name: "nazaha/lock", binaryMessenger: messenger)
@@ -103,6 +143,11 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
                 result(ev)
             case "battery":
                 result(self.battery)
+            case "webAuth":
+                guard let s = args["url"] as? String, let u = URL(string: s), let scheme = args["scheme"] as? String else {
+                    result(FlutterError(code: "bad_args", message: nil, details: nil)); return
+                }
+                self.startWebAuth(url: u, scheme: scheme, result: result)
             case "guidedAccess":
                 result(UIAccessibility.isGuidedAccessEnabled)
             default:
