@@ -30,15 +30,22 @@ class _LoginScreenState extends State<LoginScreen> {
     _loadConfig();
   }
 
+  Timer? _retry;
+  int _tries = 0;
+
+  @override
+  void dispose() {
+    _retry?.cancel();
+    super.dispose();
+  }
+
   /// زر «الدخول بحساب الجامعة» بيظهر بس إذا السيرفر مفعّله. إذا الطلب فشل (نت ضعيف) بنعيد كم مرة.
   Future<void> _loadConfig() async {
-    for (var i = 0; i < 6 && mounted; i++) {
-      final was = AppConfig.microsoftEnabled;
-      final ok = await RemoteConfig.refresh();
-      if (mounted && AppConfig.microsoftEnabled != was) setState(() => _showForm = !AppConfig.microsoftEnabled);
-      if (ok) return;
-      await Future<void>.delayed(const Duration(seconds: 3));
-    }
+    final was = AppConfig.microsoftEnabled;
+    final ok = await RemoteConfig.refresh();
+    if (!mounted) return;
+    if (AppConfig.microsoftEnabled != was) setState(() => _showForm = !AppConfig.microsoftEnabled);
+    if (!ok && ++_tries < 6) _retry = Timer(const Duration(seconds: 3), _loadConfig);
   }
 
   Future<void> _done(Map<String, dynamic> res) async {
