@@ -37,7 +37,8 @@ class _LiveViewState extends State<LiveView> {
   Future<void> _open(HallStudent s) async {
     final info = StatusInfo.of(s.status);
     final isPower = s.status == 'power_requested';
-    final actionable = info.red || isPower;
+    // «لم يُرصد بالبلوتوث» برتقالي بس بيحتاج قرار: المراقب بيتأكد بعينه وبيقبل أو بيسجّل مخالفة
+    final actionable = info.red || isPower || s.status == 'unseen';
     final decision = await showModalBottomSheet<String>(
       context: context,
       builder: (c) => SafeArea(

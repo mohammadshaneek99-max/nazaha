@@ -7,10 +7,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:nazaha/core/lock_bridge.dart';
+import 'package:nazaha/core/proctor_controller.dart';
 import 'package:nazaha/core/session_store.dart';
 import 'package:nazaha/core/student_controller.dart';
 import 'package:nazaha/ui/student/locked_screen.dart';
 import 'package:nazaha/ui/auth/login_screen.dart';
+import 'package:nazaha/ui/proctor/live_view.dart';
 import 'package:nazaha/ui/proctor/proctor_home.dart';
 import 'package:nazaha/ui/student/student_home.dart';
 import 'package:nazaha/ui/theme.dart';
@@ -124,5 +126,27 @@ void main() {
       ..native = NativeLockState(locked: true, enforced: false, endsAt: ends, title: 'مختبر فحص المواد')
       ..phase = StudentPhase.locked;
     await _shot(t, LockedScreen(controller: c), '5_locked_not_enforced');
+  });
+
+  // شاشة المراقب الحية: طالب مقفول، طالب «لم يُرصد بالبلوتوث»، وطالب حاول الخروج
+  testWidgets('proctor live', (t) async {
+    SessionStore.instance.current = _session('proctor');
+    final ends = DateTime.now().add(const Duration(minutes: 84));
+    Map<String, dynamic> st(String id, String name, String num, String seat, String status, int bat) => {
+          'account_id': id, 'full_name': name, 'university_number': num, 'seat': seat,
+          'ble_id': int.parse(id), 'status': status, 'battery': bat, 'violation': false,
+        };
+    final c = ProctorController('s1')
+      ..session = HallSession.fromJson({
+        'id': 's1', 'status': 'running', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+        'duration_min': 120, 'ends_at': ends.toUtc().toIso8601String(), 'join_code': '468662', 'ble_code': 14925,
+      })
+      ..students = [
+        HallStudent.fromJson(st('2', 'سارة الطالبة', '2022118', 'A2', 'exit_attempt', 64)),
+        HallStudent.fromJson(st('3', 'خالد يوسف', '2023104', 'B7', 'unseen', 88)),
+        HallStudent.fromJson(st('1', 'محمد الطالب', '2021453', 'A1', 'locked', 80)),
+      ]
+      ..redCount = 1;
+    await _shot(t, Scaffold(body: LiveView(controller: c)), '6_proctor_live');
   });
 }
