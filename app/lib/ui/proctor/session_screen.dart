@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../core/api.dart';
+import '../../core/session_store.dart';
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -71,6 +73,35 @@ class _SessionScreenState extends State<SessionScreen> {
       if (mounted) showError(context, e);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// الحساب التجريبي بس: طلاب وهميين (لحد 40) عشان العرض يبين قاعة مليانة.
+  bool get _isDemo => SessionStore.instance.current?.account.institutionCode == 'demo';
+
+  Future<void> _addBots() async {
+    if (_acting) return;
+    final n = await showDialog<int>(
+      context: context,
+      builder: (c) => SimpleDialog(title: const Text('إضافة بوت'), children: [
+        for (final v in [1, 5, 10, 40])
+          SimpleDialogOption(onPressed: () => Navigator.pop(c, v), child: Text(v == 1 ? 'بوت واحد' : v == 40 ? 'كمّل لـ 40 بوت' : '$v بوتات')),
+      ]),
+    );
+    if (n == null) return;
+    _acting = true;
+    try {
+      final r = await Api.instance.rpc('nz_demo_add_bots', {
+        'p_token': SessionStore.instance.current!.token,
+        'p_session_id': widget.sessionId,
+        'p_count': n,
+      });
+      await _c.refresh();
+      if (mounted) showInfo(context, 'صار في ${(r as Map)['bots']} بوت بالقاعة');
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      _acting = false;
     }
   }
 
@@ -204,6 +235,7 @@ class _SessionScreenState extends State<SessionScreen> {
         switch (v) {
           case 'scan':
             Navigator.of(context).push(MaterialPageRoute(builder: (_) => ScanScreen(controller: _c)));
+          case 'bots': _addBots();
           case 'manual': _manual();
           case 'nodevice': _noDevice();
           case 'extend': _extend();
@@ -212,6 +244,7 @@ class _SessionScreenState extends State<SessionScreen> {
       },
       itemBuilder: (_) => [
         if (s.status == 'running') const PopupMenuItem(value: 'scan', child: Text('مسح طالب متأخر')),
+        if (_isDemo && s.status != 'ended') const PopupMenuItem(value: 'bots', child: Text('إضافة بوت (تجريبي)')),
         if (s.status != 'ended') const PopupMenuItem(value: 'manual', child: Text('تسجيل بالرمز اليدوي')),
         if (s.status != 'ended') const PopupMenuItem(value: 'nodevice', child: Text('طالب بلا جهاز')),
         if (s.status == 'running') const PopupMenuItem(value: 'extend', child: Text('تمديد الوقت')),

@@ -71,6 +71,8 @@ String errorText(String code, [String? detail]) {
       return 'حساب المدير محمي بالتحقق بخطوتين. ادخل من لوحة الجامعة';
     case 'NZ_BAD_OTP':
       return 'رمز التحقق غير صحيح';
+    case 'NZ_BOT_LIMIT':
+      return 'وصلت الحد: 40 بوت بالجلسة';
     case 'NZ_TOO_MANY_SESSIONS':
       return 'عندك جلسات مفتوحة كثير. أنهِ القديمة أول';
     case 'NZ_SELF_LOCKOUT':
