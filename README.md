@@ -55,3 +55,7 @@
 - ترحيل 015: حساب تجريبي جديد لكل كبسة «تجربة سريعة»، منع دخول الطالب الممسوح من جهاز ثاني، إنذار «القفل غير مفعّل» بينشال لحاله.
 - آيفون: ما عاد يطلع الطالب أحمر بالغلط لما «الوصول الموجّه» شغّال وإذن آبل مش موجود.
 - لسا ما في مدير ولا مراقبين لجامعة `hu` (المراقب بينضاف ببريده من لوحة المدير).
+- **زر Microsoft بيتشغّل من السيرفر** (ترحيل 017، `nazaha.app_config` مفتاح `microsoft`). حالياً `enabled=false` لأنه عنوان الرجوع `jo.nazaha://auth` لسا مش مضاف بتسجيل التطبيق عند Microsoft (التسجيل مش على حساب الجيميل تبع محمد). للتشغيل بعد إضافة العنوان:
+  `update nazaha.app_config set value = jsonb_set(value,'{enabled}','true') where key='microsoft';`
+- مراقب للهاشمية بينضاف بسطر واحد ببريده الجامعي (بدون كلمة سر، بيدخل بـ Microsoft):
+  `insert into nazaha.accounts(institution_id, role, full_name, email) select id,'proctor','<الاسم>','<البريد>' from nazaha.institutions where code='hu';`
