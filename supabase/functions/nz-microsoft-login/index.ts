@@ -2,9 +2,9 @@
 // يستقبل id_token من التطبيق، يتحقق من توقيعه مع Microsoft، ثم يصدر جلسة نزاهة.
 //
 // المتغيرات المطلوبة (Supabase > Edge Functions > Secrets):
-//   NZ_MS_CLIENT_ID   معرّف التطبيق المسجّل في Entra ID (إلزامي)
-//   NZ_MS_TENANT_ID   معرّف مستأجر الجامعة (إلزامي؛ يُقبل حسابها فقط)
-// ولازم يكون institutions.email_domain معبّى (نطاق بريد الجامعة)، غير هيك الدخول مرفوض.
+//   NZ_MS_CLIENT_ID   معرّف التطبيق المسجّل في Entra ID (إلزامي، مش سرّ)
+// مستأجر كل جامعة محفوظ بالقاعدة (institutions.ms_tenant_id): التوكن من مستأجر مش مسجّل بينرفض،
+// والبريد لازم يكون على نطاق الجامعة. الطالب الجديد بينعمل له حساب تلقائياً إذا الجامعة مفعّلة ms_auto_enroll.
 // SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY متوفران تلقائياً.
 
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
@@ -31,9 +31,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "NZ_METHOD" }, 405);
 
   const clientId = Deno.env.get("NZ_MS_CLIENT_ID");
-  const tenantId = Deno.env.get("NZ_MS_TENANT_ID");
-  // معرّف مستأجر الجامعة إلزامي: بدونه أي حساب Microsoft بالعالم يقدر يجرّب يدخل
-  if (!clientId || !tenantId) return json({ error: "NZ_MS_NOT_CONFIGURED" }, 503);
+  if (!clientId) return json({ error: "NZ_MS_NOT_CONFIGURED" }, 503);
 
   let body: { id_token?: string; device?: Record<string, unknown> };
   try {
@@ -46,15 +44,19 @@ Deno.serve(async (req) => {
   }
 
   let email: string;
+  let tid: string;
+  let name: string | null;
   try {
     const { payload } = await jwtVerify(body.id_token, JWKS, {
       audience: clientId,
       clockTolerance: 60,
     });
-    const tid = String(payload.tid ?? "");
+    tid = String(payload.tid ?? "").toLowerCase();
     const iss = String(payload.iss ?? "");
+    if (!/^[0-9a-f-]{36}$/.test(tid)) throw new Error("tenant");
+    // المُصدر لازم يكون نفس مستأجر التوكن؛ القاعدة بتتأكد بعدها إنه مستأجر جامعة مسجّلة
     if (iss !== `https://login.microsoftonline.com/${tid}/v2.0`) throw new Error("issuer");
-    if (tid !== tenantId) throw new Error("tenant");
+    name = typeof payload.name === "string" ? payload.name : null;
     // preferred_username هو اسم الدخول بحساب الجامعة؛ حقل email ممكن المستخدم يغيّره فما منعتمد عليه
     email = String(payload.preferred_username ?? payload.upn ?? "").trim().toLowerCase();
     if (!email.includes("@")) throw new Error("email");
@@ -72,14 +74,14 @@ Deno.serve(async (req) => {
       Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ p_email: email, p_device: device }),
+    body: JSON.stringify({ p_email: email, p_device: device, p_tenant: tid, p_name: name }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg = typeof data?.message === "string" && data.message.startsWith("NZ_")
       ? data.message
       : "NZ_LOGIN_FAILED";
-    return json({ error: msg }, msg === "NZ_NOT_ENROLLED" ? 404 : 400);
+    return json({ error: msg }, msg === "NZ_NOT_ENROLLED" || msg === "NZ_MS_TENANT_UNKNOWN" ? 403 : 400);
   }
   return json(data);
 });

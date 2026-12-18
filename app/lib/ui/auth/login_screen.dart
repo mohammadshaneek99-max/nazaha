@@ -88,8 +88,10 @@ class _LoginScreenState extends State<LoginScreen> {
       await _done(res);
     } on ApiError catch (e) {
       if (mounted) showError(context, e);
+    } on FlutterAppAuthUserCancelledException {
+      // المستخدم سكّر نافذة Microsoft
     } catch (_) {
-      // المستخدم أغلق نافذة Microsoft
+      if (mounted) showInfo(context, 'ما زبط الدخول بحساب الجامعة. جرّب مرة ثانية');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -148,6 +150,28 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  /// تجربة بكبسة وحدة (نسخة demo): ظاهرة دايماً عشان مراجعي المتاجر والعرض.
+  List<Widget> _demo() => AppConfig.institution != 'demo'
+      ? const []
+      : [
+          const SizedBox(height: 14),
+          const Row(children: [
+            Expanded(child: Divider()),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10),
+              child: Text('تجربة سريعة', style: TextStyle(color: Nz.muted, fontSize: 12.5)),
+            ),
+            Expanded(child: Divider()),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: SecondaryButton('كدكتور', icon: Icons.badge_outlined, onPressed: _busy ? null : () => _demoLogin('proctor'))),
+            const SizedBox(width: 10),
+            Expanded(child: SecondaryButton('كطالب', icon: Icons.school_outlined, onPressed: _busy ? null : () => _demoLogin('student'))),
+          ]),
+          const SizedBox(height: 8),
+        ];
+
   Widget _card() {
     return NzCard(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
@@ -187,23 +211,7 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivateScreen())),
             child: const Text('أول مرة؟ فعّل حسابك', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
           ),
-          if (AppConfig.institution == 'demo') ...[
-            const SizedBox(height: 14),
-            const Row(children: [
-              Expanded(child: Divider()),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10),
-                child: Text('تجربة سريعة', style: TextStyle(color: Nz.muted, fontSize: 12.5)),
-              ),
-              Expanded(child: Divider()),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: SecondaryButton('كدكتور', icon: Icons.badge_outlined, onPressed: _busy ? null : () => _demoLogin('proctor'))),
-              const SizedBox(width: 10),
-              Expanded(child: SecondaryButton('كطالب', icon: Icons.school_outlined, onPressed: _busy ? null : () => _demoLogin('student'))),
-            ]),
-          ],
+          ..._demo(),
           if (AppConfig.microsoftEnabled)
             TextButton(
               onPressed: () => setState(() => _showForm = false),
@@ -216,6 +224,7 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () => setState(() => _showForm = true),
             child: const Text('الدخول بالرقم الجامعي', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
           ),
+          ..._demo(),
         ],
       ]),
     );

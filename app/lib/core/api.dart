@@ -58,6 +58,8 @@ String errorText(String code, [String? detail]) {
       return 'غير موجود';
     case 'NZ_NOT_ENROLLED':
       return 'حسابك غير مسجّل في نزاهة. راجع عمادة القبول والتسجيل';
+    case 'NZ_MS_TENANT_UNKNOWN':
+      return 'هذا الحساب مش من جامعة مشتركة بنزاهة. ادخل ببريدك الجامعي';
     case 'NZ_MS_NOT_CONFIGURED':
       return 'الدخول بحساب الجامعة غير مفعّل بعد';
     case 'NZ_MS_TOKEN_INVALID':

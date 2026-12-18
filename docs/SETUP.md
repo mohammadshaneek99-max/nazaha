@@ -75,7 +75,7 @@ flutter build apk --release \
 ## 5) دخول Microsoft (اختياري)
 
 1. قسم IT في الجامعة يسجّل تطبيقاً في **Microsoft Entra ID** من نوع Mobile، مع Redirect URI: `jo.nazaha://auth`.
-2. في Supabase > Edge Functions > Secrets أضف: `NZ_MS_CLIENT_ID` و (اختياري) `NZ_MS_TENANT_ID`.
+2. في Supabase > Edge Functions > Secrets أضف `NZ_MS_CLIENT_ID`. مستأجر كل جامعة بينحفظ بجدول institutions (ms_tenant_id).
 3. ابنِ التطبيق مع `--dart-define=NZ_MS_CLIENT_ID=...`.
 4. يجب أن يكون بريد الطالب الجامعي موجوداً في قائمة الطلاب المستوردة.
 
