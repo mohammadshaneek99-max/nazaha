@@ -215,8 +215,7 @@ class _GuidedAccessGate extends StatelessWidget {
       endDrawer: const AppMenu(),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
-          FadeSlideIn(
-            child: NzCard(
+          NzCard(
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
               borderColor: Nz.amber,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -232,7 +231,6 @@ class _GuidedAccessGate extends StatelessWidget {
                 step('2', 'ارجع لهون', 'افتح نزاهة على هاي الشاشة'),
                 step('3', 'اكبس الزر الجانبي 3 مرات', 'وبعدين اكبس «ابدأ» فوق على اليمين'),
               ]),
-            ),
           ),
           const SizedBox(height: 18),
           Center(child: StatusPill('بانتظار تشغيل الوصول الموجّه…', color: Nz.amber, icon: Icons.hourglass_top_rounded)),
