@@ -3,8 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-import 'config.dart';
-import 'core/api.dart';
+import 'core/remote_config.dart';
 import 'core/lock_bridge.dart';
 import 'core/session_store.dart';
 import 'ui/auth/login_screen.dart';
@@ -23,10 +22,8 @@ Future<void> main() async {
   Widget home;
   if (s == null) {
     // منجيب إعداد «الدخول بحساب الجامعة» قبل ما تنرسم شاشة الدخول، عشان ما تطلع بشكل وتتبدّل لشكل ثاني.
-    try {
-      final r = await Api.instance.rpc('nz_app_config', const {}, const Duration(milliseconds: 2500));
-      if (r is Map) AppConfig.applyRemote(Map<String, dynamic>.from(r));
-    } catch (_) {}
+    await RemoteConfig.loadCached();
+    await RemoteConfig.refresh(const Duration(milliseconds: 2500));
     home = const LoginScreen();
   } else {
     await LockBridge.instance.configure(s.token);

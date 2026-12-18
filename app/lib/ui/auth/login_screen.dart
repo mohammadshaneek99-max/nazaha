@@ -7,6 +7,7 @@ import '../../config.dart';
 import '../../core/api.dart';
 import '../../core/device_meta.dart';
 import '../../core/lock_bridge.dart';
+import '../../core/remote_config.dart';
 import '../../core/session_store.dart';
 import '../../main.dart';
 import '../theme.dart';
@@ -29,18 +30,16 @@ class _LoginScreenState extends State<LoginScreen> {
     _loadConfig();
   }
 
-  /// زر «الدخول بحساب الجامعة» بيظهر بس إذا السيرفر مفعّله.
+  /// زر «الدخول بحساب الجامعة» بيظهر بس إذا السيرفر مفعّله. إذا الطلب فشل (نت ضعيف) بنعيد كم مرة.
   Future<void> _loadConfig() async {
-    try {
-      final r = await Api.instance.rpc('nz_app_config', const {}, const Duration(seconds: 6));
-      if (r is! Map) return;
+    for (var i = 0; i < 6 && mounted; i++) {
       final was = AppConfig.microsoftEnabled;
-      AppConfig.applyRemote(Map<String, dynamic>.from(r));
+      final ok = await RemoteConfig.refresh();
       if (mounted && AppConfig.microsoftEnabled != was) setState(() => _showForm = !AppConfig.microsoftEnabled);
-    } catch (_) {}
+      if (ok) return;
+      await Future<void>.delayed(const Duration(seconds: 3));
+    }
   }
-  final _id = TextEditingController();
-  final _pw = TextEditingController();
 
   Future<void> _done(Map<String, dynamic> res) async {
     final s = await SessionStore.instance.saveLogin(res);
