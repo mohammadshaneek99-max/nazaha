@@ -227,7 +227,9 @@ class LockService : Service() {
                 // الخادم أنهى الجلسة (أو حُذفت) → افتح الجهاز
                 val sid = store.sessionId
                 val bleOnly = sid == null || sid.startsWith("ble-")
-                if (!bleOnly && (s == null || s.optString("status") == "ended")) {
+                val myState = res.optJSONObject("me")?.optString("state") ?: ""
+                // المراقب طلّع هذا الطالب من الامتحان (سلّم ورقته): بنوقف عنده حتى لو الشاشة مطفأة
+                if (!bleOnly && (s == null || s.optString("status") == "ended" || myState == "finished" || myState == "no_device")) {
                     main.post { finishLock() }
                 } else if (s != null) {
                     val me = res.optJSONObject("me")

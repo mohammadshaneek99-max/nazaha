@@ -47,7 +47,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
       return;
     }
     final ok = await confirm(context, 'طلب إطفاء الجهاز',
-        'سيصل طلبك للمراقب. لا تطفئ الجهاز قبل الموافقة، وإلا يُسجّل كمخالفة.\nعند تشغيله قبل نهاية الامتحان سيبقى مقفولاً.',
+        'سيصل طلبك للمراقب. لا تطفئ الجهاز قبل الموافقة، وإلا يُسجّل كمخالفة.\nإذا شغّلته قبل نهاية الامتحان، افتح نزاهة فوراً.',
         ok: 'إرسال الطلب');
     if (ok) await c.requestPowerOff(false);
   }
