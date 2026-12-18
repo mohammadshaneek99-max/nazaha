@@ -141,20 +141,32 @@ class StudentController extends ChangeNotifier {
       final sess = session;
 
       if (sess != null) {
-        final running = sess.status == 'running' &&
-            sess.myState != 'no_device' &&
-            sess.myState != 'finished' &&
+        final active = sess.myState != 'no_device' && sess.myState != 'finished';
+        final running = active &&
+            sess.status == 'running' &&
             sess.endsAt != null &&
             sess.endsAt!.isAfter(ServerClock.now());
-        if (running && (!native.locked || sess.relock || native.sessionId != sess.id)) {
+        // القفل يبلش من لحظة المسح: قبل ما يكبس الدكتور «ابدأ» الجلسة «تحضير» وما إلها وقت نهاية،
+        // فنحط نهاية مؤقتة (مدة الامتحان + ساعة) وبنعدّلها للوقت الحقيقي أول ما يبدأ.
+        final waiting = active && sess.status == 'preparing';
+        final DateTime? lockEnd = running
+            ? sess.endsAt
+            : waiting
+                ? ServerClock.now().add(Duration(minutes: (sess.durationMin > 0 ? sess.durationMin : 60) + 60))
+                : null;
+        final endChanged = running &&
+            native.locked &&
+            native.endsAt != null &&
+            native.endsAt!.difference(sess.endsAt!).inSeconds.abs() > 30;
+        if (lockEnd != null && (!native.locked || sess.relock || native.sessionId != sess.id || endChanged)) {
           final ok = await LockBridge.instance.startLock(
-            endsAt: sess.endsAt!,
+            endsAt: lockEnd,
             title: sess.title.isEmpty ? 'امتحان' : sess.title,
             sessionId: sess.id,
             bleCode: sess.bleCode,
             bleId: sess.bleId,
           );
-          if (!ok) await _sendNow(s.token, 'lock_failed', {});
+          if (!ok && (!native.locked || native.sessionId != sess.id)) await _sendNow(s.token, 'lock_failed', {});
           native = await LockBridge.instance.state();
         }
         // انتهى الامتحان، أو فكّ المراقب قفل هذا الطالب وحده

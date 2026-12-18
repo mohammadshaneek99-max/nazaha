@@ -38,7 +38,7 @@ class _LiveViewState extends State<LiveView> {
     final info = StatusInfo.of(s.status);
     final isPower = s.status == 'power_requested';
     // «لم يُرصد بالبلوتوث» برتقالي بس بيحتاج قرار: المراقب بيتأكد بعينه وبيقبل أو بيسجّل مخالفة
-    final actionable = info.red || isPower || s.status == 'unseen';
+    final actionable = info.red || isPower || s.status == 'unseen' || s.status == 'asleep_check';
     final decision = await showModalBottomSheet<String>(
       context: context,
       builder: (c) => SafeArea(

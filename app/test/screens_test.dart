@@ -149,4 +149,18 @@ void main() {
       ..redCount = 1;
     await _shot(t, Scaffold(body: LiveView(controller: c)), '6_proctor_live');
   });
+
+  // انمسح الطالب والجوال انقفل، والمراقب لسا ما بدأ الامتحان
+  testWidgets('locked waiting', (t) async {
+    SessionStore.instance.current = _session('student');
+    final ends = DateTime.now().add(const Duration(minutes: 180));
+    final c = StudentController(onSignedOut: () {})
+      ..session = StudentSession.fromJson({
+        'id': 's1', 'status': 'preparing', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+        'ends_at': null, 'ble_code': 1, 'duration_min': 120,
+      }, {'seat': 'B12', 'ble_id': 3, 'state': 'checked_in', 'status': 'ready'})
+      ..native = NativeLockState(locked: true, endsAt: ends, title: 'مختبر فحص المواد')
+      ..phase = StudentPhase.locked;
+    await _shot(t, LockedScreen(controller: c), '7_locked_waiting');
+  });
 }

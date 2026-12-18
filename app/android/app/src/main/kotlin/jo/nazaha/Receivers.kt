@@ -20,7 +20,9 @@ class BootReceiver : BroadcastReceiver() {
             store.addEvent("lock_ended", Util.battery(ctx))
             return
         }
-        store.addEvent("boot_locked", Util.battery(ctx), JSONObject().put("action", intent.action))
+        // approved: هل كان الإطفاء بموافقة المراقب؟ إذا لا، السيرفر بيعتبره إطفاء بدون إذن
+        store.addEvent("boot_locked", Util.battery(ctx),
+            JSONObject().put("action", intent.action).put("approved", store.powerApproved))
         LockService.start(ctx)
         Util.bringToFront(ctx)
     }

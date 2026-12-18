@@ -38,6 +38,21 @@ class GuardAccessibilityService : AccessibilityService() {
         if (pkg == packageName) return
         if (allowedClasses.any { cls.contains(it) }) return
 
+        // قائمة الإطفاء (ضغطة طويلة على زر التشغيل): تتسكّر إلا إذا وافق المراقب على الإطفاء.
+        // الإطفاء بالقوة (ضغط الأزرار لثواني) ما بينمنع على أي جوال، بس بيتسجّل ويوصل للمراقب.
+        val isPowerMenu = cls.contains("GlobalActions", ignoreCase = true) ||
+            cls.contains("PowerMenu", ignoreCase = true) || cls.contains("ShutdownDialog", ignoreCase = true)
+        if (isPowerMenu) {
+            if (store.powerApproved) return
+            performGlobalAction(GLOBAL_ACTION_BACK)
+            val now = System.currentTimeMillis()
+            if (now - lastEventAt > 15_000) {
+                lastEventAt = now
+                store.addEvent("exit_attempt", Util.battery(this), JSONObject().put("kind", "power_menu"))
+            }
+            return
+        }
+
         // سحب شريط الإشعارات أو الإعدادات السريعة
         if (pkg == "com.android.systemui") {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

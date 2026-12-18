@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
@@ -27,6 +28,8 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    // الشاشة تضل شغّالة طول الامتحان: هيك إطفاؤها بيصير تصرّف مقصود من الطالب وبيبين للمراقب
+    WakelockPlus.enable().catchError((_) {});
     _t = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -36,6 +39,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
   void dispose() {
     _t?.cancel();
     _pulse.dispose();
+    WakelockPlus.disable().catchError((_) {});
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -55,6 +59,8 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
+    // انمسح الطالب والجوال مقفول، بس الدكتور لسا ما كبس «ابدأ الامتحان»
+    final waiting = c.session?.status == 'preparing';
     final left = ServerClock.remaining(c.lockEndsAt);
     final totalMin = c.session?.durationMin ?? 0;
     final total = totalMin > 0 ? Duration(minutes: totalMin) : null;
@@ -64,7 +70,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
     final acc = SessionStore.instance.current?.account;
     final approved = c.session?.powerApproved == true;
     final endsAt = c.lockEndsAt;
-    final endsText = endsAt == null
+    final endsText = endsAt == null || waiting
         ? null
         : 'ينتهي الساعة ${endsAt.hour % 12 == 0 ? 12 : endsAt.hour % 12}:${endsAt.minute.toString().padLeft(2, '0')} ${endsAt.hour < 12 ? 'ص' : 'م'}';
 
@@ -121,21 +127,30 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                       width: 260,
                       height: 260,
                       child: CustomPaint(
-                        painter: _RingPainter(progress),
+                        painter: _RingPainter(waiting ? 1.0 : progress),
                         child: Center(
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
                             const Icon(Icons.lock_rounded, color: Nz.green, size: 30),
                             const SizedBox(height: 8),
-                            Text(ServerClock.format(left),
-                                textDirection: TextDirection.ltr,
-                                style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 54,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.05,
-                                    fontFeatures: [FontFeature.tabularFigures()])),
-                            const SizedBox(height: 6),
-                            Text('الوقت المتبقي', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13)),
+                            if (waiting) ...[
+                              const Text('بانتظار البدء',
+                                  style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700, height: 1.2)),
+                              const SizedBox(height: 8),
+                              Text('يبدأ العداد عندما يبدأ المراقب الامتحان',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12.5)),
+                            ] else ...[
+                              Text(ServerClock.format(left),
+                                  textDirection: TextDirection.ltr,
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 54,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.05,
+                                      fontFeatures: [FontFeature.tabularFigures()])),
+                              const SizedBox(height: 6),
+                              Text('الوقت المتبقي', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13)),
+                            ],
                           ]),
                         ),
                       ),
@@ -202,7 +217,7 @@ class _NotEnforcedNote extends StatelessWidget {
       child: Column(children: [
         Text(
           ios
-              ? 'اضغط الزر الجانبي 3 مرات لتفعيل «الوصول الموجّه»'
+              ? 'اضغط الزر الجانبي 3 مرات لتشغيل «الوصول الموجّه»\n(أول مرة: فعّله من الإعدادات ← تسهيلات الاستخدام ← الوصول الموجّه)'
               : 'فعّل خدمة «نزاهة — وضع الامتحان» من إعدادات إمكانية الوصول',
           textAlign: TextAlign.center,
           style: const TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.4),

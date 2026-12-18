@@ -287,6 +287,9 @@ class StatusInfo {
         return const StatusInfo('مقفول', Nz.green);
       case 'asleep':
         return const StatusInfo('الشاشة مطفأة', Nz.green);
+      case 'asleep_check':
+        // آيفون: ما في طريقة نفرّق بين شاشة مطفأة وجوال مطفي، فالمراقب يتأكد بعينه
+        return const StatusInfo('الشاشة مطفأة — تحقّق منه', Nz.amber);
       case 'ready':
         return const StatusInfo('تم المسح', Nz.green);
       case 'violation':
