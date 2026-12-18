@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_appauth/flutter_appauth.dart';
 
@@ -95,7 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
           scopes: const ['openid', 'profile', 'email'],
           promptValues: const ['select_account'],
         ),
-      );
+      ).timeout(const Duration(minutes: 3)); // ما نخلي الزر يضل يحمّل للأبد إذا النافذة ما فتحت
       final idToken = result.idToken;
       if (idToken == null) throw ApiError('NZ_MS_TOKEN_INVALID');
       final res = await Api.instance.function('nz-microsoft-login', {

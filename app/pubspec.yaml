@@ -25,7 +25,7 @@ dependencies:
   device_info_plus: ^11.1.0
   permission_handler: ^11.3.1
   wakelock_plus: ^1.2.8
-  flutter_appauth: ^8.0.2
+  flutter_appauth: ^12.1.0
   intl: ^0.20.2
 
 dev_dependencies:
