@@ -24,6 +24,9 @@ object Util {
             .any { it.resolveInfo.serviceInfo.packageName == ctx.packageName }
     }
 
+    /** القفل مطبّق فعلاً: الامتحان جارٍ على الجهاز وخدمة الحارس شغّالة. بدونها الطالب يقدر يطلع من التطبيق. */
+    fun enforced(ctx: Context, store: LockStore): Boolean = store.isActive() && accessibilityEnabled(ctx)
+
     fun bringToFront(ctx: Context) {
         val i = Intent(ctx, MainActivity::class.java).addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP

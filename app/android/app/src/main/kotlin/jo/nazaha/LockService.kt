@@ -191,7 +191,7 @@ class LockService : Service() {
     private fun updateBeacon() {
         if (store.bleCode <= 0 || store.bleId <= 0) return
         if (beacon == null) beacon = NazahaBeacon(this)
-        val flags = (if (store.isActive()) 1 else 0) or (if (store.screenOn) 2 else 0)
+        val flags = (if (Util.enforced(this, store)) 1 else 0) or (if (store.screenOn) 2 else 0)
         beacon?.advertise(store.bleCode, store.bleId, Util.battery(this).coerceIn(0, 100), flags)
     }
 
@@ -205,7 +205,7 @@ class LockService : Service() {
                 .put("p_token", token)
                 .put("p_battery", Util.battery(this))
                 .put("p_status", if (store.screenOn) "locked" else "screen_off")
-                .put("p_locked", store.isActive())
+                .put("p_locked", Util.enforced(this, store))
                 .put("p_screen_on", store.screenOn)
             val c = URL("$url/rest/v1/rpc/nz_student_state").openConnection() as HttpURLConnection
             c.requestMethod = "POST"

@@ -142,11 +142,18 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                     ),
                   ),
                   const SizedBox(height: 30),
-                  Text('الجهاز مقفول حتى نهاية الامتحان',
-                      style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 15, fontWeight: FontWeight.w600)),
+                  Text(c.native.enforced ? 'الجهاز مقفول حتى نهاية الامتحان' : 'القفل غير مكتمل',
+                      style: TextStyle(
+                          color: c.native.enforced ? Colors.white.withValues(alpha: 0.85) : Nz.amber,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600)),
                   if (endsText != null) ...[
                     const SizedBox(height: 4),
                     Text(endsText, style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13)),
+                  ],
+                  if (!c.native.enforced) ...[
+                    const SizedBox(height: 16),
+                    _NotEnforcedNote(ios: Theme.of(context).platform == TargetPlatform.iOS),
                   ],
                   const Spacer(flex: 3),
                   if (approved)
@@ -175,6 +182,36 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
           ),
         ),
       ),
+    );
+  }
+}
+
+/// تنبيه للطالب: الجهاز مش مقفول فعلياً، والمراقب بيشوفه أحمر لحد ما يكمّل القفل.
+class _NotEnforcedNote extends StatelessWidget {
+  final bool ios;
+  const _NotEnforcedNote({required this.ios});
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: Nz.amber.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Nz.amber.withValues(alpha: 0.35)),
+      ),
+      child: Column(children: [
+        Text(
+          ios
+              ? 'اضغط الزر الجانبي 3 مرات لتفعيل «الوصول الموجّه»'
+              : 'فعّل خدمة «نزاهة — وضع الامتحان» من إعدادات إمكانية الوصول',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.4),
+        ),
+        const SizedBox(height: 4),
+        Text('المراقب يرى جهازك «غير مقفول» حتى تكمل القفل',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 12)),
+      ]),
     );
   }
 }

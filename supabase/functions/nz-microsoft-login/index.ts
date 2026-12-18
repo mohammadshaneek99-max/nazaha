@@ -3,7 +3,8 @@
 //
 // المتغيرات المطلوبة (Supabase > Edge Functions > Secrets):
 //   NZ_MS_CLIENT_ID   معرّف التطبيق المسجّل في Entra ID (إلزامي)
-//   NZ_MS_TENANT_ID   معرّف مستأجر الجامعة (اختياري؛ إن وُضع يُقبل حسابها فقط)
+//   NZ_MS_TENANT_ID   معرّف مستأجر الجامعة (إلزامي؛ يُقبل حسابها فقط)
+// ولازم يكون institutions.email_domain معبّى (نطاق بريد الجامعة)، غير هيك الدخول مرفوض.
 // SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY متوفران تلقائياً.
 
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
@@ -31,7 +32,8 @@ Deno.serve(async (req) => {
 
   const clientId = Deno.env.get("NZ_MS_CLIENT_ID");
   const tenantId = Deno.env.get("NZ_MS_TENANT_ID");
-  if (!clientId) return json({ error: "NZ_MS_NOT_CONFIGURED" }, 503);
+  // معرّف مستأجر الجامعة إلزامي: بدونه أي حساب Microsoft بالعالم يقدر يجرّب يدخل
+  if (!clientId || !tenantId) return json({ error: "NZ_MS_NOT_CONFIGURED" }, 503);
 
   let body: { id_token?: string; device?: Record<string, unknown> };
   try {
@@ -52,8 +54,9 @@ Deno.serve(async (req) => {
     const tid = String(payload.tid ?? "");
     const iss = String(payload.iss ?? "");
     if (iss !== `https://login.microsoftonline.com/${tid}/v2.0`) throw new Error("issuer");
-    if (tenantId && tid !== tenantId) throw new Error("tenant");
-    email = String(payload.email ?? payload.preferred_username ?? "").trim().toLowerCase();
+    if (tid !== tenantId) throw new Error("tenant");
+    // preferred_username هو اسم الدخول بحساب الجامعة؛ حقل email ممكن المستخدم يغيّره فما منعتمد عليه
+    email = String(payload.preferred_username ?? payload.upn ?? "").trim().toLowerCase();
     if (!email.includes("@")) throw new Error("email");
   } catch (_e) {
     return json({ error: "NZ_MS_TOKEN_INVALID" }, 401);

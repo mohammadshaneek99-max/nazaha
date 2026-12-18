@@ -3,6 +3,7 @@ import DeviceActivity
 import FamilyControls
 import Flutter
 import ManagedSettings
+import Security
 import UIKit
 
 // ملف واحد عمداً: AppDelegate.swift مُضاف مسبقاً لمشروع Xcode الذي يولّده Flutter،
@@ -50,9 +51,12 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
             case "configure":
                 self.defaults.set(args["url"], forKey: "url")
                 self.defaults.set(args["key"], forKey: "key")
-                self.defaults.set(args["token"], forKey: "token")
+                // رمز الدخول بالـ Keychain (مشفّر، ولا ينتقل بالنسخ الاحتياطي لجهاز ثاني)
+                if let t = args["token"] as? String { Keychain.set(t) } else { Keychain.delete() }
+                self.defaults.removeObject(forKey: "token")
                 result(nil)
             case "clear":
+                Keychain.delete()
                 self.defaults.removeObject(forKey: "token")
                 result(nil)
             case "permissions":
@@ -86,6 +90,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
                 let active = self.isActive
                 result([
                     "locked": active,
+                    "enforced": self.enforced,
                     "endsAtMs": active ? NSNumber(value: Int64(self.endsAt.timeIntervalSince1970 * 1000)) : NSNull(),
                     "title": self.defaults.string(forKey: "title") ?? "امتحان",
                     "sessionId": self.defaults.string(forKey: "sessionId") ?? NSNull(),
@@ -105,6 +110,14 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(screenOff), name: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil)
         nc.addObserver(self, selector: #selector(screenOnNotif), name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+        nc.addObserver(self, selector: #selector(didEnterBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        nc.addObserver(self, selector: #selector(guidedAccessChanged), name: UIAccessibility.guidedAccessStatusDidChangeNotification, object: nil)
+
+        // نقل رمز الدخول القديم من UserDefaults إلى الـ Keychain
+        if let old = defaults.string(forKey: "token") {
+            Keychain.set(old)
+            defaults.removeObject(forKey: "token")
+        }
         UIDevice.current.isBatteryMonitoringEnabled = true
 
         // بعد إعادة تشغيل التطبيق أثناء امتحان: نعيد وضع الامتحان
@@ -115,6 +128,16 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
 
     private var endsAt: Date { Date(timeIntervalSince1970: defaults.double(forKey: "endsAt")) }
     private var isActive: Bool { defaults.bool(forKey: "locked") && Date() < endsAt }
+
+    /// القفل مطبّق فعلاً (مش بس مطلوب): وضع الامتحان من Apple شغّال، أو الوصول الموجّه مفعّل،
+    /// أو درع Screen Time مطبّق. غير هيك الطالب يقدر يطلع من التطبيق، فما منحكي للمراقب «مقفول».
+    private var enforced: Bool {
+        guard isActive else { return false }
+        if assessment?.isActive == true { return true }
+        if UIAccessibility.isGuidedAccessEnabled { return true }
+        if defaults.bool(forKey: "shieldOn") && AuthorizationCenter.shared.authorizationStatus == .approved { return true }
+        return false
+    }
     private var battery: Int {
         let l = UIDevice.current.batteryLevel
         return l < 0 ? -1 : Int(l * 100)
@@ -146,10 +169,13 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
             store.shield.applicationCategories = .all()
             store.shield.webDomainCategories = .all()
             store.application.denyAppRemoval = true
+            defaults.set(true, forKey: "shieldOn")
             scheduleUnlock(at: endsAt)
         } else {
             ok = false
         }
+        // الوصول الموجّه (يدوي) يكفي كقفل مؤقت لحد موافقة Apple
+        if UIAccessibility.isGuidedAccessEnabled { ok = true }
         // 2) وضع الامتحان الرسمي
         beginAssessment()
         return ok
@@ -185,6 +211,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
         if defaults.bool(forKey: "locked") { addEvent("lock_ended") }
         defaults.set(false, forKey: "locked")
         defaults.set(false, forKey: "powerApproved")
+        defaults.set(false, forKey: "shieldOn")
         ManagedSettingsStore(named: NazahaLock.storeName).clearAllSettings()
         DeviceActivityCenter().stopMonitoring([NazahaLock.activityName])
         if let s = assessment, s.isActive { s.end() }
@@ -228,20 +255,93 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
 
     @objc private func screenOnNotif() {
         screenOn = true
-        if isActive { addEvent("screen_on") }
+        guard isActive else { return }
+        addEvent("screen_on")
+        // نبلّغ فوراً إنه الجهاز انفتح، حتى ما يضل الطالب ظاهر «نايم» عند المراقب
+        runInBackground(seconds: 10) { done in self.heartbeat(status: "screen_on", done: done) }
+    }
+
+    /// الطالب طلع من التطبيق (أو طفّى الشاشة). نبلّغ فوراً بحالة «background»:
+    /// إذا كانت الشاشة عم تنطفي، بيوصل بعدها «screen_off» وبتصير الحالة «نايم».
+    /// غير هيك بيظهر أحمر عند المراقب بعد 30 ثانية.
+    @objc private func didEnterBackground() {
+        guard isActive else { return }
+        runInBackground(seconds: 20) { done in self.heartbeat(status: "background", done: done) }
+    }
+
+    @objc private func guidedAccessChanged() {
+        guard isActive else { return }
+        if !UIAccessibility.isGuidedAccessEnabled && assessment?.isActive != true {
+            addEvent("exit_attempt", ["kind": "guided_access_off"])
+        }
+        runInBackground(seconds: 10) { done in
+            self.heartbeat(status: self.screenOn ? "locked" : "screen_off", done: done)
+        }
+    }
+
+    /// يشغّل مهمة قصيرة حتى لو التطبيق راح للخلفية، ويبقيها مفتوحة بحد أقصى [seconds].
+    private func runInBackground(seconds: Double, _ work: @escaping (@escaping () -> Void) -> Void) {
+        var task: UIBackgroundTaskIdentifier = .invalid
+        var finished = false
+        let finish = {
+            DispatchQueue.main.async {
+                guard !finished else { return }
+                finished = true
+                UIApplication.shared.endBackgroundTask(task)
+            }
+        }
+        task = UIApplication.shared.beginBackgroundTask { finish() }
+        work { DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { finish() } }
     }
 
     private func heartbeat(status: String, done: @escaping () -> Void) {
         guard let url = defaults.string(forKey: "url"), let key = defaults.string(forKey: "key"),
-              let token = defaults.string(forKey: "token"),
+              let token = Keychain.get(),
               let u = URL(string: "\(url)/rest/v1/rpc/nz_student_state") else { done(); return }
         var req = URLRequest(url: u, timeoutInterval: 8)
         req.httpMethod = "POST"
         req.setValue(key, forHTTPHeaderField: "apikey")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let body: [String: Any] = ["p_token": token, "p_battery": battery, "p_status": status,
-                                   "p_locked": isActive, "p_screen_on": screenOn]
+                                   "p_locked": enforced, "p_screen_on": screenOn]
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         URLSession.shared.dataTask(with: req) { _, _, _ in done() }.resume()
+    }
+}
+
+/// تخزين رمز الدخول بالـ Keychain: مشفّر، متاح بعد أول فتح للجهاز (للنبض بالخلفية)،
+/// ومربوط بهذا الجهاز فقط فلا ينسخ لجهاز ثاني من النسخة الاحتياطية.
+enum Keychain {
+    private static let service = "jo.nazaha.lock"
+    private static let account = "token"
+
+    private static var base: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: service,
+         kSecAttrAccount as String: account]
+    }
+
+    static func set(_ value: String) {
+        let data = Data(value.utf8)
+        var add = base
+        add[kSecValueData as String] = data
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let status = SecItemAdd(add as CFDictionary, nil)
+        if status == errSecDuplicateItem {
+            SecItemUpdate(base as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        }
+    }
+
+    static func get() -> String? {
+        var q = base
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+        return String(data: d, encoding: .utf8)
+    }
+
+    static func delete() {
+        SecItemDelete(base as CFDictionary)
     }
 }

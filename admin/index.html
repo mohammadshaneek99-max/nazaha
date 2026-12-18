@@ -156,6 +156,8 @@ async function rpc(fn, args={}) {
     if (code === 'NZ_AUTH' || code === 'NZ_DEVICE_REVOKED') { logout(); }
     throw new Error(code);
   }
+  // بعض الدوال ترجع {"error": "NZ_..."} بدل خطأ HTTP حتى تنحفظ المحاولة الفاشلة
+  if (typeof data?.error === 'string' && data.error.startsWith('NZ_')) throw new Error(data.error);
   return data;
 }
 const api = (fn, args={}) => rpc(fn, {p_token: token, ...args});

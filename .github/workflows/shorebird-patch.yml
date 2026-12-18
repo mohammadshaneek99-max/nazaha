@@ -1,11 +1,15 @@
-# تحديث تلقائي: أي تعديل على كود التطبيق يوصل للتلفونات مباشرة (بدون نسخة جديدة على TestFlight).
+# تحديث للتلفونات (بدون نسخة جديدة على TestFlight).
+# ما بيشتغل لحاله: لازم صاحب المشروع يشغّله بإيده من Actions ويكتب "نعم" للتأكيد،
+# حتى ما يوصل أي تعديل غلط لتلفونات الطلاب وقت امتحان.
 name: Update (Shorebird patch)
 
 on:
-  push:
-    branches: [main]
-    paths: ['app/lib/**', 'app/assets/**']
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'اكتب نعم لتأكيد إرسال التحديث لكل التلفونات'
+        required: true
+        default: 'لا'
 
 concurrency:
   group: shorebird-patch
@@ -13,6 +17,7 @@ concurrency:
 
 jobs:
   patch:
+    if: github.event.inputs.confirm == 'نعم'
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
@@ -63,6 +68,7 @@ jobs:
           shorebird patch ios --release-version latest --no-codesign --allow-asset-diffs --no-confirm
 
   patch-android:
+    if: github.event.inputs.confirm == 'نعم'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:

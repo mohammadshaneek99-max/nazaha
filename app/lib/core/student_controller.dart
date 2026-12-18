@@ -113,7 +113,7 @@ class StudentController extends ChangeNotifier {
           'p_token': s.token,
           'p_battery': battery,
           'p_status': native.locked ? (native.screenOn ? 'locked' : 'screen_off') : 'open',
-          'p_locked': native.locked,
+          'p_locked': native.locked && native.enforced,
           'p_screen_on': native.screenOn,
         }, const Duration(seconds: 8)) as Map);
         ServerClock.sync(res['server_now'], rtt: DateTime.now().difference(t0));
@@ -169,7 +169,7 @@ class StudentController extends ChangeNotifier {
         if (Platform.isIOS && sess.status != 'ended' && sess.bleId > 0) {
           await BleService.instance.advertiseStudent(
             code: sess.bleCode, bleId: sess.bleId, battery: battery,
-            flags: (native.locked ? 1 : 0) | (native.screenOn ? 2 : 0),
+            flags: (native.locked && native.enforced ? 1 : 0) | (native.screenOn ? 2 : 0),
           );
         }
       } else {

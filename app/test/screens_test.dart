@@ -111,4 +111,18 @@ void main() {
       ..phase = StudentPhase.locked;
     await _shot(t, LockedScreen(controller: c), '4_locked');
   });
+
+  // التطبيق طلب القفل بس القفل مش مطبّق فعلياً (مثلاً الوصول الموجّه مش مفعّل)
+  testWidgets('locked not enforced', (t) async {
+    SessionStore.instance.current = _session('student');
+    final ends = DateTime.now().add(const Duration(minutes: 84, seconds: 37));
+    final c = StudentController(onSignedOut: () {})
+      ..session = StudentSession.fromJson({
+        'id': 's1', 'status': 'running', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+        'ends_at': ends.toUtc().toIso8601String(), 'ble_code': 1, 'duration_min': 120,
+      }, {'seat': 'B12', 'ble_id': 3, 'state': 'checked_in', 'status': 'not_locked'})
+      ..native = NativeLockState(locked: true, enforced: false, endsAt: ends, title: 'مختبر فحص المواد')
+      ..phase = StudentPhase.locked;
+    await _shot(t, LockedScreen(controller: c), '5_locked_not_enforced');
+  });
 }

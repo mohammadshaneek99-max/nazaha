@@ -56,6 +56,7 @@ class MainActivity : FlutterActivity() {
                     }
                     "state" -> result.success(mapOf(
                         "locked" to store.isActive(),
+                        "enforced" to Util.enforced(this, store),
                         "endsAtMs" to if (store.isActive()) store.endsAtMs else null,
                         "title" to store.title,
                         "sessionId" to store.sessionId,

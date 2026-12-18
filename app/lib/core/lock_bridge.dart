@@ -67,6 +67,8 @@ class LockBridge {
     if (r == null) return const NativeLockState(locked: false);
     return NativeLockState(
       locked: r['locked'] == true,
+      // النسخ الأصلية القديمة ما بترجع enforced: نعتبرها مثل locked
+      enforced: r.containsKey('enforced') ? r['enforced'] == true : r['locked'] == true,
       endsAt: r['endsAtMs'] is int ? DateTime.fromMillisecondsSinceEpoch(r['endsAtMs'] as int) : null,
       title: r['title'] as String?,
       sessionId: r['sessionId'] as String?,
@@ -87,10 +89,16 @@ class LockBridge {
 }
 
 class NativeLockState {
+  /// الامتحان جارٍ على الجهاز (التطبيق طلب القفل).
   final bool locked;
+
+  /// القفل مطبّق فعلاً: وضع الامتحان أو الوصول الموجّه (آيفون)، أو خدمة الحارس (أندرويد).
+  /// المراقب ما بيشوف «مقفول» إلا إذا هذا صحيح.
+  final bool enforced;
   final DateTime? endsAt;
   final String? title;
   final String? sessionId;
   final bool screenOn;
-  const NativeLockState({required this.locked, this.endsAt, this.title, this.sessionId, this.screenOn = true});
+  const NativeLockState({required this.locked, bool? enforced, this.endsAt, this.title, this.sessionId, this.screenOn = true})
+      : enforced = enforced ?? locked;
 }

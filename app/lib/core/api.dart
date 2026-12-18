@@ -95,7 +95,13 @@ class Api {
       throw ApiError('NZ_NETWORK', network: true);
     }
     final body = res.body.isEmpty ? null : _tryDecode(res.body);
-    if (res.statusCode >= 200 && res.statusCode < 300) return body;
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      // بعض الدوال ترجع {"error": "NZ_..."} بدل خطأ HTTP حتى تنحفظ المحاولة الفاشلة (حد المحاولات)
+      if (body is Map && body['error'] is String && (body['error'] as String).startsWith('NZ_')) {
+        throw ApiError(body['error'] as String);
+      }
+      return body;
+    }
     if (body is Map && body['message'] is String) {
       final msg = body['message'] as String;
       throw ApiError(msg.startsWith('NZ_') ? msg : 'NZ_UNKNOWN',
