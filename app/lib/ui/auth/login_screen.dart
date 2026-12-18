@@ -48,6 +48,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!ok && ++_tries < 6) _retry = Timer(const Duration(seconds: 3), _loadConfig);
   }
 
+  final _id = TextEditingController();
+  final _pw = TextEditingController();
+
   Future<void> _done(Map<String, dynamic> res) async {
     final s = await SessionStore.instance.saveLogin(res);
     await LockBridge.instance.configure(s.token);
