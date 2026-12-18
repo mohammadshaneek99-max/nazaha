@@ -302,6 +302,7 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
     final d = widget.radar.byId(widget.deviceId);
     final lost = d == null || !widget.radar.isFresh(d);
     final level = lost ? 0.0 : d.level;
+    if (level > _peak) _peak = level;
     final color = lost ? Nz.gray : Color.lerp(Nz.blue, Nz.red, level)!;
     final label = lost
         ? 'اختفت الإشارة'

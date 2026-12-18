@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/foundation.dart';
 
 /// كاشف الأجهزة: يجمع إشارات البلوتوث حول جوال المراقب ويرتّبها من الأقوى للأضعف.

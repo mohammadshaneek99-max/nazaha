@@ -132,7 +132,7 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
                 final text = locked
                     ? 'جواله مقفول ✓'
                     : failed
-                        ? StatusInfo.of(st!.status).label
+                        ? StatusInfo.of(st.status).label
                         : 'بانتظار قفل جواله…';
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

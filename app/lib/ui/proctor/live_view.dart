@@ -90,6 +90,7 @@ class _LiveViewState extends State<LiveView> {
       if (!ok) return;
     }
     if (decision == 'violation') {
+      if (!mounted) return;
       final ok = await confirm(context, 'تسجيل مخالفة', 'ستُرفع الحالة للعمادة باسم ${s.fullName}.', ok: 'تسجيل', danger: true);
       if (!ok) return;
     }
