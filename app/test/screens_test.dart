@@ -1,0 +1,92 @@
+// لقطات شاشة للواجهات (تُولّد في GitHub Actions وتُحفظ بفرع screenshots).
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:nazaha/core/session_store.dart';
+import 'package:nazaha/ui/auth/login_screen.dart';
+import 'package:nazaha/ui/proctor/proctor_home.dart';
+import 'package:nazaha/ui/student/student_home.dart';
+import 'package:nazaha/ui/theme.dart';
+
+Future<void> _loadFont(String family, List<String> files) async {
+  final loader = FontLoader(family);
+  for (final f in files) {
+    final bytes = File(f).readAsBytesSync();
+    loader.addFont(Future.value(ByteData.view(bytes.buffer)));
+  }
+  await loader.load();
+}
+
+Widget _app(Widget home) => MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: Nz.theme(),
+      scrollBehavior: const NzScrollBehavior(),
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: home,
+    );
+
+SessionData _session(String role) => SessionData(
+      token: 'x' * 64,
+      deviceId: '00000000-0000-4000-8000-000000000001',
+      qrSecret: 'ab' * 32,
+      account: Account(
+        id: '1',
+        role: role,
+        fullName: role == 'student' ? 'محمد الطالب' : 'د. أحمد المراقب',
+        number: role == 'student' ? '2021453' : null,
+        institutionCode: 'demo',
+        institutionName: 'جامعة تجريبية',
+      ),
+    );
+
+Future<void> _shot(WidgetTester tester, Widget home, String name) async {
+  tester.view.physicalSize = const Size(1179, 2556);
+  tester.view.devicePixelRatio = 3;
+  await tester.runAsync(() async {
+    await tester.pumpWidget(_app(home));
+    for (final e in find.byType(Image).evaluate()) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+  });
+  await tester.pump(const Duration(milliseconds: 900));
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/$name.png'));
+  await tester.pumpWidget(const SizedBox());
+}
+
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await initializeDateFormatting('ar');
+    await _loadFont('Plex', [
+      'assets/fonts/IBMPlexSansArabic-Regular.ttf',
+      'assets/fonts/IBMPlexSansArabic-Medium.ttf',
+      'assets/fonts/IBMPlexSansArabic-SemiBold.ttf',
+      'assets/fonts/IBMPlexSansArabic-Bold.ttf',
+    ]);
+    final root = Platform.environment['FLUTTER_ROOT'] ?? '';
+    await _loadFont('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+  });
+
+  testWidgets('login', (t) => _shot(t, const LoginScreen(), '1_login'));
+
+  testWidgets('student', (t) async {
+    SessionStore.instance.current = _session('student');
+    await _shot(t, const StudentHome(), '2_student');
+  });
+
+  testWidgets('proctor', (t) async {
+    SessionStore.instance.current = _session('proctor');
+    await _shot(t, const ProctorHome(), '3_proctor');
+  });
+}

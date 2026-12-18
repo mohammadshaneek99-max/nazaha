@@ -59,6 +59,7 @@ class NazahaApp extends StatelessWidget {
       title: 'نزاهة',
       debugShowCheckedModeBanner: false,
       theme: Nz.theme(),
+      scrollBehavior: const NzScrollBehavior(),
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
       localizationsDelegates: const [

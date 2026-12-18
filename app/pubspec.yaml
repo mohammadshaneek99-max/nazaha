@@ -32,9 +32,12 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.3
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/logo.png
   fonts:
     - family: Plex
       fonts:
@@ -46,3 +49,11 @@ flutter:
           weight: 600
         - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
           weight: 700
+
+flutter_launcher_icons:
+  ios: true
+  android: true
+  image_path: assets/brand/icon.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#0E1B3D"
+  adaptive_icon_foreground: assets/brand/icon.png

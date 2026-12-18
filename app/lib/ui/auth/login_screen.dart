@@ -82,57 +82,112 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  bool _hidePw = true;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(children: [
-            const Spacer(flex: 2),
-            const Icon(Icons.shield_outlined, size: 64, color: Nz.navy),
-            const SizedBox(height: 12),
-            const Text('نزاهة', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: Nz.navy)),
-            const SizedBox(height: 6),
-            const Text('نظام نزاهة الامتحانات الجامعية', style: TextStyle(color: Nz.muted)),
-            const Spacer(flex: 2),
-            if (_showForm) ...[
-              TextField(
-                controller: _id,
-                textInputAction: TextInputAction.next,
-                keyboardType: TextInputType.text,
-                decoration: const InputDecoration(labelText: 'الرقم الجامعي أو البريد'),
+      body: Stack(children: [
+        // خلفية كحلية علوية خفيفة
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Nz.navy, Nz.navySoft, Nz.surface, Nz.surface],
+                stops: const [0, 0.30, 0.30, 1],
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _pw,
-                obscureText: true,
-                onSubmitted: (_) => _passwordLogin(),
-                decoration: const InputDecoration(labelText: 'كلمة المرور'),
-              ),
-              const SizedBox(height: 16),
-              PrimaryButton('دخول', busy: _busy, onPressed: _passwordLogin),
-              TextButton(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivateScreen())),
-                child: const Text('أول مرة؟ فعّل حسابك', style: TextStyle(color: Nz.muted)),
-              ),
-              if (AppConfig.microsoftEnabled)
-                TextButton(
-                  onPressed: () => setState(() => _showForm = false),
-                  child: const Text('الدخول بحساب الجامعة', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
-                ),
-            ] else ...[
-              PrimaryButton('الدخول بحساب الجامعة', icon: Icons.window_outlined, busy: _busy, onPressed: _microsoftLogin),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => setState(() => _showForm = true),
-                child: const Text('الدخول بالرقم الجامعي', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
-              ),
-            ],
-            const Spacer(),
-          ]),
+            ),
+          ),
         ),
-      ),
+        SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: Column(children: [
+                  const SizedBox(height: 28),
+                  const FadeSlideIn(child: NzLogo(size: 104, glow: true)),
+                  const SizedBox(height: 16),
+                  const FadeSlideIn(
+                    delayMs: 60,
+                    child: Text('نزاهة', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
+                  ),
+                  const SizedBox(height: 2),
+                  const FadeSlideIn(
+                    delayMs: 90,
+                    child: Text('امتحانات بلا غش', style: TextStyle(color: Color(0xFFB9C3DC), fontSize: 15)),
+                  ),
+                  const SizedBox(height: 28),
+                  FadeSlideIn(delayMs: 140, child: _card()),
+                  const SizedBox(height: 20),
+                  const Text('محمي ومشفّر بالكامل', style: TextStyle(color: Nz.gray, fontSize: 12.5)),
+                  const SizedBox(height: 16),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _card() {
+    return NzCard(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('تسجيل الدخول', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        const Text('ادخل بحسابك الجامعي', style: TextStyle(color: Nz.muted)),
+        const SizedBox(height: 20),
+        if (_showForm) ...[
+          TextField(
+            controller: _id,
+            textInputAction: TextInputAction.next,
+            autocorrect: false,
+            decoration: const InputDecoration(
+              labelText: 'الرقم الجامعي أو البريد',
+              prefixIcon: Icon(Icons.person_outline_rounded),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _pw,
+            obscureText: _hidePw,
+            onSubmitted: (_) => _passwordLogin(),
+            decoration: InputDecoration(
+              labelText: 'كلمة المرور',
+              prefixIcon: const Icon(Icons.lock_outline_rounded),
+              suffixIcon: IconButton(
+                icon: Icon(_hidePw ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Nz.muted),
+                onPressed: () => setState(() => _hidePw = !_hidePw),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          PrimaryButton('دخول', busy: _busy, onPressed: _passwordLogin),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivateScreen())),
+            child: const Text('أول مرة؟ فعّل حسابك', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
+          ),
+          if (AppConfig.microsoftEnabled)
+            TextButton(
+              onPressed: () => setState(() => _showForm = false),
+              child: const Text('الدخول بحساب الجامعة', style: TextStyle(color: Nz.muted)),
+            ),
+        ] else ...[
+          PrimaryButton('الدخول بحساب الجامعة', icon: Icons.window_outlined, busy: _busy, onPressed: _microsoftLogin),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: () => setState(() => _showForm = true),
+            child: const Text('الدخول بالرقم الجامعي', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ]),
     );
   }
 }

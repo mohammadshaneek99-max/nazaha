@@ -70,83 +70,92 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     final sess = _c.session;
     final checked = _c.phase == StudentPhase.checkedIn;
 
+    final Widget status;
+    if (checked && sess != null) {
+      status = StatusPill('تم المسح${sess.seat != null ? ' · المقعد ${sess.seat}' : ''} — بانتظار بدء الامتحان',
+          color: Nz.green, icon: Icons.check_circle_rounded);
+    } else if (_c.phase == StudentPhase.ended) {
+      status = const StatusPill('انتهى الامتحان وتم فتح الجهاز', color: Nz.muted, icon: Icons.task_alt_rounded);
+    } else if (!_c.online) {
+      status = const StatusPill('بلا إنترنت — المراقبة شغالة بالبلوتوث', color: Nz.amber, icon: Icons.wifi_off_rounded);
+    } else if (!ServerClock.synced) {
+      status = const StatusPill('جارٍ مزامنة الوقت…', color: Nz.muted, icon: Icons.schedule_rounded);
+    } else {
+      status = const StatusPill('اعرض الرمز للمراقب عند باب القاعة', color: Nz.navy, icon: Icons.qr_code_2_rounded);
+    }
+
     return Scaffold(
       appBar: AppBar(title: const NzBrand(), automaticallyImplyLeading: false, actions: [
-        Builder(builder: (c) => IconButton(icon: const Icon(Icons.menu), onPressed: () => Scaffold.of(c).openEndDrawer())),
+        Builder(builder: (c) => IconButton(icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(c).openEndDrawer())),
+        const SizedBox(width: 4),
       ]),
       endDrawer: const AppMenu(),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _c.refreshNow,
-          child: ListView(padding: const EdgeInsets.fromLTRB(24, 32, 24, 24), children: [
-            Center(
-              child: GestureDetector(
-                onLongPress: () => setState(() => _showManual = !_showManual),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: checked ? Nz.green : Nz.border, width: checked ? 2 : 1),
-                    borderRadius: BorderRadius.circular(12),
+          child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
+            FadeSlideIn(
+              child: NzCard(
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+                borderColor: checked ? Nz.green : null,
+                child: Column(children: [
+                  Text(acc.fullName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(acc.number ?? '', textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 15, color: Nz.muted, letterSpacing: 1.5, fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 18),
+                  GestureDetector(
+                    onLongPress: () => setState(() => _showManual = !_showManual),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: QrImageView(
+                        key: ValueKey(_qr.qrPayload()),
+                        data: _qr.qrPayload(),
+                        size: 236,
+                        gapless: true,
+                        padding: EdgeInsets.zero,
+                        errorCorrectionLevel: QrErrorCorrectLevel.M,
+                        eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Nz.navy),
+                        dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Nz.navy),
+                      ),
+                    ),
                   ),
-                  child: QrImageView(
-                    data: _qr.qrPayload(),
-                    size: 230,
-                    gapless: true,
-                    errorCorrectionLevel: QrErrorCorrectLevel.M,
-                    eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Nz.ink),
-                    dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Nz.ink),
+                  const SizedBox(height: 18),
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    SizedBox(
+                      width: 16, height: 16,
+                      child: CircularProgressIndicator(
+                        value: _qr.secondsLeft / QrToken.stepSeconds, strokeWidth: 2.4,
+                        color: Nz.green, backgroundColor: Nz.border, strokeCap: StrokeCap.round),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text('الرمز بيتجدد تلقائياً', style: TextStyle(color: Nz.muted, fontSize: 13)),
+                  ]),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOut,
+                    child: _showManual
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 18),
+                            child: Column(children: [
+                              const Text('الرمز اليدوي', style: TextStyle(color: Nz.muted, fontSize: 13)),
+                              Text(_qr.manualCode(),
+                                  style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 8, color: Nz.navy)),
+                            ]),
+                          )
+                        : const SizedBox(width: double.infinity),
                   ),
-                ),
+                ]),
               ),
             ),
-            const SizedBox(height: 24),
-            Text(acc.fullName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 4),
-            Text(acc.number ?? '', textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: Nz.muted, letterSpacing: 1)),
+            const SizedBox(height: 18),
+            FadeSlideIn(delayMs: 80, child: Center(child: AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: status))),
             const SizedBox(height: 14),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              SizedBox(
-                width: 14, height: 14,
-                child: CircularProgressIndicator(value: _qr.secondsLeft / QrToken.stepSeconds, strokeWidth: 2, color: Nz.muted, backgroundColor: Nz.border),
-              ),
-              const SizedBox(width: 8),
-              const Text('يتجدد الرمز تلقائياً', style: TextStyle(color: Nz.muted, fontSize: 13)),
-            ]),
-            if (_showManual) ...[
-              const SizedBox(height: 20),
-              Text('الرمز اليدوي', textAlign: TextAlign.center, style: const TextStyle(color: Nz.muted, fontSize: 13)),
-              Text(_qr.manualCode(), textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: 6, color: Nz.navy)),
-            ],
-            const SizedBox(height: 36),
-            if (checked && sess != null)
-              _StatusLine(icon: Icons.check_circle_outline, color: Nz.green,
-                  text: 'تم المسح${sess.seat != null ? ' · المقعد ${sess.seat}' : ''} — بانتظار بدء الامتحان')
-            else if (_c.phase == StudentPhase.ended)
-              const _StatusLine(icon: Icons.task_alt, color: Nz.muted, text: 'انتهى الامتحان. تم فتح الجهاز')
-            else if (!_c.online)
-              const _StatusLine(icon: Icons.wifi_off, color: Nz.amber, text: 'بلا إنترنت — المراقبة تعمل عبر البلوتوث'),
-            if (!ServerClock.synced && _c.online)
-              const _StatusLine(icon: Icons.schedule, color: Nz.muted, text: 'جارٍ مزامنة الوقت...'),
+            const Text('اضغط مطوّلاً على الرمز لإظهار الرمز اليدوي', textAlign: TextAlign.center,
+                style: TextStyle(color: Nz.gray, fontSize: 12.5)),
           ]),
         ),
       ),
     );
-  }
-}
-
-class _StatusLine extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String text;
-  const _StatusLine({required this.icon, required this.color, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Icon(icon, size: 18, color: color),
-      const SizedBox(width: 6),
-      Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 13.5))),
-    ]);
   }
 }

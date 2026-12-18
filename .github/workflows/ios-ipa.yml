@@ -37,6 +37,7 @@ jobs:
           flutter create --org jo --project-name nazaha --platforms android,ios .
           flutter pub get
           python3 tool/setup_native.py
+          dart run flutter_launcher_icons
           cd ios && pod install --repo-update && cd ..
           python3 tool/setup_native.py
 

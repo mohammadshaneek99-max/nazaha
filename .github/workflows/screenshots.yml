@@ -1,0 +1,43 @@
+# لقطات شاشة للواجهات بعد كل تعديل — تُحفظ بفرع screenshots.
+name: Screenshots
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/lib/**', 'app/test/**', 'app/assets/**', 'app/pubspec.yaml', '.github/workflows/screenshots.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib test
+      - name: Render
+        continue-on-error: true
+        run: flutter test --update-goldens test/screens_test.dart
+      - name: Publish
+        run: |
+          ls -la screenshots || exit 1
+          cd screenshots
+          git init -q -b screenshots
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add . && git commit -qm "screens ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" screenshots

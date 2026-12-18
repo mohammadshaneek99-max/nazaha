@@ -1,55 +1,98 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+/// ألوان وخطوط نزاهة — مأخوذة من الشعار (درع كحلي وعلامة خضراء).
 class Nz {
-  static const navy = Color(0xFF1B2A4A);
-  static const green = Color(0xFF1F8A4C);
-  static const red = Color(0xFFC62828);
-  static const amber = Color(0xFFB26A00);
-  static const border = Color(0xFFE3E6EB);
-  static const surface = Color(0xFFF7F8FA);
-  static const ink = Color(0xFF111827);
-  static const muted = Color(0xFF6B7280);
-  static const gray = Color(0xFF9CA3AF);
+  static const navy = Color(0xFF0E1B3D);
+  static const navySoft = Color(0xFF1C2E5C);
+  static const blue = Color(0xFF2F5BEA);
+  static const green = Color(0xFF14A44D);
+  static const greenSoft = Color(0xFFE7F6EE);
+  static const red = Color(0xFFD92D20);
+  static const redSoft = Color(0xFFFDECEA);
+  static const amber = Color(0xFFB54708);
+  static const amberSoft = Color(0xFFFEF4E6);
+  static const border = Color(0xFFE6E9F0);
+  static const surface = Color(0xFFF4F6FA);
+  static const card = Colors.white;
+  static const ink = Color(0xFF101828);
+  static const muted = Color(0xFF667085);
+  static const gray = Color(0xFF98A2B3);
+
+  static const radius = 16.0;
+
+  /// ظل خفيف للبطاقات.
+  static const shadow = [
+    BoxShadow(color: Color(0x0F101828), blurRadius: 24, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x08101828), blurRadius: 4, offset: Offset(0, 1)),
+  ];
 
   static ThemeData theme() {
     final base = ThemeData(
       useMaterial3: true,
       fontFamily: 'Plex',
-      scaffoldBackgroundColor: Colors.white,
-      colorScheme: ColorScheme.fromSeed(seedColor: navy, primary: navy, surface: Colors.white, error: red),
+      scaffoldBackgroundColor: surface,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+      colorScheme: ColorScheme.fromSeed(seedColor: navy, primary: navy, secondary: green, surface: Colors.white, error: red),
+      // انتقال iOS الناعم على كل الأجهزة.
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      }),
     );
+    final r = BorderRadius.circular(14);
     return base.copyWith(
       textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink, fontFamily: 'Plex'),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
+        backgroundColor: surface,
         foregroundColor: ink,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(fontFamily: 'Plex', fontSize: 17, fontWeight: FontWeight.w600, color: ink),
-        shape: Border(bottom: BorderSide(color: border)),
+        titleTextStyle: TextStyle(fontFamily: 'Plex', fontSize: 17, fontWeight: FontWeight.w700, color: ink),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: border)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: border)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: navy, width: 1.5)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: OutlineInputBorder(borderRadius: r, borderSide: const BorderSide(color: border)),
+        enabledBorder: OutlineInputBorder(borderRadius: r, borderSide: const BorderSide(color: border)),
+        focusedBorder: OutlineInputBorder(borderRadius: r, borderSide: const BorderSide(color: navy, width: 1.6)),
         labelStyle: const TextStyle(color: muted),
+        floatingLabelStyle: const TextStyle(color: navy, fontWeight: FontWeight.w600),
+        prefixIconColor: muted,
       ),
       dividerTheme: const DividerThemeData(color: border, thickness: 1, space: 1),
-      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: ink),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: ink,
+        shape: RoundedRectangleBorder(borderRadius: r),
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+        showDragHandle: true,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
+      drawerTheme: const DrawerThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.white),
+      chipTheme: base.chipTheme.copyWith(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: navy),
+      cupertinoOverrideTheme: const CupertinoThemeData(primaryColor: navy),
     );
   }
+}
+
+/// تمرير مرن مثل iOS على كل الأجهزة.
+class NzScrollBehavior extends MaterialScrollBehavior {
+  const NzScrollBehavior();
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 }
