@@ -64,6 +64,11 @@ String errorText(String code, [String? detail]) {
       return 'تعذّر التحقق من حساب الجامعة';
     case 'NZ_NETWORK':
       return 'لا يوجد اتصال بالإنترنت';
+    case 'NZ_OTP_REQUIRED':
+    case 'NZ_2FA_REQUIRED':
+      return 'حساب المدير محمي بالتحقق بخطوتين. ادخل من لوحة الجامعة';
+    case 'NZ_BAD_OTP':
+      return 'رمز التحقق غير صحيح';
     case 'NZ_SELF_LOCKOUT':
       return 'لا يمكنك إيقاف حسابك';
     default:
