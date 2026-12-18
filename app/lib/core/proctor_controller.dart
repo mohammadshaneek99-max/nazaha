@@ -20,6 +20,9 @@ class HallStudent {
   final bool violation;
   final String? medicalNote;
 
+  /// الجوال بلّغ آخر 30 ثانية إنه مقفول فعلاً (للتأكيد بعد المسح).
+  final bool lockedNow;
+
   HallStudent.fromJson(Map<String, dynamic> j)
       : accountId = j['account_id'] as String,
         fullName = j['full_name'] as String,
@@ -30,7 +33,8 @@ class HallStudent {
         battery = (j['battery'] as num?)?.toInt(),
         sweep = j['sweep'] as String?,
         violation = j['violation'] == true,
-        medicalNote = j['medical_note'] as String?;
+        medicalNote = j['medical_note'] as String?,
+        lockedNow = j['locked_now'] == true;
 }
 
 class HallSession {

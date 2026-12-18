@@ -87,6 +87,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
                 self.defaults.set(args["value"] as? Bool ?? false, forKey: "powerApproved")
                 result(nil)
             case "state":
+                self.checkRestart()
                 let active = self.isActive
                 result([
                     "locked": active,
@@ -120,7 +121,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
         }
         UIDevice.current.isBatteryMonitoringEnabled = true
 
-        // بعد إعادة تشغيل التطبيق أثناء امتحان: نعيد وضع الامتحان
+        // بعد إعادة تشغيل التطبيق أثناء امتحان: نكشف إذا الجهاز انعاد تشغيله، ونعيد وضع الامتحان
+        checkRestart()
         if isActive { beginAssessment() } else if defaults.bool(forKey: "locked") { stopLock() }
     }
 
@@ -128,6 +130,30 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
 
     private var endsAt: Date { Date(timeIntervalSince1970: defaults.double(forKey: "endsAt")) }
     private var isActive: Bool { defaults.bool(forKey: "locked") && Date() < endsAt }
+
+    /// وقت آخر تشغيل للجهاز من النظام (kern.boottime). ما بيتأثر بنوم الشاشة.
+    static var bootTime: Double {
+        var tv = timeval()
+        var size = MemoryLayout<timeval>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_BOOTTIME]
+        guard sysctl(&mib, 2, &tv, &size, nil, 0) == 0 else { return 0 }
+        return Double(tv.tv_sec) + Double(tv.tv_usec) / 1_000_000
+    }
+
+    /// الآيفون ما بيبلّغ التطبيق وقت الإطفاء، بس بنقدر نكتشف بعدين إنه الجهاز انعاد تشغيله
+    /// وقت الامتحان (إعادة التشغيل بتلغي الحجز). بنبلّغ المراقب مرة وحدة.
+    private func checkRestart() {
+        guard isActive else { return }
+        let saved = defaults.double(forKey: "bootTime")
+        let now = NazahaLock.bootTime
+        guard now > 0 else { return }
+        if saved > 0 && abs(now - saved) > 120 {
+            addEvent("boot_unlocked", ["kind": "ios_restart"])
+            defaults.set(now, forKey: "bootTime")
+        } else if saved == 0 {
+            defaults.set(now, forKey: "bootTime")
+        }
+    }
 
     /// القفل مطبّق فعلاً (مش بس مطلوب): وضع الامتحان من Apple شغّال، أو الوصول الموجّه مفعّل،
     /// أو درع Screen Time مطبّق. غير هيك الطالب يقدر يطلع من التطبيق، فما منحكي للمراقب «مقفول».
@@ -160,7 +186,10 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate {
         defaults.set(title, forKey: "title")
         defaults.set(sessionId, forKey: "sessionId")
         defaults.set(false, forKey: "powerApproved")
-        if !wasActive { addEvent("lock_started") }
+        if !wasActive {
+            addEvent("lock_started")
+            defaults.set(NazahaLock.bootTime, forKey: "bootTime")
+        }
 
         var ok = true
         // 1) درع Screen Time على كل التطبيقات والمواقع

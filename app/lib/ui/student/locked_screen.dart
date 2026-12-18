@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
@@ -28,8 +27,6 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    // الشاشة تضل شغّالة طول الامتحان: هيك إطفاؤها بيصير تصرّف مقصود من الطالب وبيبين للمراقب
-    WakelockPlus.enable().catchError((_) {});
     _t = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -39,7 +36,6 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
   void dispose() {
     _t?.cancel();
     _pulse.dispose();
-    WakelockPlus.disable().catchError((_) {});
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }

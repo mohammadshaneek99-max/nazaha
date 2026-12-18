@@ -1,6 +1,7 @@
 package jo.nazaha
 
 import android.app.NotificationManager
+import android.app.role.RoleManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -89,7 +90,15 @@ class MainActivity : FlutterActivity() {
             "vpn" to (VpnService.prepare(this) == null),
             "device_admin" to dpm.isAdminActive(ComponentName(this, NazahaAdminReceiver::class.java)),
             "battery" to pm.isIgnoringBatteryOptimizations(packageName),
+            "calls" to callScreeningHeld(),
         )
+    }
+
+    /** نزاهة هو «تطبيق فحص المكالمات» (لرفض المكالمات وقت الامتحان). قبل Android 10 ما في هالخيار. */
+    private fun callScreeningHeld(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
+        val rm = getSystemService(RoleManager::class.java) ?: return true
+        return !rm.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) || rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
     }
 
     private fun request(kind: String) {
@@ -104,11 +113,14 @@ class MainActivity : FlutterActivity() {
                 putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "يمنع حذف تطبيق نزاهة أثناء الامتحان فقط.")
             }
             "battery" -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg)
+            "calls" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                getSystemService(RoleManager::class.java)?.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
+            else null
             else -> null
         }
         if (intent != null) {
             try {
-                if (kind == "vpn" || kind == "device_admin") startActivityForResult(intent, 4711) else startActivity(intent)
+                if (kind == "vpn" || kind == "device_admin" || kind == "calls") startActivityForResult(intent, 4711) else startActivity(intent)
             } catch (_: Exception) {
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))
             }

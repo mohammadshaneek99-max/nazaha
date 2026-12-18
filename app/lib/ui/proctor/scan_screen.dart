@@ -117,6 +117,39 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
             const SizedBox(height: 6),
             Text('${s['university_number']}${s['faculty'] != null ? ' · ${s['faculty']}' : ''}',
                 style: const TextStyle(color: Nz.muted)),
+            const SizedBox(height: 14),
+            // تأكيد مباشر: هل جوال الطالب انقفل فعلاً؟ (بيتحدث كل 3 ثواني)
+            AnimatedBuilder(
+              animation: widget.controller,
+              builder: (_, __) {
+                HallStudent? st;
+                for (final x in widget.controller.students) {
+                  if (x.accountId == s['account_id']) st = x;
+                }
+                final locked = st?.lockedNow == true;
+                final failed = st != null && StatusInfo.of(st.status).red;
+                final color = locked ? Nz.green : failed ? Nz.red : Nz.amber;
+                final text = locked
+                    ? 'جواله مقفول ✓'
+                    : failed
+                        ? StatusInfo.of(st!.status).label
+                        : 'بانتظار قفل جواله…';
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: color.withValues(alpha: 0.45)),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(locked ? Icons.lock_rounded : failed ? Icons.lock_open_rounded : Icons.hourglass_top_rounded,
+                        size: 18, color: color),
+                    const SizedBox(width: 6),
+                    Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+                  ]),
+                );
+              },
+            ),
             const SizedBox(height: 20),
             SizedBox(
               width: 160,

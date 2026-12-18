@@ -36,6 +36,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
           _Perm('accessibility', 'قفل التطبيقات', 'تفعيل «نزاهة» في إمكانية الوصول', Icons.lock_outline),
           _Perm('overlay', 'العرض فوق التطبيقات', 'لإعادة شاشة الامتحان فوراً', Icons.layers_outlined),
           _Perm('dnd', 'عدم الإزعاج', 'لإيقاف المكالمات والرسائل أثناء الامتحان', Icons.do_not_disturb_on_outlined),
+          _Perm('calls', 'رفض المكالمات', 'يرفض أي مكالمة جاية أثناء الامتحان فقط', Icons.phone_disabled_outlined),
           _Perm('vpn', 'قطع الإنترنت', 'يقطع الإنترنت عن باقي التطبيقات أثناء الامتحان', Icons.wifi_off_outlined),
           _Perm('device_admin', 'منع الحذف', 'يمنع حذف التطبيق أثناء الامتحان', Icons.admin_panel_settings_outlined),
           _Perm('battery', 'العمل بالخلفية', 'حتى لا يوقف النظام المراقبة', Icons.battery_charging_full_outlined),
@@ -106,13 +107,14 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
         } catch (_) {}
         await _refresh();
         // Screen Time ينتظر موافقة Apple: ما نوقف الطالب عنده.
-        if (!p.granted && p.key != 'screen_time') {
+        // Screen Time ورفض المكالمات اختياريين: ما نوقف الطالب عندهم
+        if (!p.granted && p.key != 'screen_time' && p.key != 'calls') {
           if (mounted) setState(() {});
           return;
         }
       }
       await _refresh();
-      if (_perms.every((p) => p.granted || p.key == 'screen_time')) {
+      if (_perms.every((p) => p.granted || p.key == 'screen_time' || p.key == 'calls')) {
         await SessionStore.instance.setPermissionsDone();
         if (!mounted) return;
         Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const StudentHome()));
