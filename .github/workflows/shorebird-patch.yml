@@ -1,0 +1,63 @@
+# تحديث تلقائي: أي تعديل على كود التطبيق يوصل للتلفونات مباشرة (بدون نسخة جديدة على TestFlight).
+name: Update (Shorebird patch)
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/lib/**', 'app/assets/**']
+  workflow_dispatch:
+
+concurrency:
+  group: shorebird-patch
+  cancel-in-progress: false
+
+jobs:
+  patch:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: أحدث Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_2[6-9]*.app | sort -V | tail -1)"
+          xcodebuild -version
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Shorebird (التحديث التلقائي)
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: توليد ملفات المنصات وإعدادها
+        run: |
+          flutter create --org jo --project-name nazaha --platforms android,ios .
+          flutter pub get
+          python3 tool/setup_native.py
+          dart run flutter_launcher_icons
+          cd ios && pod install --repo-update && cd ..
+          python3 tool/setup_native.py
+
+      - name: إزالة صلاحيات القفل لنسخة TestFlight
+        run: |
+          cat > ios/Runner/Runner.entitlements <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict/></plist>
+          EOF
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/Runner/Info.plist || \
+            /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" ios/Runner/Info.plist
+
+      - name: إرسال التحديث
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          if [ ! -f shorebird.yaml ]; then echo "لسا ما في نسخة Shorebird — شغّل TestFlight أول"; exit 0; fi
+          shorebird patch ios --release-version latest --no-codesign --allow-asset-diffs --no-confirm

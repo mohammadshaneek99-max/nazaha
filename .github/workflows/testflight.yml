@@ -7,6 +7,9 @@ name: TestFlight
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
   group: testflight
 
@@ -47,6 +50,11 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Shorebird (التحديث التلقائي)
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
       - name: توليد ملفات المنصات وإعدادها
         run: |
           flutter create --org jo --project-name nazaha --platforms android,ios .
@@ -66,16 +74,24 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/Runner/Info.plist || \
             /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" ios/Runner/Info.plist
 
-      - name: تجهيز البناء
-        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
-
-      - name: Archive
+      - name: تسجيل التطبيق على Shorebird (أول مرة فقط)
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
         run: |
-          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
-            -sdk iphoneos -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/app.xcarchive" archive \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" \
-            PROVISIONING_PROFILE_SPECIFIER="" AD_HOC_CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO
+          if [ ! -f shorebird.yaml ]; then
+            shorebird init --force --display-name "Nazaha" </dev/null || yes "" | shorebird init --force
+            cat shorebird.yaml
+            git config user.name "github-actions"; git config user.email "actions@github.com"
+            git add shorebird.yaml pubspec.yaml
+            git commit -m "Shorebird: تسجيل التطبيق" && git push origin HEAD:main || true
+          fi
+
+      - name: بناء نسخة Shorebird
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          shorebird release ios --no-codesign --no-confirm -- --build-number=${{ github.run_number }}
+          ls build/ios/archive
 
       - name: توقيع ورفع على TestFlight
         run: |
@@ -91,7 +107,7 @@ jobs:
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           PLIST
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" \
+          xcodebuild -exportArchive -archivePath build/ios/archive/Runner.xcarchive \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
