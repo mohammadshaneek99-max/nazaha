@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src https://bzzpanwrwcxgjtainpwn.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>نزاهة — لوحة الجامعة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -312,8 +314,8 @@ async function proctors(){
     const rows = list.map(p => `<tr>
       <td>${esc(p.full_name)} ${p.role==='admin'?'<span class="chip">مدير</span>':''}</td>
       <td class="muted num">${esc(p.email || '—')}</td><td class="muted num">${esc(p.university_number || '—')}</td>
-      <td><label class="switch"><input type="checkbox" ${p.active?'checked':''} onchange='toggleStaff(${JSON.stringify(p).replace(/'/g,"&#39;")}, this.checked)'><span></span></label></td>
-      <td><button class="btn ghost sm" onclick='staffDialog(${JSON.stringify(p).replace(/'/g,"&#39;")})'>تعديل</button></td></tr>`).join('');
+      <td><label class="switch"><input type="checkbox" ${p.active?'checked':''} onchange='toggleStaff(${esc(JSON.stringify(p))}, this.checked)'><span></span></label></td>
+      <td><button class="btn ghost sm" onclick='staffDialog(${esc(JSON.stringify(p))})'>تعديل</button></td></tr>`).join('');
     $('#main').innerHTML = header('المراقبون', 'فقط المصرّح لهم يستطيعون فتح جلسات الامتحان', `<button class="btn" onclick="staffDialog()">+ إضافة مراقب</button>`) +
       `<table><thead><tr><th>الاسم</th><th>البريد الجامعي</th><th>الرقم</th><th>مصرّح</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
   } catch(e) { $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
@@ -371,7 +373,7 @@ async function exams(){
       <td>${e.course_name ? esc(e.course_name) : '<span class="muted">بدون اسم</span>'}${e.course_code?` <span class="muted num">${esc(e.course_code)}</span>`:''}</td>
       <td class="muted">${esc(e.hall_name || '—')}</td><td class="muted">${fmtTime(e.starts_at)}</td><td class="muted num">${e.duration_min} د</td>
       <td class="muted">${esc(e.proctor_name || 'أي مراقب')}</td>
-      <td><button class="btn ghost sm" onclick='examDialog(${JSON.stringify(e).replace(/'/g,"&#39;")})'>تعديل</button></td></tr>`).join('');
+      <td><button class="btn ghost sm" onclick='examDialog(${esc(JSON.stringify(e))})'>تعديل</button></td></tr>`).join('');
     $('#main').innerHTML = header('الامتحانات', 'اسم المادة اختياري. بدون امتحان مجدول يستطيع المراقب فتح جلسة بالمدة فقط', `<button class="btn" onclick="examDialog()">+ إضافة امتحان</button>`) +
       (rows ? `<table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المدة</th><th>المراقب</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد امتحانات مجدولة</div>');
   } catch(e) { $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
@@ -412,7 +414,7 @@ async function students(q=''){
     const rows = list.map(s => `<tr><td>${esc(s.full_name)}</td><td class="muted num">${esc(s.university_number)}</td><td class="muted">${esc(s.faculty || '—')}</td>
       <td>${s.activated?'<span class="chip green">مفعّل</span>':'<span class="chip">غير مفعّل</span>'}</td>
       <td>${s.medical_note?`<span class="chip amber" title="${esc(s.medical_note)}">استثناء طبي</span>`:''}</td>
-      <td style="white-space:nowrap"><button class="btn ghost sm" onclick='medicalDialog(${JSON.stringify(s).replace(/'/g,"&#39;")})'>طبي</button>
+      <td style="white-space:nowrap"><button class="btn ghost sm" onclick='medicalDialog(${esc(JSON.stringify(s))})'>طبي</button>
       ${s.activated?`<button class="btn ghost sm" onclick="resetStudent('${s.id}')">إعادة تفعيل</button>`:''}</td></tr>`).join('');
     $('#main').innerHTML = header('الطلاب', 'استورد قائمة الطلاب من ملف CSV', `<button class="btn" onclick="importDialog()">استيراد CSV</button>`) +
       `<div class="toolbar"><input id="sq" placeholder="بحث بالرقم أو الاسم" value="${esc(q)}"></div>` +
@@ -501,7 +503,7 @@ async function log(only=false){
 }
 async function exportLog(only){
   const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:1000});
-  const q = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
+  const q = v => `"${String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g,'""')}"`;
   const csv = ['الوقت,الحدث,الطالب,الرقم,المادة,القاعة,بواسطة', ...list.map(e => [new Date(e.at).toISOString(), EV[e.type]||e.type, e.student, e.student_number, e.course_name, e.hall_name, e.actor].map(q).join(','))].join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'}));

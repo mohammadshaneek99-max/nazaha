@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../../main.dart';
 import 'hall_scan_screen.dart';
 import 'live_view.dart';
 import 'scan_screen.dart';
@@ -47,13 +48,20 @@ class _SessionScreenState extends State<SessionScreen> {
     super.dispose();
   }
 
+  bool _leaving = false;
+
   void _onChange() {
+    if (_c.authLost && !_leaving) {
+      _leaving = true;
+      signOutToLogin();
+      return;
+    }
     if (mounted) setState(() {});
   }
 
   Future<void> _start() async {
     final n = _c.students.length;
-    final ok = await confirm(context, 'بدء الامتحان', 'سيتم قفل أجهزة $n طالب الآن حتى نهاية الوقت.', ok: 'ابدأ');
+    final ok = await confirm(context, 'بدء الامتحان', 'سيبدأ الوقت الآن لـ $n طالب، وأي خروج من نزاهة بيتسجّل عندك.', ok: 'ابدأ');
     if (!ok) return;
     setState(() => _busy = true);
     try {
@@ -130,7 +138,7 @@ class _SessionScreenState extends State<SessionScreen> {
   }
 
   Future<void> _end() async {
-    final ok = await confirm(context, 'إنهاء الامتحان', 'سيتم فتح أجهزة جميع الطلاب الآن.', ok: 'إنهاء', danger: true);
+    final ok = await confirm(context, 'إنهاء الامتحان', 'سينتهي الامتحان لكل الطلاب الآن وتتوقف المراقبة.', ok: 'إنهاء', danger: true);
     if (!ok) return;
     try {
       await _c.endExam();
@@ -169,6 +177,8 @@ class _SessionScreenState extends State<SessionScreen> {
       color: Colors.white,
       onSelected: (v) {
         switch (v) {
+          case 'scan':
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => ScanScreen(controller: _c)));
           case 'manual': _manual();
           case 'nodevice': _noDevice();
           case 'extend': _extend();
@@ -176,7 +186,8 @@ class _SessionScreenState extends State<SessionScreen> {
         }
       },
       itemBuilder: (_) => [
-        if (s.status == 'preparing') const PopupMenuItem(value: 'manual', child: Text('تسجيل بالرمز اليدوي')),
+        if (s.status == 'running') const PopupMenuItem(value: 'scan', child: Text('مسح طالب متأخر')),
+        if (s.status != 'ended') const PopupMenuItem(value: 'manual', child: Text('تسجيل بالرمز اليدوي')),
         if (s.status != 'ended') const PopupMenuItem(value: 'nodevice', child: Text('طالب بلا جهاز')),
         if (s.status == 'running') const PopupMenuItem(value: 'extend', child: Text('تمديد الوقت')),
         PopupMenuItem(enabled: false, child: Text('رمز الانضمام: ${s.joinCode}', style: const TextStyle(color: Nz.muted))),
@@ -201,7 +212,7 @@ class _SessionScreenState extends State<SessionScreen> {
               Expanded(child: LiveView(controller: _c)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: SecondaryButton('إنهاء الامتحان وفتح كل الأجهزة', icon: Icons.lock_open_rounded, color: Nz.red, onPressed: _end),
+                child: SecondaryButton('إنهاء الامتحان', icon: Icons.lock_open_rounded, color: Nz.red, onPressed: _end),
               ),
             ]),
           'ended' => _Ended(controller: _c),
@@ -262,7 +273,7 @@ class _Ended extends StatelessWidget {
         const SizedBox(height: 8),
         Text('$total طالب · $v مخالفة مسجّلة', style: const TextStyle(color: Nz.muted)),
         const SizedBox(height: 4),
-        const Text('تم فتح أجهزة الطلاب وإرسال السجل للعمادة', style: TextStyle(color: Nz.muted)),
+        const Text('توقفت المراقبة وانحفظ سجل الامتحان', style: TextStyle(color: Nz.muted)),
         const Spacer(),
         PrimaryButton('العودة', onPressed: () => Navigator.of(context).pop()),
       ]),

@@ -74,6 +74,9 @@ class ProctorController extends ChangeNotifier {
   bool online = true;
   String? lastError;
 
+  /// انتهت صلاحية دخول المراقب أو انلغى حسابه: الشاشة بترجّعه لتسجيل الدخول.
+  bool authLost = false;
+
   Timer? _poll;
   Timer? _bleFlush;
   final Map<int, Map<String, int>> _seen = {}; // bleId -> {bat, f}
@@ -130,6 +133,7 @@ class ProctorController extends ChangeNotifier {
     } on ApiError catch (e) {
       online = !e.network;
       lastError = e.message;
+      if (e.isAuth) authLost = true;
       // بلا إنترنت: نستمر بإعلان آخر حالة معروفة حتى تبقى هواتف الطلاب مقفولة
       await _advertise();
     } finally {
