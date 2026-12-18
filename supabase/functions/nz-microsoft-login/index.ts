@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "NZ_METHOD" }, 405);
 
   // معرّف التطبيق عام (مش سرّ): موجود بالتطبيق نفسه. المتغيّر بيغيّره إذا لزم.
-  const clientId = Deno.env.get("NZ_MS_CLIENT_ID") ?? "";
+  const clientId = Deno.env.get("NZ_MS_CLIENT_ID") ?? "aab2d0aa-31d7-461c-9c29-bc0c19f82602";
   if (!clientId) return json({ error: "NZ_MS_NOT_CONFIGURED" }, 503);
 
   let body: { id_token?: string; device?: Record<string, unknown> };
