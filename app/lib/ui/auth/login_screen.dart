@@ -20,6 +20,23 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   bool _showForm = !AppConfig.microsoftEnabled;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadConfig();
+  }
+
+  /// زر «الدخول بحساب الجامعة» بيظهر بس إذا السيرفر مفعّله.
+  Future<void> _loadConfig() async {
+    try {
+      final r = await Api.instance.rpc('nz_app_config', const {}, const Duration(seconds: 6));
+      if (r is! Map) return;
+      final was = AppConfig.microsoftEnabled;
+      AppConfig.applyRemote(Map<String, dynamic>.from(r));
+      if (mounted && AppConfig.microsoftEnabled != was) setState(() => _showForm = !AppConfig.microsoftEnabled);
+    } catch (_) {}
+  }
   final _id = TextEditingController();
   final _pw = TextEditingController();
 
