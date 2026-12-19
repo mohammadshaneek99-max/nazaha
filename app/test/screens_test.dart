@@ -83,12 +83,12 @@ void main() {
     }
     await initializeDateFormatting('ar');
     await _loadFont('Plex', [
+      'assets/fonts/IBMPlexSansArabic-Light.ttf',
       'assets/fonts/IBMPlexSansArabic-Regular.ttf',
       'assets/fonts/IBMPlexSansArabic-Medium.ttf',
-      'assets/fonts/IBMPlexSansArabic-SemiBold.ttf',
-      'assets/fonts/IBMPlexSansArabic-Bold.ttf',
     ]);
     final root = Platform.environment['FLUTTER_ROOT'] ?? '';
+    await _loadFont('Anton', ['assets/fonts/Anton-Regular.ttf']);
     await _loadFont('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
   });
 

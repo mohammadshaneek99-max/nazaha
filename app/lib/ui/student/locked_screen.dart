@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,7 +9,7 @@ import '../../core/student_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// شاشة الحجز أثناء الامتحان: داكنة، عداد دائري كبير، لا رجوع ولا تنقل.
+/// شاشة الامتحان عند الطالب: عدّاد كبير بخط Anton، لا رجوع ولا تنقل.
 class LockedScreen extends StatefulWidget {
   final StudentController controller;
   const LockedScreen({super.key, required this.controller});
@@ -18,10 +17,8 @@ class LockedScreen extends StatefulWidget {
   State<LockedScreen> createState() => _LockedScreenState();
 }
 
-class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderStateMixin {
+class _LockedScreenState extends State<LockedScreen> {
   Timer? _t;
-  late final AnimationController _pulse =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat(reverse: true);
 
   @override
   void initState() {
@@ -35,7 +32,6 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
   @override
   void dispose() {
     _t?.cancel();
-    _pulse.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -73,153 +69,85 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
     return PopScope(
       canPop: false,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
+        value: SystemUiOverlayStyle.dark,
         child: Scaffold(
-          backgroundColor: const Color(0xFF070F24),
-          body: Container(
-            decoration: const BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0, -0.25),
-                radius: 1.1,
-                colors: [Color(0xFF14285A), Color(0xFF0B1636), Color(0xFF060C1E)],
-                stops: [0, 0.55, 1],
-              ),
-            ),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: Column(children: [
-                  const SizedBox(height: 18),
-                  Row(children: [
-                    const NzLogo(size: 30),
-                    const SizedBox(width: 10),
-                    const Text('نزاهة', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
-                    const Spacer(),
-                    _Chip(online: c.online),
-                  ]),
-                  const Spacer(flex: 2),
-                  Text(c.lockTitle,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700, height: 1.3)),
-                  if (totalMin > 0) ...[
-                    const SizedBox(height: 6),
-                    Text('مدة الامتحان $totalMin دقيقة',
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 14)),
-                  ],
-                  const SizedBox(height: 34),
-                  AnimatedBuilder(
-                    animation: _pulse,
-                    builder: (_, child) => Container(
-                      decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
-                        BoxShadow(
-                          color: Nz.green.withValues(alpha: 0.10 + 0.10 * _pulse.value),
-                          blurRadius: 60 + 30 * _pulse.value,
-                          spreadRadius: 4,
-                        ),
-                      ]),
-                      child: child,
-                    ),
-                    child: SizedBox(
-                      width: 260,
-                      height: 260,
-                      child: CustomPaint(
-                        painter: _RingPainter(waiting ? 1.0 : progress),
-                        child: Center(
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.verified_user_rounded, color: Nz.green, size: 30),
-                            const SizedBox(height: 8),
-                            if (waiting) ...[
-                              const Text('بانتظار البدء',
-                                  style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700, height: 1.2)),
-                              const SizedBox(height: 8),
-                              Text('يبدأ العداد عندما يبدأ المراقب الامتحان',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12.5)),
-                            ] else ...[
-                              Text(ServerClock.format(left),
-                                  textDirection: TextDirection.ltr,
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 54,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.05,
-                                      fontFeatures: [FontFeature.tabularFigures()])),
-                              const SizedBox(height: 6),
-                              Text('الوقت المتبقي', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13)),
-                            ],
-                          ]),
-                        ),
-                      ),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const SizedBox(height: 16),
+                Row(children: [
+                  Text('نزاهة', style: Nz.heading(20)),
+                  const Spacer(),
+                  _Chip(online: c.online),
+                ]),
+                const SizedBox(height: 16),
+                const Divider(),
+                const Spacer(flex: 2),
+                Text(c.lockTitle, style: Nz.heading(24)),
+                if (totalMin > 0) ...[
+                  const SizedBox(height: 4),
+                  Text('مدة الامتحان $totalMin دقيقة', style: const TextStyle(color: Nz.muted, fontSize: 14)),
+                ],
+                const SizedBox(height: 28),
+                if (waiting) ...[
+                  Text('بانتظار البدء', style: Nz.heading(46)),
+                  const SizedBox(height: 8),
+                  const Text('يبدأ العداد عندما يبدأ المراقب الامتحان', style: TextStyle(color: Nz.muted, fontSize: 14)),
+                ] else ...[
+                  // رقم العدّاد لحاله بخط Anton، من اليسار لليمين
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(ServerClock.format(left), textDirection: TextDirection.ltr, style: Nz.display(120)),
                     ),
                   ),
-                  const SizedBox(height: 30),
-                  Text(c.native.enforced ? 'اطفِ الشاشة الآن من زر الجنب، وخلّي الجوال مطفي لنهاية الامتحان.\nممنوع تفتح الجوال: أي فتح بيتسجّل غش عند المراقب' : 'ارجع لنزاهة: خروجك تسجّل عند المراقب',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: c.native.enforced ? Colors.white.withValues(alpha: 0.85) : Nz.amber,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600)),
-                  if (endsText != null) ...[
-                    const SizedBox(height: 4),
-                    Text(endsText, style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13)),
-                  ],
-                  const Spacer(flex: 3),
-                  if (approved)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
-                      child: Text('وافق المراقب. يمكنك إطفاء الجهاز الآن',
-                          style: TextStyle(color: Nz.green, fontWeight: FontWeight.w600)),
-                    )
-                  else if (c.powerRequested)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
-                      child: Text('بانتظار موافقة المراقب...', style: TextStyle(color: Nz.amber, fontWeight: FontWeight.w600)),
-                    ),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    const Text('الوقت المتبقي', style: TextStyle(color: Nz.muted, fontSize: 14)),
+                    const Spacer(),
+                    if (endsText != null) Text(endsText, style: const TextStyle(color: Nz.muted, fontSize: 14)),
+                  ]),
+                  const SizedBox(height: 14),
+                  ClipRect(
+                    child: LinearProgressIndicator(value: progress, minHeight: 2, color: Nz.ink, backgroundColor: Nz.border),
+                  ),
+                ],
+                const SizedBox(height: 32),
+                Text(c.native.enforced ? 'اطفِ الشاشة الآن من زر الجنب، وخلّي الجوال مطفي لنهاية الامتحان.\nممنوع تفتح الجوال: أي فتح بيتسجّل غش عند المراقب' : 'ارجع لنزاهة: خروجك تسجّل عند المراقب',
+                    style: TextStyle(
+                        color: c.native.enforced ? Nz.ink : Nz.amber, fontSize: 16, fontWeight: FontWeight.w500, height: 1.6)),
+                const Spacer(flex: 3),
+                const Divider(),
+                if (approved)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: Text('وافق المراقب. يمكنك إطفاء الجهاز الآن', style: TextStyle(fontWeight: FontWeight.w500)),
+                  )
+                else if (c.powerRequested)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: Text('بانتظار موافقة المراقب...', style: TextStyle(color: Nz.amber, fontWeight: FontWeight.w500)),
+                  ),
+                Row(children: [
+                  Expanded(
+                    child: Text('${acc?.fullName ?? ''}${acc?.number != null ? ' · ${acc!.number}' : ''}',
+                        overflow: TextOverflow.ellipsis, style: const TextStyle(color: Nz.muted, fontSize: 13)),
+                  ),
                   if (!approved)
                     TextButton(
                       onPressed: _power,
                       child: Text(c.powerRequested ? 'إلغاء طلب الإطفاء' : 'أريد إطفاء جهازي',
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 13)),
+                          style: const TextStyle(color: Nz.muted, fontSize: 13, decoration: TextDecoration.underline)),
                     ),
-                  Text('${acc?.fullName ?? ''}${acc?.number != null ? ' · ${acc!.number}' : ''}',
-                      style: TextStyle(color: Colors.white.withValues(alpha: 0.35), fontSize: 12)),
-                  const SizedBox(height: 14),
                 ]),
-              ),
+                const SizedBox(height: 8),
+              ]),
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-/// تنبيه للطالب: الجهاز مش مقفول فعلياً، والمراقب بيشوفه أحمر لحد ما يكمّل القفل.
-class _NotEnforcedNote extends StatelessWidget {
-  final bool ios;
-  const _NotEnforcedNote({required this.ios});
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: Nz.amber.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Nz.amber.withValues(alpha: 0.35)),
-      ),
-      child: Column(children: [
-        Text(
-          ios
-              ? 'اضغط الزر الجانبي 3 مرات لتشغيل «الوصول الموجّه»\n(أول مرة: فعّله من الإعدادات ← تسهيلات الاستخدام ← الوصول الموجّه)'
-              : 'فعّل خدمة «نزاهة — وضع الامتحان» من إعدادات إمكانية الوصول',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.4),
-        ),
-        const SizedBox(height: 4),
-        Text('المراقب يرى جهازك «غير مقفول» حتى تكمل القفل',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 12)),
-      ]),
     );
   }
 }
@@ -229,48 +157,11 @@ class _Chip extends StatelessWidget {
   const _Chip({required this.online});
   @override
   Widget build(BuildContext context) {
-    final color = online ? Nz.green : Nz.amber;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.circle, size: 7, color: color),
-        const SizedBox(width: 6),
-        Text(online ? 'مراقَب' : 'بلا إنترنت', style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
-      ]),
-    );
+    final color = online ? Nz.ink : Nz.amber;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.circle, size: 7, color: online ? Nz.ink : Nz.accent),
+      const SizedBox(width: 6),
+      Text(online ? 'مراقَب' : 'بلا إنترنت', style: TextStyle(color: color, fontSize: 13)),
+    ]);
   }
-}
-
-class _RingPainter extends CustomPainter {
-  final double progress;
-  _RingPainter(this.progress);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2 - 8;
-    final track = Paint()
-      ..color = Colors.white.withValues(alpha: 0.08)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 10;
-    canvas.drawCircle(c, r, track);
-    final arc = Paint()
-      ..shader = const SweepGradient(
-        startAngle: -math.pi / 2,
-        endAngle: 3 * math.pi / 2,
-        colors: [Color(0xFF2BD47A), Nz.green, Color(0xFF2BD47A)],
-      ).createShader(Rect.fromCircle(center: c, radius: r))
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 10
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, 2 * math.pi * progress, false, arc);
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.progress != progress;
 }

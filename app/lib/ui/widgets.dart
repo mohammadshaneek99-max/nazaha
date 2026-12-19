@@ -33,7 +33,7 @@ class _PressableState extends State<Pressable> {
               widget.onTap!();
             },
       child: AnimatedScale(
-        scale: _down ? 0.97 : 1,
+        scale: _down ? 0.98 : 1,
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOut,
         child: AnimatedOpacity(
@@ -46,35 +46,33 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// زر رئيسي بعرض كامل.
+/// الزر المهم بالشاشة: برتقالي معبّى بكتابة سودا. بدون ظل.
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool busy;
   final IconData? icon;
   final Color color;
-  const PrimaryButton(this.label, {super.key, this.onPressed, this.busy = false, this.icon, this.color = Nz.navy});
+  const PrimaryButton(this.label, {super.key, this.onPressed, this.busy = false, this.icon, this.color = Nz.accent});
 
   @override
   Widget build(BuildContext context) {
+    // كتابة سودا على البرتقالي، وكريمي على الأسود: تباين واضح بالحالتين
+    final fg = color.computeLuminance() > 0.12 ? Nz.ink : Nz.cream;
     return Pressable(
       onTap: busy ? null : onPressed,
       child: Container(
         height: 56,
         width: double.infinity,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 8))],
-        ),
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(Nz.radius)),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
           child: busy
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+              ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
               : Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (icon != null) ...[Icon(icon, size: 20, color: Colors.white), const SizedBox(width: 8)],
-                  Text(label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                  if (icon != null) ...[Icon(icon, size: 20, color: fg), const SizedBox(width: 8)],
+                  Text(label, style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w500)),
                 ]),
         ),
       ),
@@ -82,6 +80,7 @@ class PrimaryButton extends StatelessWidget {
   }
 }
 
+/// زر ثانوي: إطار رفيع بدون تعبئة.
 class SecondaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -99,22 +98,21 @@ class SecondaryButton extends StatelessWidget {
         width: double.infinity,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color == Nz.ink ? Nz.border : color),
+          borderRadius: BorderRadius.circular(Nz.radius),
+          border: Border.all(color: color == Nz.ink ? Nz.ink : color),
         ),
         child: busy
             ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
             : Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[Icon(icon, size: 20, color: color), const SizedBox(width: 8)],
-                Text(label, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w600)),
+                Text(label, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w400)),
               ]),
       ),
     );
   }
 }
 
-/// شعار التطبيق (صورة الدرع).
+/// شعار التطبيق (صورة). بتتبدّل لما توصل صورة المجسم الجديدة.
 class NzLogo extends StatelessWidget {
   final double size;
   final bool glow;
@@ -122,39 +120,29 @@ class NzLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.23),
-        boxShadow: glow
-            ? [BoxShadow(color: Nz.green.withValues(alpha: 0.28), blurRadius: size * 0.5, offset: Offset(0, size * 0.12))]
-            : null,
-      ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.23),
+        borderRadius: BorderRadius.circular(size * 0.18),
         child: Image.asset('assets/brand/logo.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium),
       ),
     );
   }
 }
 
-/// الشعار مع اسم التطبيق.
+/// اسم التطبيق: كتابة بس، بوزن خفيف.
 class NzBrand extends StatelessWidget {
   final double size;
   const NzBrand({super.key, this.size = 18});
 
   @override
   Widget build(BuildContext context) {
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      NzLogo(size: size + 12),
-      const SizedBox(width: 10),
-      Text('نزاهة', style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, color: Nz.navy)),
-    ]);
+    return Text('نزاهة', style: Nz.heading(size + 2));
   }
 }
 
-/// بطاقة بيضاء بحواف ناعمة وظل خفيف.
+/// قسم بإطار رفيع: بدون تعبئة ولا ظل.
 class NzCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -167,10 +155,8 @@ class NzCard extends StatelessWidget {
     final box = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: Nz.card,
         borderRadius: BorderRadius.circular(Nz.radius),
-        border: Border.all(color: borderColor ?? Nz.border.withValues(alpha: 0.7), width: borderColor != null ? 1.6 : 1),
-        boxShadow: Nz.shadow,
+        border: Border.all(color: borderColor ?? Nz.border, width: borderColor != null ? 1.4 : 1),
       ),
       child: child,
     );
@@ -178,7 +164,8 @@ class NzCard extends StatelessWidget {
   }
 }
 
-/// شارة حالة صغيرة ملوّنة.
+/// شارة حالة. ثلاث أشكال بس:
+/// مخالفة = برتقالي معبّى، انتبه = إطار برتقالي، غير هيك = نقطة ونص.
 class StatusPill extends StatelessWidget {
   final String text;
   final Color color;
@@ -187,12 +174,25 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(100)),
+    final alert = color == Nz.accent;
+    final warn = color == Nz.amber;
+    final fg = alert ? Nz.ink : (warn ? Nz.amber : color);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+      padding: EdgeInsets.symmetric(horizontal: alert || warn ? 10 : 0, vertical: alert || warn ? 5 : 0),
+      decoration: BoxDecoration(
+        color: alert ? Nz.accent : null,
+        borderRadius: BorderRadius.circular(Nz.radius),
+        border: warn ? Border.all(color: Nz.accent) : null,
+      ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 16, color: color), const SizedBox(width: 6)],
-        Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 13.5, fontWeight: FontWeight.w600))),
+        if (icon != null) ...[Icon(icon, size: 16, color: fg), const SizedBox(width: 6)]
+        else if (!alert && !warn) ...[
+          Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 8),
+        ],
+        Flexible(child: Text(text, style: TextStyle(color: fg, fontSize: 13.5, fontWeight: alert ? FontWeight.w500 : FontWeight.w400))),
       ]),
     );
   }
@@ -208,9 +208,9 @@ class FadeSlideIn extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 420 + delayMs),
-      curve: Interval(delayMs / (420 + delayMs), 1, curve: Curves.easeOutCubic),
-      builder: (_, t, c) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: c)),
+      duration: Duration(milliseconds: 360 + delayMs),
+      curve: Interval(delayMs / (360 + delayMs), 1, curve: Curves.easeOutQuart),
+      builder: (_, t, c) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, 8 * (1 - t)), child: c)),
       child: child,
     );
   }
@@ -231,7 +231,7 @@ class NzPage extends StatelessWidget {
       endDrawer: drawer,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
           child: Column(children: [
             Expanded(child: child),
             if (bottom != null) bottom!,
@@ -259,12 +259,12 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ok
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      title: Text(title, style: Nz.heading(20)),
       content: Text(body, style: const TextStyle(color: Nz.muted, height: 1.5)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: danger ? Nz.red : Nz.navy),
+          style: FilledButton.styleFrom(backgroundColor: danger ? Nz.accent : Nz.ink, foregroundColor: danger ? Nz.ink : Nz.cream),
           onPressed: () => Navigator.pop(c, true),
           child: Text(ok),
         ),

@@ -54,13 +54,13 @@ class _ScanScreenState extends State<ScanScreen> {
             Center(
               child: Container(
                 width: 240, height: 240,
-                decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 2), borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(border: Border.all(color: Nz.cream, width: 2), borderRadius: BorderRadius.circular(Nz.radius)),
               ),
             ),
           ]),
         ),
         Container(
-          color: Colors.white,
+          color: Nz.cream,
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           child: const Text('وجّه الكاميرا نحو رمز QR على هاتف الطالب', textAlign: TextAlign.center, style: TextStyle(color: Nz.muted)),
@@ -122,7 +122,7 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
             const Spacer(),
             const Icon(Icons.check_circle_outline, size: 72, color: Nz.green),
             const SizedBox(height: 16),
-            Text(s['full_name'] as String, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+            Text(s['full_name'] as String, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w300)),
             const SizedBox(height: 6),
             Text('${s['university_number']}${s['faculty'] != null ? ' · ${s['faculty']}' : ''}',
                 style: const TextStyle(color: Nz.muted)),
@@ -154,7 +154,7 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
                     Icon(locked ? Icons.verified_user_rounded : failed ? Icons.error_outline_rounded : Icons.hourglass_top_rounded,
                         size: 18, color: color),
                     const SizedBox(width: 6),
-                    Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+                    Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w500)),
                   ]),
                 );
               },

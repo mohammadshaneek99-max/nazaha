@@ -156,7 +156,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('خطوة أخيرة', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+            const Text('خطوة أخيرة', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w300)),
             const SizedBox(height: 6),
             const Text('نحتاج بعض الأذونات لتفعيل وضع الامتحان.', style: TextStyle(color: Nz.muted)),
             const SizedBox(height: 20),
@@ -174,7 +174,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(p.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          Text(p.label, style: const TextStyle(fontWeight: FontWeight.w500)),
                           Text(p.hint, style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
                         ]),
                       ),

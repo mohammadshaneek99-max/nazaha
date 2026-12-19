@@ -230,7 +230,6 @@ class _SessionScreenState extends State<SessionScreen> {
 
     final menu = PopupMenuButton<String>(
       icon: const Icon(Icons.more_vert),
-      color: Colors.white,
       onSelected: (v) {
         switch (v) {
           case 'scan':
@@ -270,7 +269,7 @@ class _SessionScreenState extends State<SessionScreen> {
               Expanded(child: LiveView(controller: _c)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: SecondaryButton('إنهاء الامتحان', icon: Icons.stop_circle_outlined, color: Nz.red, onPressed: _end),
+                child: SecondaryButton('إنهاء الامتحان', icon: Icons.stop_circle_outlined, onPressed: _end),
               ),
             ]),
           'ended' => _Ended(controller: _c),
@@ -295,12 +294,12 @@ class _Preparing extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       child: Column(children: [
         const Spacer(),
-        Text('$n', style: const TextStyle(fontSize: 72, fontWeight: FontWeight.w700, color: Nz.navy, height: 1)),
+        Text('$n', style: Nz.display(168)),
         const SizedBox(height: 8),
-        const Text('تم المسح', style: TextStyle(color: Nz.muted, fontSize: 16)),
+        Text('طالب تم مسحه', style: Nz.heading(20, color: Nz.muted)),
         if (red > 0) ...[
           const SizedBox(height: 12),
-          Text('$red بحاجة لمراجعة', style: const TextStyle(color: Nz.red, fontWeight: FontWeight.w600)),
+          Text('$red بحاجة لمراجعة', style: const TextStyle(color: Nz.red, fontWeight: FontWeight.w500)),
         ],
         const Spacer(),
         PrimaryButton('مسح طالب', icon: Icons.qr_code_scanner, onPressed: () {
@@ -325,9 +324,7 @@ class _Ended extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       child: Column(children: [
         const Spacer(),
-        const Icon(Icons.task_alt, size: 64, color: Nz.green),
-        const SizedBox(height: 16),
-        const Text('انتهى الامتحان', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+        Text('انتهى الامتحان', style: Nz.heading(34)),
         const SizedBox(height: 8),
         Text('$total طالب · $v مخالفة مسجّلة', style: const TextStyle(color: Nz.muted)),
         const SizedBox(height: 4),

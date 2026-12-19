@@ -56,7 +56,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
       appBar: AppBar(title: const Text('تفعيل الحساب')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: [
-          const Text('مرة واحدة فقط', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+          const Text('مرة واحدة فقط', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w300)),
           const SizedBox(height: 6),
           const Text('أدخل رقمك الجامعي ورمز التفعيل الذي زوّدتك به الجامعة، ثم اختر كلمة مرور.',
               style: TextStyle(color: Nz.muted, height: 1.5)),

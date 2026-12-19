@@ -176,51 +176,30 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(children: [
-        // خلفية كحلية علوية خفيفة
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Nz.navy, Nz.navySoft, Nz.surface, Nz.surface],
-                stops: const [0, 0.30, 0.30, 1],
-              ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const SizedBox(height: 56),
+                FadeSlideIn(child: Text('NAZAHA', textDirection: TextDirection.ltr, textAlign: TextAlign.right, style: Nz.display(84))),
+                const SizedBox(height: 10),
+                FadeSlideIn(delayMs: 60, child: Text('نزاهة · امتحانات بلا غش', style: Nz.heading(20, color: Nz.muted))),
+                const SizedBox(height: 40),
+                const Divider(),
+                const SizedBox(height: 28),
+                FadeSlideIn(delayMs: 120, child: _card()),
+                const SizedBox(height: 24),
+                const Text('محمي ومشفّر بالكامل', textAlign: TextAlign.center, style: TextStyle(color: Nz.gray, fontSize: 12.5)),
+                const SizedBox(height: 16),
+              ]),
             ),
           ),
         ),
-        SafeArea(
-          child: LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: box.maxHeight),
-                child: Column(children: [
-                  const SizedBox(height: 28),
-                  const FadeSlideIn(child: NzLogo(size: 104, glow: true)),
-                  const SizedBox(height: 16),
-                  const FadeSlideIn(
-                    delayMs: 60,
-                    child: Text('نزاهة', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
-                  ),
-                  const SizedBox(height: 2),
-                  const FadeSlideIn(
-                    delayMs: 90,
-                    child: Text('امتحانات بلا غش', style: TextStyle(color: Color(0xFFB9C3DC), fontSize: 15)),
-                  ),
-                  const SizedBox(height: 28),
-                  FadeSlideIn(delayMs: 140, child: _card()),
-                  const SizedBox(height: 20),
-                  const Text('محمي ومشفّر بالكامل', style: TextStyle(color: Nz.gray, fontSize: 12.5)),
-                  const SizedBox(height: 16),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      ]),
+      ),
     );
   }
 
@@ -247,13 +226,11 @@ class _LoginScreenState extends State<LoginScreen> {
         ];
 
   Widget _card() {
-    return NzCard(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('تسجيل الدخول', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 4),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('تسجيل الدخول', style: Nz.heading(26)),
+        const SizedBox(height: 6),
         const Text('ادخل بحسابك الجامعي', style: TextStyle(color: Nz.muted)),
-        const SizedBox(height: 20),
+        const SizedBox(height: 24),
         if (_showForm) ...[
           TextField(
             controller: _id,
@@ -283,7 +260,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 4),
           TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivateScreen())),
-            child: const Text('أول مرة؟ فعّل حسابك', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
+            child: const Text('أول مرة؟ فعّل حسابك', style: TextStyle(color: Nz.ink, fontWeight: FontWeight.w500, decoration: TextDecoration.underline)),
           ),
           ..._demo(),
           if (AppConfig.microsoftEnabled)
@@ -296,11 +273,10 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 4),
           TextButton(
             onPressed: () => setState(() => _showForm = true),
-            child: const Text('الدخول بالرقم الجامعي', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
+            child: const Text('الدخول بالرقم الجامعي', style: TextStyle(color: Nz.ink, fontWeight: FontWeight.w500, decoration: TextDecoration.underline)),
           ),
           ..._demo(),
         ],
-      ]),
-    );
+      ]);
   }
 }

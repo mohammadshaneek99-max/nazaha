@@ -50,7 +50,7 @@ class _LiveViewState extends State<LiveView> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: Nz.border, borderRadius: BorderRadius.circular(2)))),
             const SizedBox(height: 16),
-            Text(s.fullName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            Text(s.fullName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w300)),
             const SizedBox(height: 4),
             Text([if (s.seat != null) 'المقعد ${s.seat}', s.number ?? '', if (s.battery != null) 'البطارية ${s.battery}٪'].join(' · '),
                 style: const TextStyle(color: Nz.muted)),
@@ -58,7 +58,7 @@ class _LiveViewState extends State<LiveView> {
             Row(children: [
               Icon(Icons.circle, size: 10, color: info.color),
               const SizedBox(width: 8),
-              Text(info.label, style: TextStyle(color: info.color, fontWeight: FontWeight.w600)),
+              Text(info.label, style: TextStyle(color: info.color, fontWeight: FontWeight.w500)),
             ]),
             if (s.medicalNote != null) ...[
               const SizedBox(height: 10),
@@ -116,44 +116,54 @@ class _LiveViewState extends State<LiveView> {
     _lastRed = c.redCount;
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-        child: Column(children: [
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(ServerClock.format(left),
               textDirection: TextDirection.ltr,
-              style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w700, color: Nz.navy, fontFeatures: [FontFeature.tabularFigures()])),
+              textAlign: TextAlign.right,
+              style: Nz.display(88)),
+          const SizedBox(height: 8),
           Text('${c.students.length} طالب${c.redCount > 0 ? ' · ${c.redCount} تنبيه' : ''}',
-              style: TextStyle(color: c.redCount > 0 ? Nz.red : Nz.muted, fontWeight: c.redCount > 0 ? FontWeight.w600 : FontWeight.w400)),
+              style: TextStyle(color: c.redCount > 0 ? Nz.red : Nz.muted, fontWeight: c.redCount > 0 ? FontWeight.w500 : FontWeight.w400)),
         ]),
       ),
       Expanded(
         child: RefreshIndicator(
           onRefresh: c.refresh,
           child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
             itemCount: c.students.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            separatorBuilder: (_, __) => const SizedBox.shrink(),
             itemBuilder: (_, i) {
               final s = c.students[i];
               final info = StatusInfo.of(s.status);
               final strong = info.red || s.status == 'power_requested';
+              // سطر لكل طالب بخط رفيع تحته؛ المخالفة بتبين بشارة برتقالية معبّاة
               return InkWell(
-                borderRadius: BorderRadius.circular(8),
                 onTap: () => _open(s),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: strong ? info.color.withValues(alpha: 0.06) : Colors.white,
-                    border: Border.all(color: strong ? info.color.withValues(alpha: 0.5) : Nz.border),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Nz.border))),
                   child: Row(children: [
+                    SizedBox(
+                      width: 52,
+                      child: Text(s.seat ?? '—', textDirection: TextDirection.ltr, textAlign: TextAlign.right, style: Nz.display(24, color: strong ? Nz.ink : Nz.muted)),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(s.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text(s.seat != null ? 'المقعد ${s.seat}' : (s.number ?? ''), style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
+                        Text(s.fullName, style: TextStyle(fontSize: 15.5, fontWeight: strong ? FontWeight.w500 : FontWeight.w400)),
+                        if (s.number != null) Text(s.number!, style: const TextStyle(color: Nz.gray, fontSize: 12.5)),
                       ]),
                     ),
-                    Text(info.label, style: TextStyle(color: info.color, fontSize: 13, fontWeight: strong ? FontWeight.w600 : FontWeight.w400)),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 260),
+                        switchInCurve: Curves.easeOutCubic,
+                        child: StatusPill(info.label, key: ValueKey(s.status), color: info.color),
+                      ),
+                    ),
                   ]),
                 ),
               );

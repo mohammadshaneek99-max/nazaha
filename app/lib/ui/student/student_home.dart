@@ -132,40 +132,45 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _c.refreshNow,
-          child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(24, 24, 24, 24), children: [
             FadeSlideIn(
-              child: NzCard(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-                borderColor: checked ? Nz.green : null,
-                child: Column(children: [
-                  Text(acc.fullName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(acc.number ?? '', textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 15, color: Nz.muted, letterSpacing: 1.5, fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 18),
-                  GestureDetector(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(acc.fullName, style: Nz.heading(30)),
+                  const SizedBox(height: 6),
+                  Text(acc.number ?? '', textDirection: TextDirection.ltr, textAlign: TextAlign.right, style: Nz.display(26, color: Nz.muted)),
+                  const SizedBox(height: 20),
+                  const Divider(),
+                  const SizedBox(height: 28),
+                  // ظهور الرمز: بيكبر شوي وبيوضح مرة وحدة أول ما تفتح الشاشة
+                  Center(child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 520),
+                    curve: Curves.easeOutQuart,
+                    builder: (_, t, child) => Opacity(opacity: t, child: Transform.scale(scale: 0.94 + 0.06 * t, child: child)),
+                    child: GestureDetector(
                     onLongPress: () => setState(() => _showManual = !_showManual),
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 250),
                       child: QrImageView(
                         key: ValueKey(_qr.qrPayload()),
                         data: _qr.qrPayload(),
-                        size: 236,
+                        size: 280,
                         gapless: true,
                         padding: EdgeInsets.zero,
                         errorCorrectionLevel: QrErrorCorrectLevel.M,
-                        eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Nz.navy),
-                        dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Nz.navy),
+                        eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Nz.ink),
+                        dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Nz.ink),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  )),
+                  const SizedBox(height: 24),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     SizedBox(
                       width: 16, height: 16,
                       child: CircularProgressIndicator(
-                        value: _qr.secondsLeft / QrToken.stepSeconds, strokeWidth: 2.4,
-                        color: Nz.green, backgroundColor: Nz.border, strokeCap: StrokeCap.round),
+                        value: _qr.secondsLeft / QrToken.stepSeconds, strokeWidth: 2,
+                        color: Nz.ink, backgroundColor: Nz.border),
                     ),
                     const SizedBox(width: 8),
                     const Text('الرمز بيتجدد تلقائياً', style: TextStyle(color: Nz.muted, fontSize: 13)),
@@ -178,15 +183,16 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
                             padding: const EdgeInsets.only(top: 18),
                             child: Column(children: [
                               const Text('الرمز اليدوي', style: TextStyle(color: Nz.muted, fontSize: 13)),
-                              Text(_qr.manualCode(),
-                                  style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 8, color: Nz.navy)),
+                              const SizedBox(height: 4),
+                              Text(_qr.manualCode(), textDirection: TextDirection.ltr, style: Nz.display(44).copyWith(letterSpacing: 6)),
                             ]),
                           )
                         : const SizedBox(width: double.infinity),
                   ),
                 ]),
-              ),
             ),
+            const SizedBox(height: 24),
+            const Divider(),
             const SizedBox(height: 18),
             FadeSlideIn(delayMs: 80, child: Center(child: AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: status))),
             const SizedBox(height: 14),
@@ -212,13 +218,13 @@ class _GuidedAccessGate extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
               width: 28, height: 28, alignment: Alignment.center,
-              decoration: const BoxDecoration(color: Nz.navy, shape: BoxShape.circle),
-              child: Text(n, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              decoration: BoxDecoration(border: Border.all(color: Nz.ink), shape: BoxShape.circle),
+              child: Text(n, style: Nz.display(15)),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 3),
                 Text(body, style: const TextStyle(color: Nz.muted, height: 1.45)),
               ]),
@@ -239,8 +245,7 @@ class _GuidedAccessGate extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Icon(Icons.lock_outline_rounded, color: Nz.amber, size: 40),
                 const SizedBox(height: 10),
-                const Text('قفل الجوال قبل الامتحان', textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                Text('قفل الجوال قبل الامتحان', textAlign: TextAlign.center, style: Nz.heading(24)),
                 const SizedBox(height: 6),
                 const Text('رمز الدخول بيطلع بعد ما تشغّل «الوصول الموجّه». هيك بيضل جوالك جوّا نزاهة حتى نهاية الامتحان.',
                     textAlign: TextAlign.center, style: TextStyle(color: Nz.muted, height: 1.5)),

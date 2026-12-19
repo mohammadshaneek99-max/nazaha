@@ -1,90 +1,142 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// ألوان وخطوط نزاهة — مأخوذة من الشعار (درع كحلي وعلامة خضراء).
+/// هوية نزاهة: كريمي وأسود، وبرتقالي واحد للأزرار المهمة والتنبيهات.
+/// بدون ظلال ولا تدرجات؛ خطوط رفيعة بتفصل الأقسام ومساحات واسعة.
 class Nz {
-  static const navy = Color(0xFF0E1B3D);
-  static const navySoft = Color(0xFF1C2E5C);
-  static const blue = Color(0xFF2F5BEA);
-  static const green = Color(0xFF14A44D);
-  static const greenSoft = Color(0xFFE7F6EE);
-  static const red = Color(0xFFD92D20);
-  static const redSoft = Color(0xFFFDECEA);
-  static const amber = Color(0xFFB54708);
-  static const amberSoft = Color(0xFFFEF4E6);
-  static const border = Color(0xFFE6E9F0);
-  static const surface = Color(0xFFF4F6FA);
-  static const card = Colors.white;
-  static const ink = Color(0xFF101828);
-  static const muted = Color(0xFF667085);
-  static const gray = Color(0xFF98A2B3);
+  static const cream = Color(0xFFF2EDE7);
+  static const ink = Color(0xFF0C0C0C);
+  static const accent = Color(0xFFFF3B00);
 
-  static const radius = 16.0;
+  /// نص ثانوي وثالثي: من نفس الأسود مخفّف على الكريمي (مش رمادي بارد).
+  static const muted = Color(0xFF66625C);
+  static const gray = Color(0xFF8E8A83);
 
-  /// ظل خفيف للبطاقات.
-  static const shadow = [
-    BoxShadow(color: Color(0x0F101828), blurRadius: 24, offset: Offset(0, 8)),
-    BoxShadow(color: Color(0x08101828), blurRadius: 4, offset: Offset(0, 1)),
-  ];
+  /// الخط الرفيع اللي بيفصل الأقسام.
+  static const border = Color(0x290C0C0C);
+
+  static const surface = cream;
+  static const card = cream;
+
+  // أسماء الحالات القديمة ماشية على الهوية الجديدة:
+  // «تمام» أسود، «انتبه» برتقالي غامق بإطار، «مخالفة» برتقالي معبّى.
+  static const navy = ink;
+  static const navySoft = Color(0xFF242424);
+  static const blue = ink;
+  static const green = ink;
+  static const greenSoft = Color(0x0F0C0C0C);
+  static const red = accent;
+  static const redSoft = Color(0x1AFF3B00);
+  static const amber = Color(0xFFB82A00);
+  static const amberSoft = Color(0x14FF3B00);
+
+  static const radius = 6.0;
+
+  /// الأرقام والعناوين الكبيرة (العدّاد، المقعد، عدد الطلاب) بخط Anton.
+  static TextStyle display(double size, {Color color = ink}) => TextStyle(
+        fontFamily: 'Anton',
+        fontSize: size,
+        height: 1.0,
+        color: color,
+        letterSpacing: size * 0.01,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+
+  /// عنوان عربي: وزن خفيف 300.
+  static TextStyle heading(double size, {Color color = ink}) =>
+      TextStyle(fontFamily: 'Plex', fontSize: size, fontWeight: FontWeight.w300, height: 1.25, color: color);
 
   static ThemeData theme() {
     final base = ThemeData(
       useMaterial3: true,
       fontFamily: 'Plex',
-      scaffoldBackgroundColor: surface,
+      scaffoldBackgroundColor: cream,
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
-      colorScheme: ColorScheme.fromSeed(seedColor: navy, primary: navy, secondary: green, surface: Colors.white, error: red),
+      colorScheme: const ColorScheme.light(
+        primary: ink,
+        onPrimary: cream,
+        secondary: accent,
+        onSecondary: ink,
+        surface: cream,
+        onSurface: ink,
+        error: accent,
+        onError: ink,
+        outline: border,
+      ),
       // انتقال iOS الناعم على كل الأجهزة.
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
         TargetPlatform.android: CupertinoPageTransitionsBuilder(),
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
       }),
     );
-    final r = BorderRadius.circular(14);
+    final r = BorderRadius.circular(radius);
+    const line = BorderSide(color: border);
     return base.copyWith(
       textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink, fontFamily: 'Plex'),
       appBarTheme: const AppBarTheme(
-        backgroundColor: surface,
+        backgroundColor: cream,
         foregroundColor: ink,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(fontFamily: 'Plex', fontSize: 17, fontWeight: FontWeight.w700, color: ink),
+        shape: Border(bottom: line),
+        titleTextStyle: TextStyle(fontFamily: 'Plex', fontSize: 17, fontWeight: FontWeight.w400, color: ink),
       ),
       inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: Colors.white,
+        filled: false,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        border: OutlineInputBorder(borderRadius: r, borderSide: const BorderSide(color: border)),
-        enabledBorder: OutlineInputBorder(borderRadius: r, borderSide: const BorderSide(color: border)),
-        focusedBorder: OutlineInputBorder(borderRadius: r, borderSide: const BorderSide(color: navy, width: 1.6)),
+        border: OutlineInputBorder(borderRadius: r, borderSide: line),
+        enabledBorder: OutlineInputBorder(borderRadius: r, borderSide: line),
+        focusedBorder: OutlineInputBorder(borderRadius: r, borderSide: const BorderSide(color: ink, width: 1.4)),
         labelStyle: const TextStyle(color: muted),
-        floatingLabelStyle: const TextStyle(color: navy, fontWeight: FontWeight.w600),
+        floatingLabelStyle: const TextStyle(color: ink, fontWeight: FontWeight.w500),
         prefixIconColor: muted,
       ),
+      textSelectionTheme: const TextSelectionThemeData(cursorColor: ink, selectionColor: Color(0x33FF3B00), selectionHandleColor: accent),
       dividerTheme: const DividerThemeData(color: border, thickness: 1, space: 1),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: ink,
+        contentTextStyle: const TextStyle(fontFamily: 'Plex', color: cream),
+        elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: r),
         insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: cream,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         showDragHandle: true,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        dragHandleColor: border,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12)), side: line),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: cream,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: line),
       ),
-      drawerTheme: const DrawerThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.white),
-      chipTheme: base.chipTheme.copyWith(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: navy),
-      cupertinoOverrideTheme: const CupertinoThemeData(primaryColor: navy),
+      popupMenuTheme: PopupMenuThemeData(
+        color: cream,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: r, side: line),
+      ),
+      drawerTheme: const DrawerThemeData(backgroundColor: cream, surfaceTintColor: Colors.transparent, elevation: 0),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(backgroundColor: ink, foregroundColor: cream, shape: RoundedRectangleBorder(borderRadius: r)),
+      ),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: ink)),
+      chipTheme: base.chipTheme.copyWith(
+        backgroundColor: cream,
+        surfaceTintColor: Colors.transparent,
+        side: line,
+        shape: RoundedRectangleBorder(borderRadius: r),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: ink),
+      cupertinoOverrideTheme: const CupertinoThemeData(primaryColor: ink),
     );
   }
 }

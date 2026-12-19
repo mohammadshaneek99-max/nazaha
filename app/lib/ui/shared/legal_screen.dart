@@ -50,7 +50,7 @@ class LegalScreen extends StatelessWidget {
         itemCount: items.length,
         separatorBuilder: (_, __) => const SizedBox(height: 20),
         itemBuilder: (_, i) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(items[i].$1, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          Text(items[i].$1, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
           const SizedBox(height: 6),
           Text(items[i].$2, style: const TextStyle(color: Nz.muted, height: 1.6)),
         ]),

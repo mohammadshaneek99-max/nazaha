@@ -87,7 +87,7 @@ class _ProctorHomeState extends State<ProctorHome> {
         builder: (c, set) => Padding(
           padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.of(c).viewInsets.bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('جلسة جديدة', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            const Text('جلسة جديدة', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w300)),
             const SizedBox(height: 4),
             const Text('اسم المادة والقاعة اختياريان', style: TextStyle(color: Nz.muted)),
             const SizedBox(height: 16),
@@ -95,7 +95,7 @@ class _ProctorHomeState extends State<ProctorHome> {
             const SizedBox(height: 12),
             TextField(controller: hall, decoration: const InputDecoration(labelText: 'القاعة (اختياري)')),
             const SizedBox(height: 16),
-            const Text('مدة الامتحان', style: TextStyle(fontWeight: FontWeight.w600)),
+            const Text('مدة الامتحان', style: TextStyle(fontWeight: FontWeight.w500)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
               for (final d in [30, 45, 60, 90, 120, 180])
@@ -103,15 +103,15 @@ class _ProctorHomeState extends State<ProctorHome> {
                   label: Text('$d د'),
                   selected: duration == d,
                   onSelected: (_) => set(() => duration = d),
-                  selectedColor: Nz.navy,
-                  labelStyle: TextStyle(color: duration == d ? Colors.white : Nz.ink),
+                  selectedColor: Nz.ink,
+                  labelStyle: TextStyle(color: duration == d ? Nz.cream : Nz.ink),
                   side: const BorderSide(color: Nz.border),
                   showCheckmark: false,
                 ),
             ]),
             if (_isDemo) ...[
               const SizedBox(height: 16),
-              const Text('بوتات (تجريبي): طلاب وهميين بالقاعة', style: TextStyle(fontWeight: FontWeight.w600)),
+              const Text('بوتات (تجريبي): طلاب وهميين بالقاعة', style: TextStyle(fontWeight: FontWeight.w500)),
               const SizedBox(height: 8),
               Wrap(spacing: 8, children: [
                 for (final b in [0, 10, 20, 40])
@@ -119,8 +119,8 @@ class _ProctorHomeState extends State<ProctorHome> {
                     label: Text(b == 0 ? 'بدون' : '$b بوت'),
                     selected: bots == b,
                     onSelected: (_) => set(() => bots = b),
-                    selectedColor: Nz.navy,
-                    labelStyle: TextStyle(color: bots == b ? Colors.white : Nz.ink),
+                    selectedColor: Nz.ink,
+                    labelStyle: TextStyle(color: bots == b ? Nz.cream : Nz.ink),
                     side: const BorderSide(color: Nz.border),
                     showCheckmark: false,
                   ),
@@ -184,12 +184,12 @@ class _ProctorHomeState extends State<ProctorHome> {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _load,
-          child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(24, 20, 24, 24), children: [
             FadeSlideIn(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(today, style: const TextStyle(color: Nz.muted, fontSize: 13.5)),
                 const SizedBox(height: 2),
-                Text('أهلاً ${acc.fullName}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                Text('أهلاً ${acc.fullName}', style: Nz.heading(30)),
               ]),
             ),
             const SizedBox(height: 18),
@@ -226,7 +226,7 @@ class _ProctorHomeState extends State<ProctorHome> {
                   _Tile(
                     title: [s['course_name'], s['hall_name']].whereType<String>().join(' · ').ifEmpty('جلسة بدون اسم'),
                     subtitle: s['status'] == 'running' ? 'جارٍ الآن' : 'قيد التحضير',
-                    accent: s['status'] == 'running' ? Nz.green : Nz.navy,
+                    accent: s['status'] == 'running' ? Nz.accent : Nz.ink,
                     icon: s['status'] == 'running' ? Icons.timer_outlined : Icons.how_to_reg_outlined,
                     onTap: () async {
                       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: s['id'] as String)));
@@ -237,11 +237,9 @@ class _ProctorHomeState extends State<ProctorHome> {
               ],
               const _Section('امتحانات اليوم'),
               if (_exams.isEmpty)
-                NzCard(
-                  padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
-                  child: Column(children: const [
-                    Icon(Icons.event_available_outlined, size: 36, color: Nz.gray),
-                    SizedBox(height: 10),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('ما في امتحانات مجدولة إلك اليوم', style: TextStyle(color: Nz.muted)),
                     SizedBox(height: 2),
                     Text('بتقدر تفتح جلسة جديدة بأي وقت', style: TextStyle(color: Nz.gray, fontSize: 13)),
@@ -272,7 +270,7 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 10, right: 4),
-        child: Text(text, style: const TextStyle(color: Nz.muted, fontWeight: FontWeight.w700, fontSize: 14)),
+        child: Text(text, style: const TextStyle(color: Nz.muted, fontWeight: FontWeight.w500, fontSize: 14)),
       );
 }
 
@@ -286,33 +284,23 @@ class _Action extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = dark ? Colors.white : Nz.ink;
     return Pressable(
       onTap: onTap,
       child: Container(
         height: 132,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          gradient: dark ? const LinearGradient(colors: [Nz.navy, Nz.navySoft], begin: Alignment.topRight, end: Alignment.bottomLeft) : null,
-          color: dark ? null : Colors.white,
+          color: dark ? Nz.accent : null,
           borderRadius: BorderRadius.circular(Nz.radius),
-          border: dark ? null : Border.all(color: Nz.border),
-          boxShadow: Nz.shadow,
+          border: dark ? null : Border.all(color: Nz.ink),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 40, height: 40,
-            decoration: BoxDecoration(
-              color: dark ? Colors.white.withValues(alpha: 0.12) : Nz.surface,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: dark ? Colors.white : Nz.navy),
-          ),
+          Icon(icon, color: Nz.ink, size: 26),
           const Spacer(),
-          Text(title, style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(title, style: const TextStyle(color: Nz.ink, fontSize: 18, fontWeight: FontWeight.w500)),
           const SizedBox(height: 2),
           Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: dark ? const Color(0xFFB9C3DC) : Nz.muted, fontSize: 12.5)),
+              style: TextStyle(color: dark ? Nz.ink.withValues(alpha: 0.72) : Nz.muted, fontSize: 12.5)),
         ]),
       ),
     );
@@ -329,21 +317,18 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: NzCard(
-        onTap: onTap,
-        padding: const EdgeInsets.all(14),
+    // سطر بخط رفيع تحته بدل البطاقة
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Nz.border))),
         child: Row(children: [
-          Container(
-            width: 44, height: 44,
-            decoration: BoxDecoration(color: accent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, color: accent, size: 22),
-          ),
-          const SizedBox(width: 12),
+          Icon(icon, color: accent, size: 22),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
               const SizedBox(height: 2),
               Text(subtitle, style: const TextStyle(color: Nz.muted, fontSize: 13)),
             ]),

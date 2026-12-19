@@ -84,7 +84,7 @@ class _HallScanScreenState extends State<HallScanScreen> {
       appBar: AppBar(title: const Text('كاشف الأجهزة'), actions: [
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert),
-          color: Colors.white,
+          color: Nz.cream,
           onSelected: (v) {
             if (v == 'ignore') _ignoreNow();
             if (v == 'reset') _radar.clearIgnored();
@@ -107,7 +107,7 @@ class _HallScanScreenState extends State<HallScanScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
                     list.isEmpty ? 'ما في أجهزة غريبة شغّالة' : '${list.length} جهاز غير جوالات نزاهة',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w300),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -187,16 +187,16 @@ class _DeviceTile extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(d.kind, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            Text(d.kind, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15)),
             const SizedBox(height: 4),
             _SignalBar(level: d.level, color: color),
           ]),
         ),
         const SizedBox(width: 10),
-        Text(d.distance, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13)),
+        Text(d.distance, style: TextStyle(color: color, fontWeight: FontWeight.w500, fontSize: 13)),
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert, size: 20, color: Nz.gray),
-          color: Colors.white,
+          color: Nz.cream,
           onSelected: (v) => v == 'track' ? onTrack() : onIgnore(),
           itemBuilder: (_) => const [
             PopupMenuItem(value: 'track', child: Text('تتبّع الجهاز')),
@@ -337,10 +337,10 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
               alignment: Alignment.center,
               child: lost
                   ? const Icon(Icons.bluetooth_disabled_rounded, size: 44, color: Nz.gray)
-                  : Text('${(level * 100).round()}٪', style: TextStyle(fontSize: 42, fontWeight: FontWeight.w800, color: color)),
+                  : Text('${(level * 100).round()}%', textDirection: TextDirection.ltr, style: Nz.display(72, color: color)),
             ),
             const SizedBox(height: 22),
-            Text(label, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: color)),
+            Text(label, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w300, color: color)),
             const SizedBox(height: 8),
             if (lost)
               const Text(

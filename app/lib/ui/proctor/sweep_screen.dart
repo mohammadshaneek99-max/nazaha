@@ -143,9 +143,9 @@ class _SweepScreenState extends State<SweepScreen> {
               child: calibrating
                   ? const SizedBox(width: 36, height: 36, child: CircularProgressIndicator(strokeWidth: 3))
                   : _detected
-                      ? const Text('تم رصد جهاز', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700))
+                      ? Text('تم رصد جهاز', style: Nz.heading(24))
                       : Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text('${(level * 100).round()}٪', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: color)),
+                          Text('${(level * 100).round()}%', textDirection: TextDirection.ltr, style: Nz.display(72, color: color)),
                           const Text('قوة الإشارة', style: TextStyle(color: Nz.muted)),
                         ]),
             ),

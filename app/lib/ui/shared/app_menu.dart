@@ -16,7 +16,7 @@ class AppMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final acc = SessionStore.instance.current?.account;
     return Drawer(
-      backgroundColor: Colors.white,
+      backgroundColor: Nz.cream,
       shape: const RoundedRectangleBorder(),
       child: SafeArea(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -27,7 +27,7 @@ class AppMenu extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(acc?.fullName ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(acc?.fullName ?? '', style: const TextStyle(fontWeight: FontWeight.w500)),
                   Text(acc?.number ?? acc?.email ?? '', style: const TextStyle(color: Nz.muted, fontSize: 13)),
                 ]),
               ),
@@ -143,7 +143,7 @@ class _AccountScreenState extends State<AccountScreen> {
         const Divider(),
         row('الجامعة', a.institutionName),
         const SizedBox(height: 32),
-        const Text('تغيير كلمة المرور', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        const Text('تغيير كلمة المرور', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
         const SizedBox(height: 12),
         TextField(controller: _old, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور الحالية')),
         const SizedBox(height: 12),
