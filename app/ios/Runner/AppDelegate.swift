@@ -143,7 +143,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                 self.defaults.set(args["value"] as? Bool ?? false, forKey: "examRunning")
                 result(nil)
             case "ring":
-                self.ring()
+                self.ring(args["sound"] as? String ?? "doctor_chime")
                 result(nil)
             case "notify":
                 self.notify(title: args["title"] as? String ?? "نزاهة", body: args["body"] as? String ?? "")
@@ -401,11 +401,18 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     }
 
     /// جرس قوي بيشتغل حتى والجوال على الصامت (فئة playback بتتجاوز زر الصامت). الصوت على قد علوّ صوت الجوال.
-    private func ring() {
+    private func ring(_ sound: String) {
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .default, options: [])
         try? session.setActive(true)
-        alarmPlayer = try? AVAudioPlayer(data: NazahaLock.bell)
+        // الصوت المختار من ملفات التطبيق (assets/sounds). إذا ما انلقى: جرس مولّد بالكود
+        let key = FlutterDartProject.lookupKey(forAsset: "assets/sounds/\(sound).wav")
+        if let path = Bundle.main.path(forResource: key, ofType: nil),
+           let p = try? AVAudioPlayer(contentsOf: URL(fileURLWithPath: path)) {
+            alarmPlayer = p
+        } else {
+            alarmPlayer = try? AVAudioPlayer(data: NazahaLock.bell)
+        }
         alarmPlayer?.volume = 1
         alarmPlayer?.play()
         UINotificationFeedbackGenerator().notificationOccurred(.error)
@@ -415,7 +422,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
-        c.sound = .default
+        // بدون صوت للإشعار نفسه: الجرس بيشتغل من التطبيق، فما بنسمع صوتين فوق بعض
         if #available(iOS 15.0, *) { c.interruptionLevel = .timeSensitive }
         UNUserNotificationCenter.current().add(
             UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil), withCompletionHandler: nil)
@@ -507,7 +514,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
             exitFlagged = true
             // طلع من التطبيق: جواله بيرن دغري (حتى على الصامت) وبيطلع له إشعار يرجع
             if defaults.bool(forKey: "examRunning") {
-                ring()
+                ring("student_bell")
                 notify(title: "ارجع لنزاهة الآن", body: "طلعت من التطبيق وقت الامتحان، وتسجّل خروجك عند المراقب.")
             }
             sendEventNow("exit_attempt", ["kind": "left_app"]) {

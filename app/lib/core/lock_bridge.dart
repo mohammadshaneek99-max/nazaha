@@ -67,7 +67,7 @@ class LockBridge {
   Future<void> setRunning(bool v) => _call('setRunning', {'value': v});
 
   /// جرس قوي بيشتغل حتى على الصامت.
-  Future<void> ring() => _call('ring');
+  Future<void> ring([String sound = 'doctor_chime']) => _call('ring', {'sound': sound});
 
   /// إشعار على الجوال (بيبين لما التطبيق مش مفتوح قدامه).
   Future<void> notify(String title, String body) => _call('notify', {'title': title, 'body': body});

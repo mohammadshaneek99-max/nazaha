@@ -38,6 +38,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/logo.png
+    - assets/sounds/student_bell.wav
+    - assets/sounds/doctor_chime.wav
     - shorebird.yaml
   fonts:
     - family: Plex
