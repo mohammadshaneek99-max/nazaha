@@ -260,7 +260,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 4),
           TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivateScreen())),
-            child: const Text('أول مرة؟ فعّل حسابك', style: TextStyle(color: Nz.ink, fontWeight: FontWeight.w500, decoration: TextDecoration.underline)),
+            child: const Text('أول مرة؟ فعّل حسابك', style: TextStyle(color: Nz.ink, fontWeight: FontWeight.w500)),
           ),
           ..._demo(),
           if (AppConfig.microsoftEnabled)
@@ -273,7 +273,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 4),
           TextButton(
             onPressed: () => setState(() => _showForm = true),
-            child: const Text('الدخول بالرقم الجامعي', style: TextStyle(color: Nz.ink, fontWeight: FontWeight.w500, decoration: TextDecoration.underline)),
+            child: const Text('الدخول بالرقم الجامعي', style: TextStyle(color: Nz.ink, fontWeight: FontWeight.w500)),
           ),
           ..._demo(),
         ],

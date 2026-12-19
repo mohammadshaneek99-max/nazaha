@@ -139,7 +139,7 @@ class _LockedScreenState extends State<LockedScreen> {
                     TextButton(
                       onPressed: _power,
                       child: Text(c.powerRequested ? 'إلغاء طلب الإطفاء' : 'أريد إطفاء جهازي',
-                          style: const TextStyle(color: Nz.muted, fontSize: 13, decoration: TextDecoration.underline)),
+                          style: const TextStyle(color: Nz.muted, fontSize: 13)),
                     ),
                 ]),
                 const SizedBox(height: 8),
