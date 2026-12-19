@@ -1,3 +1,4 @@
+import AVFoundation
 import AuthenticationServices
 import AutomaticAssessmentConfiguration
 import DeviceActivity
@@ -6,6 +7,7 @@ import Flutter
 import ManagedSettings
 import Security
 import UIKit
+import UserNotifications
 
 // ملف واحد عمداً: AppDelegate.swift مُضاف مسبقاً لمشروع Xcode الذي يولّده Flutter،
 // فلا حاجة لإضافة ملفات Swift يدوياً للـ Runner.
@@ -132,6 +134,20 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
             case "stopLock":
                 self.stopLock()
                 result(nil)
+            case "keepAlive":
+                // المراقب: التطبيق بيضل شغّال والامتحان جاري حتى لو قفل جواله، عشان يوصله الجرس
+                self.keepAlive(args["on"] as? Bool ?? false)
+                result(nil)
+            case "setRunning":
+                // الدكتور كبس «ابدأ الامتحان»: من هون الجرس بيرن على اللي بيطلع من التطبيق
+                self.defaults.set(args["value"] as? Bool ?? false, forKey: "examRunning")
+                result(nil)
+            case "ring":
+                self.ring()
+                result(nil)
+            case "notify":
+                self.notify(title: args["title"] as? String ?? "نزاهة", body: args["body"] as? String ?? "")
+                result(nil)
             case "setPowerApproved":
                 self.defaults.set(args["value"] as? Bool ?? false, forKey: "powerApproved")
                 result(nil)
@@ -248,6 +264,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         defaults.set(sessionId, forKey: "sessionId")
         defaults.set(false, forKey: "powerApproved")
         if !wasActive {
+            defaults.set(false, forKey: "examRunning")
             addEvent("lock_started")
             defaults.set(NazahaLock.bootTime, forKey: "bootTime")
         }
@@ -266,6 +283,12 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         }
         // بدون Screen Time: وضع المراقبة (أي خروج بينكشف)، فما منعتبره فشل
         ok = true
+        // التطبيق بيضل شغّال بالخلفية طول الامتحان: هيك بيكشف الخروج وبيرن الجرس حتى والطالب برا التطبيق
+        keepAlive(true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + endsAt.timeIntervalSinceNow + 2) { [weak self] in
+            guard let self = self, !self.isActive else { return }
+            self.keepAlive(false)
+        }
         // 2) وضع الامتحان الرسمي
         beginAssessment()
         return ok
@@ -306,6 +329,96 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         DeviceActivityCenter().stopMonitoring([NazahaLock.activityName])
         if let s = assessment, s.isActive { s.end() }
         assessment = nil
+        keepAlive(false)
+    }
+
+    // MARK: - الجرس والبقاء شغّال بالخلفية
+
+    private var keepPlayer: AVAudioPlayer?
+    private var alarmPlayer: AVAudioPlayer?
+    private var audioObserver: NSObjectProtocol?
+
+    /// ملف صوت WAV بالذاكرة (بدون أي ملف مرفق). tone = nil يعني صمت.
+    private static func wav(seconds: Double, tone: ((Double) -> Double)?) -> Data {
+        let rate = 22050
+        let n = Int(seconds * Double(rate))
+        var d = Data()
+        func le32(_ v: UInt32) { var x = v.littleEndian; d.append(Data(bytes: &x, count: 4)) }
+        func le16(_ v: UInt16) { var x = v.littleEndian; d.append(Data(bytes: &x, count: 2)) }
+        d.append("RIFF".data(using: .ascii)!); le32(UInt32(36 + n * 2))
+        d.append("WAVEfmt ".data(using: .ascii)!); le32(16); le16(1); le16(1)
+        le32(UInt32(rate)); le32(UInt32(rate * 2)); le16(2); le16(16)
+        d.append("data".data(using: .ascii)!); le32(UInt32(n * 2))
+        for i in 0..<n {
+            let t = Double(i) / Double(rate)
+            let v = tone?(t) ?? 0
+            var x = Int16(max(-1, min(1, v)) * 32000).littleEndian
+            d.append(Data(bytes: &x, count: 2))
+        }
+        return d
+    }
+
+    /// جرس: ثلاث رنّات قوية بنغمتين.
+    private static let bell: Data = wav(seconds: 1.8) { t in
+        let slot = t.truncatingRemainder(dividingBy: 0.6)
+        if slot > 0.42 { return 0 }
+        let f = slot < 0.21 ? 1568.0 : 1175.0
+        let fade = min(1, slot / 0.01) * min(1, (0.42 - slot) / 0.03)
+        return 0.95 * fade * (sin(2 * .pi * f * t) * 0.7 + sin(2 * .pi * f * 2 * t) * 0.3)
+    }
+
+    /// صوت صامت بيتكرر: بيخلّي iOS ما يوقّف التطبيق بالخلفية طول الامتحان.
+    private func keepAlive(_ on: Bool) {
+        let session = AVAudioSession.sharedInstance()
+        if on {
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+            if keepPlayer?.isPlaying == true { return }
+            try? session.setCategory(.playback, mode: .default, options: [])
+            try? session.setActive(true)
+            keepPlayer = try? AVAudioPlayer(data: NazahaLock.wav(seconds: 2, tone: nil))
+            keepPlayer?.numberOfLoops = -1
+            keepPlayer?.volume = 0
+            keepPlayer?.play()
+            if audioObserver == nil {
+                // مكالمة أو منبّه قطع الصوت: بنرجّع نشغّله أول ما يخلص
+                audioObserver = NotificationCenter.default.addObserver(
+                    forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+                ) { [weak self] note in
+                    guard let self = self, self.keepPlayer != nil,
+                          let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                          AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+                    try? AVAudioSession.sharedInstance().setActive(true)
+                    self.keepPlayer?.play()
+                }
+            }
+        } else {
+            keepPlayer?.stop()
+            keepPlayer = nil
+            if alarmPlayer?.isPlaying != true {
+                try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            }
+        }
+    }
+
+    /// جرس قوي بيشتغل حتى والجوال على الصامت (فئة playback بتتجاوز زر الصامت). الصوت على قد علوّ صوت الجوال.
+    private func ring() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default, options: [])
+        try? session.setActive(true)
+        alarmPlayer = try? AVAudioPlayer(data: NazahaLock.bell)
+        alarmPlayer?.volume = 1
+        alarmPlayer?.play()
+        UINotificationFeedbackGenerator().notificationOccurred(.error)
+    }
+
+    private func notify(title: String, body: String) {
+        let c = UNMutableNotificationContent()
+        c.title = title
+        c.body = body
+        c.sound = .default
+        if #available(iOS 15.0, *) { c.interruptionLevel = .timeSensitive }
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil), withCompletionHandler: nil)
     }
 
     // MARK: - AEAssessmentSessionDelegate
@@ -392,6 +505,11 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         }
         if Date().timeIntervalSince(left) >= 11 {
             exitFlagged = true
+            // طلع من التطبيق: جواله بيرن دغري (حتى على الصامت) وبيطلع له إشعار يرجع
+            if defaults.bool(forKey: "examRunning") {
+                ring()
+                notify(title: "ارجع لنزاهة الآن", body: "طلعت من التطبيق وقت الامتحان، وتسجّل خروجك عند المراقب.")
+            }
             sendEventNow("exit_attempt", ["kind": "left_app"]) {
                 self.heartbeat(status: "background", done: done)
             }

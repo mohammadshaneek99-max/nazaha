@@ -169,6 +169,7 @@ class StudentController extends ChangeNotifier {
           if (!ok && (!native.locked || native.sessionId != sess.id)) await _sendNow(s.token, 'lock_failed', {});
           native = await LockBridge.instance.state();
         }
+        if (native.locked) LockBridge.instance.setRunning(running);
         // انتهى الامتحان، أو فكّ المراقب قفل هذا الطالب وحده
         if ((sess.status == 'ended' || sess.myState == 'finished') && native.locked) {
           await LockBridge.instance.stopLock();

@@ -39,7 +39,7 @@ class _SessionScreenState extends State<SessionScreen> {
       if (Platform.isAndroid) {
         await [Permission.bluetoothScan, Permission.bluetoothAdvertise, Permission.bluetoothConnect, Permission.camera].request();
       } else {
-        await [Permission.bluetooth, Permission.camera].request();
+        await [Permission.bluetooth, Permission.camera, Permission.notification].request();
       }
     } catch (_) {}
   }

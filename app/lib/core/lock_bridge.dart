@@ -60,6 +60,18 @@ class LockBridge {
 
   Future<void> stopLock() => _call('stopLock');
 
+  /// آيفون: التطبيق بيضل شغّال بالخلفية (المراقب والامتحان جاري) عشان يوصله الجرس وجواله مقفول.
+  Future<void> keepAlive(bool on) => _call('keepAlive', {'on': on});
+
+  /// الطالب: الامتحان بدأ فعلاً (مش بس انمسح)، فالجرس بيرن إذا طلع من التطبيق.
+  Future<void> setRunning(bool v) => _call('setRunning', {'value': v});
+
+  /// جرس قوي بيشتغل حتى على الصامت.
+  Future<void> ring() => _call('ring');
+
+  /// إشعار على الجوال (بيبين لما التطبيق مش مفتوح قدامه).
+  Future<void> notify(String title, String body) => _call('notify', {'title': title, 'body': body});
+
   Future<void> setPowerApproved(bool v) => _call('setPowerApproved', {'value': v});
 
   Future<NativeLockState> state() async {

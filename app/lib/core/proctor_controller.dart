@@ -5,6 +5,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'api.dart';
 import 'ble.dart';
+import 'lock_bridge.dart';
 import 'server_clock.dart';
 import 'session_store.dart';
 
@@ -77,6 +78,40 @@ class ProctorController extends ChangeNotifier {
   /// انتهت صلاحية دخول المراقب أو انلغى حسابه: الشاشة بترجّعه لتسجيل الدخول.
   bool authLost = false;
 
+  /// الحالات اللي بترن عند المراقب أول ما تظهر، ونصّ الإشعار لكل وحدة.
+  static const _alarms = {
+    'exit_attempt': 'طلع من التطبيق',
+    'screen_opened': 'فتح جواله',
+    'not_locked': 'خارج نزاهة',
+    'offline': 'انقطع الاتصال',
+    'unexpected_shutdown': 'طفّى جواله بدون إذن',
+    'unlocked_boot': 'شغّل جواله بدون حجز',
+    'device_detected': 'انرصد معه جهاز',
+    'power_requested': 'يطلب إطفاء جواله',
+  };
+  Set<String>? _alarmed; // null = أول تحميل، ما بنرن على اللي كان موجود قبل
+  bool _keepAlive = false;
+
+  void _checkAlarms() {
+    final now = <String>{};
+    final fresh = <HallStudent>[];
+    for (final st in students) {
+      if (!_alarms.containsKey(st.status)) continue;
+      final k = '${st.accountId}:${st.status}';
+      now.add(k);
+      if (_alarmed != null && !_alarmed!.contains(k)) fresh.add(st);
+    }
+    _alarmed = now;
+    if (fresh.isEmpty) return;
+    LockBridge.instance.ring();
+    for (final st in fresh.take(3)) {
+      LockBridge.instance.notify(
+        '${st.fullName} ${_alarms[st.status]}',
+        [if (st.seat != null) 'المقعد ${st.seat}', session?.title ?? ''].where((e) => e.isNotEmpty).join(' · '),
+      );
+    }
+  }
+
   Timer? _poll;
   Timer? _bleFlush;
   final Map<int, Map<String, int>> _seen = {}; // bleId -> {bat, f}
@@ -110,6 +145,7 @@ class ProctorController extends ChangeNotifier {
     _bleFlush?.cancel();
     BleService.instance.stopScan();
     BleService.instance.stopAdvertising();
+    if (_keepAlive) LockBridge.instance.keepAlive(false);
     WakelockPlus.disable();
     super.dispose();
   }
@@ -129,6 +165,12 @@ class ProctorController extends ChangeNotifier {
       redCount = ((r['counts'] as Map)['red'] as num).toInt();
       online = true;
       lastError = null;
+      final running = session?.status == 'running';
+      if (running != _keepAlive) {
+        _keepAlive = running;
+        LockBridge.instance.keepAlive(running);
+      }
+      if (session?.status != 'ended') _checkAlarms();
       await _advertise();
     } on ApiError catch (e) {
       online = !e.network;

@@ -93,7 +93,7 @@ def ios():
     pl["NSBluetoothAlwaysUsageDescription"] = "يتواصل نزاهة مع جهاز المراقب بالبلوتوث أثناء الامتحان حتى بدون إنترنت، ويكشف الأجهزة القريبة عند الفحص."
     pl["NSCameraUsageDescription"] = "يستخدم المراقب الكاميرا لمسح رمز QR الخاص بالطالب."
     modes = set(pl.get("UIBackgroundModes", []))
-    modes.update(["bluetooth-peripheral", "bluetooth-central"])
+    modes.update(["bluetooth-peripheral", "bluetooth-central", "audio"])
     pl["UIBackgroundModes"] = sorted(modes)
     types = pl.get("CFBundleURLTypes", [])
     if not any(SCHEME in t.get("CFBundleURLSchemes", []) for t in types):
