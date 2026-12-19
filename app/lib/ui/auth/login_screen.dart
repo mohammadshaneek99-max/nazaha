@@ -184,8 +184,10 @@ class _LoginScreenState extends State<LoginScreen> {
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: box.maxHeight),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const SizedBox(height: 56),
-                FadeSlideIn(child: Text('NAZAHA', textDirection: TextDirection.ltr, textAlign: TextAlign.right, style: Nz.display(84))),
+                const SizedBox(height: 40),
+                const FadeSlideIn(child: Align(alignment: AlignmentDirectional.centerStart, child: NzLogo(size: 76))),
+                const SizedBox(height: 20),
+                FadeSlideIn(delayMs: 40, child: Text('NAZAHA', textDirection: TextDirection.ltr, textAlign: TextAlign.right, style: Nz.display(84, color: Nz.accent))),
                 const SizedBox(height: 10),
                 FadeSlideIn(delayMs: 60, child: Text('نزاهة · امتحانات بلا غش', style: Nz.heading(20, color: Nz.muted))),
                 const SizedBox(height: 40),

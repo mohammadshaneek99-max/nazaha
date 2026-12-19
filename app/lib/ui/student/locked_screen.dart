@@ -77,7 +77,7 @@ class _LockedScreenState extends State<LockedScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const SizedBox(height: 16),
                 Row(children: [
-                  Text('نزاهة', style: Nz.heading(20)),
+                  const NzBrand(),
                   const Spacer(),
                   _Chip(online: c.online),
                 ]),
@@ -100,7 +100,7 @@ class _LockedScreenState extends State<LockedScreen> {
                     alignment: AlignmentDirectional.centerStart,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(ServerClock.format(left), textDirection: TextDirection.ltr, style: Nz.display(120)),
+                      child: Text(ServerClock.format(left), textDirection: TextDirection.ltr, style: Nz.display(120, color: Nz.accent)),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -111,7 +111,7 @@ class _LockedScreenState extends State<LockedScreen> {
                   ]),
                   const SizedBox(height: 14),
                   ClipRect(
-                    child: LinearProgressIndicator(value: progress, minHeight: 2, color: Nz.ink, backgroundColor: Nz.border),
+                    child: LinearProgressIndicator(value: progress, minHeight: 2, color: Nz.accent, backgroundColor: Nz.border),
                   ),
                 ],
                 const SizedBox(height: 32),
@@ -159,7 +159,7 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = online ? Nz.ink : Nz.amber;
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.circle, size: 7, color: online ? Nz.ink : Nz.accent),
+      Icon(Icons.circle, size: 7, color: online ? Nz.green : Nz.accent),
       const SizedBox(width: 6),
       Text(online ? 'مراقَب' : 'بلا إنترنت', style: TextStyle(color: color, fontSize: 13)),
     ]);

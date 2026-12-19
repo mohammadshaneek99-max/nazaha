@@ -46,7 +46,7 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// الزر المهم بالشاشة: برتقالي معبّى بكتابة سودا. بدون ظل.
+/// الزر المهم بالشاشة: معبّى بلون الشعار. بدون ظل.
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -57,7 +57,6 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // كتابة سودا على البرتقالي، وكريمي على الأسود: تباين واضح بالحالتين
     final fg = color.computeLuminance() > 0.12 ? Nz.ink : Nz.cream;
     return Pressable(
       onTap: busy ? null : onPressed,
@@ -131,14 +130,18 @@ class NzLogo extends StatelessWidget {
   }
 }
 
-/// اسم التطبيق: كتابة بس، بوزن خفيف.
+/// الشعار مع اسم التطبيق.
 class NzBrand extends StatelessWidget {
   final double size;
   const NzBrand({super.key, this.size = 18});
 
   @override
   Widget build(BuildContext context) {
-    return Text('نزاهة', style: Nz.heading(size + 2));
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      NzLogo(size: size + 10),
+      const SizedBox(width: 10),
+      Text('نزاهة', style: Nz.heading(size + 2, color: Nz.accent)),
+    ]);
   }
 }
 
@@ -165,7 +168,7 @@ class NzCard extends StatelessWidget {
 }
 
 /// شارة حالة. ثلاث أشكال بس:
-/// مخالفة = برتقالي معبّى، انتبه = إطار برتقالي، غير هيك = نقطة ونص.
+/// مخالفة = كحلي معبّى، انتبه = إطار كحلي، غير هيك = نقطة ملوّنة ونص.
 class StatusPill extends StatelessWidget {
   final String text;
   final Color color;
@@ -176,7 +179,7 @@ class StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final alert = color == Nz.accent;
     final warn = color == Nz.amber;
-    final fg = alert ? Nz.ink : (warn ? Nz.amber : color);
+    final fg = alert ? Nz.cream : (warn ? Nz.accent : Nz.ink);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOutCubic,
@@ -264,7 +267,7 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ok
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: danger ? Nz.accent : Nz.ink, foregroundColor: danger ? Nz.ink : Nz.cream),
+          style: FilledButton.styleFrom(backgroundColor: Nz.accent, foregroundColor: Nz.cream),
           onPressed: () => Navigator.pop(c, true),
           child: Text(ok),
         ),

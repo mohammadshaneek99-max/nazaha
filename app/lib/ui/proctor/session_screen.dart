@@ -294,7 +294,7 @@ class _Preparing extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       child: Column(children: [
         const Spacer(),
-        Text('$n', style: Nz.display(168)),
+        Text('$n', style: Nz.display(168, color: Nz.accent)),
         const SizedBox(height: 8),
         Text('طالب تم مسحه', style: Nz.heading(20, color: Nz.muted)),
         if (red > 0) ...[

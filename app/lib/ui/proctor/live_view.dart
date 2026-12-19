@@ -121,7 +121,7 @@ class _LiveViewState extends State<LiveView> {
           Text(ServerClock.format(left),
               textDirection: TextDirection.ltr,
               textAlign: TextAlign.right,
-              style: Nz.display(88)),
+              style: Nz.display(88, color: Nz.accent)),
           const SizedBox(height: 8),
           Text('${c.students.length} طالب${c.redCount > 0 ? ' · ${c.redCount} تنبيه' : ''}',
               style: TextStyle(color: c.redCount > 0 ? Nz.red : Nz.muted, fontWeight: c.redCount > 0 ? FontWeight.w500 : FontWeight.w400)),

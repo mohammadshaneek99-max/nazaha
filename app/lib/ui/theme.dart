@@ -1,12 +1,12 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// هوية نزاهة: كريمي وأسود، وبرتقالي واحد للأزرار المهمة والتنبيهات.
+/// هوية نزاهة: كريمي وأسود، ولون الشعار (كحلي) للأزرار المهمة والتنبيهات، وأخضر الشعار لحالة «تمام».
 /// بدون ظلال ولا تدرجات؛ خطوط رفيعة بتفصل الأقسام ومساحات واسعة.
 class Nz {
   static const cream = Color(0xFFF2EDE7);
   static const ink = Color(0xFF0C0C0C);
-  static const accent = Color(0xFFFF3B00);
+  static const accent = Color(0xFF0E1B3D);
 
   /// نص ثانوي وثالثي: من نفس الأسود مخفّف على الكريمي (مش رمادي بارد).
   static const muted = Color(0xFF66625C);
@@ -18,17 +18,17 @@ class Nz {
   static const surface = cream;
   static const card = cream;
 
-  // أسماء الحالات القديمة ماشية على الهوية الجديدة:
-  // «تمام» أسود، «انتبه» برتقالي غامق بإطار، «مخالفة» برتقالي معبّى.
-  static const navy = ink;
-  static const navySoft = Color(0xFF242424);
-  static const blue = ink;
-  static const green = ink;
-  static const greenSoft = Color(0x0F0C0C0C);
+  // الحالات بألوان الشعار بس:
+  // «تمام» أخضر الشعار، «انتبه» إطار كحلي، «مخالفة» كحلي معبّى.
+  static const navy = accent;
+  static const navySoft = Color(0xFF1C2E5C);
+  static const blue = accent;
+  static const green = Color(0xFF14A44D);
+  static const greenSoft = Color(0x1414A44D);
   static const red = accent;
-  static const redSoft = Color(0x1AFF3B00);
-  static const amber = Color(0xFFB82A00);
-  static const amberSoft = Color(0x14FF3B00);
+  static const redSoft = Color(0x140E1B3D);
+  static const amber = navySoft;
+  static const amberSoft = Color(0x0F0E1B3D);
 
   static const radius = 6.0;
 
@@ -57,11 +57,11 @@ class Nz {
         primary: ink,
         onPrimary: cream,
         secondary: accent,
-        onSecondary: ink,
+        onSecondary: cream,
         surface: cream,
         onSurface: ink,
         error: accent,
-        onError: ink,
+        onError: cream,
         outline: border,
       ),
       // انتقال iOS الناعم على كل الأجهزة.
@@ -94,7 +94,7 @@ class Nz {
         floatingLabelStyle: const TextStyle(color: ink, fontWeight: FontWeight.w500),
         prefixIconColor: muted,
       ),
-      textSelectionTheme: const TextSelectionThemeData(cursorColor: ink, selectionColor: Color(0x33FF3B00), selectionHandleColor: accent),
+      textSelectionTheme: const TextSelectionThemeData(cursorColor: ink, selectionColor: Color(0x330E1B3D), selectionHandleColor: accent),
       dividerTheme: const DividerThemeData(color: border, thickness: 1, space: 1),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -126,7 +126,7 @@ class Nz {
       ),
       drawerTheme: const DrawerThemeData(backgroundColor: cream, surfaceTintColor: Colors.transparent, elevation: 0),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(backgroundColor: ink, foregroundColor: cream, shape: RoundedRectangleBorder(borderRadius: r)),
+        style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: cream, shape: RoundedRectangleBorder(borderRadius: r)),
       ),
       textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: ink)),
       chipTheme: base.chipTheme.copyWith(

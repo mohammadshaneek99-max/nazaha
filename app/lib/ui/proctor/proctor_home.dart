@@ -103,7 +103,7 @@ class _ProctorHomeState extends State<ProctorHome> {
                   label: Text('$d د'),
                   selected: duration == d,
                   onSelected: (_) => set(() => duration = d),
-                  selectedColor: Nz.ink,
+                  selectedColor: Nz.accent,
                   labelStyle: TextStyle(color: duration == d ? Nz.cream : Nz.ink),
                   side: const BorderSide(color: Nz.border),
                   showCheckmark: false,
@@ -119,7 +119,7 @@ class _ProctorHomeState extends State<ProctorHome> {
                     label: Text(b == 0 ? 'بدون' : '$b بوت'),
                     selected: bots == b,
                     onSelected: (_) => set(() => bots = b),
-                    selectedColor: Nz.ink,
+                    selectedColor: Nz.accent,
                     labelStyle: TextStyle(color: bots == b ? Nz.cream : Nz.ink),
                     side: const BorderSide(color: Nz.border),
                     showCheckmark: false,
@@ -226,7 +226,7 @@ class _ProctorHomeState extends State<ProctorHome> {
                   _Tile(
                     title: [s['course_name'], s['hall_name']].whereType<String>().join(' · ').ifEmpty('جلسة بدون اسم'),
                     subtitle: s['status'] == 'running' ? 'جارٍ الآن' : 'قيد التحضير',
-                    accent: s['status'] == 'running' ? Nz.accent : Nz.ink,
+                    accent: s['status'] == 'running' ? Nz.green : Nz.accent,
                     icon: s['status'] == 'running' ? Icons.timer_outlined : Icons.how_to_reg_outlined,
                     onTap: () async {
                       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: s['id'] as String)));
@@ -292,15 +292,15 @@ class _Action extends StatelessWidget {
         decoration: BoxDecoration(
           color: dark ? Nz.accent : null,
           borderRadius: BorderRadius.circular(Nz.radius),
-          border: dark ? null : Border.all(color: Nz.ink),
+          border: dark ? null : Border.all(color: Nz.accent),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, color: Nz.ink, size: 26),
+          Icon(icon, color: dark ? Nz.cream : Nz.accent, size: 26),
           const Spacer(),
-          Text(title, style: const TextStyle(color: Nz.ink, fontSize: 18, fontWeight: FontWeight.w500)),
+          Text(title, style: TextStyle(color: dark ? Nz.cream : Nz.ink, fontSize: 18, fontWeight: FontWeight.w500)),
           const SizedBox(height: 2),
           Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: dark ? Nz.ink.withValues(alpha: 0.72) : Nz.muted, fontSize: 12.5)),
+              style: TextStyle(color: dark ? Nz.cream.withValues(alpha: 0.72) : Nz.muted, fontSize: 12.5)),
         ]),
       ),
     );
