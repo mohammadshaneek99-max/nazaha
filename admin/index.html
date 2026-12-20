@@ -31,6 +31,7 @@
   .nav svg{width:18px;height:18px;flex-shrink:0}
   aside .foot{margin-top:auto;padding:12px 8px;color:var(--gray);font-size:12px}
   main{flex:1;padding:28px 36px;min-width:0}
+  #demoBar{background:#FFF7E6;border:1px solid #EFD7AE;color:#7A4A00;border-radius:8px;padding:10px 14px;margin-bottom:18px;font-size:13px}
   .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px}
   h1{font-size:22px;margin:0}
   .sub{color:var(--muted);margin-top:4px}
@@ -157,6 +158,8 @@
     </div>
     <div class="err" id="lErr"></div>
     <button class="btn" style="width:100%;justify-content:center;margin-top:8px" id="lBtn">دخول</button>
+    <button type="button" class="btn ghost" style="width:100%;justify-content:center;margin-top:10px" id="lDemo">تجربة سريعة: دخول بدون كلمة سر</button>
+    <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">التجربة على بيانات وهمية وللعرض فقط</p>
   </form>
 </section>
 
@@ -174,7 +177,7 @@
     <button class="nav" data-page="log"><svg><use href="#i-log"/></svg><span>السجل</span></button>
     <div class="foot"><div id="meName"></div><a href="#" id="logout" style="color:var(--muted)">تسجيل الخروج</a></div>
   </aside>
-  <main id="main"></main>
+  <main><div id="demoBar" class="hidden">نسخة تجريبية على بيانات وهمية: بتقدر تشوف وتطبع كل إشي، بس ما بتقدر تعدّل.</div><div id="main"></div></main>
 </div>
 
 <dialog id="dlg"><form method="dialog" class="dlg" id="dlgBody"></form></dialog>
@@ -192,7 +195,7 @@ const ERR = {
   NZ_FORBIDDEN:'هذه اللوحة للمدير فقط', NZ_WEAK_PASSWORD:'كلمة المرور 8 أحرف على الأقل', NZ_NOT_FOUND:'غير موجود',
   NZ_BAD_DURATION:'المدة بين 5 و 480 دقيقة', NZ_SELF_LOCKOUT:'لا يمكنك إيقاف حسابك', NZ_NETWORK:'تعذّر الاتصال',
   NZ_OTP_REQUIRED:'أدخل رمز التحقق من تطبيق المصادقة', NZ_BAD_OTP:'رمز التحقق غير صحيح أو مستخدم من قبل',
-  NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)',
+  NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)', NZ_DEMO_READONLY:'النسخة التجريبية للعرض فقط، ما بتقدر تعدّل فيها', NZ_FACULTY_REQUIRED:'اكتب الكلية لمسؤول الكلية',
 };
 let token = sessionStorage.getItem('nz_admin_token');
 let me = JSON.parse(sessionStorage.getItem('nz_admin_me') || 'null');
@@ -236,7 +239,7 @@ $('#loginForm').addEventListener('submit', async e => {
     const r = await rpc('nz_login', {p_institution:$('#lInst').value.trim(), p_identifier:$('#lId').value.trim(),
       p_password:$('#lPw').value, p_device:{platform:'web', model:navigator.userAgent.slice(0,100)},
       ...(otp ? {p_otp: otp} : {})});
-    if (r.account.role !== 'admin') { await rpc('nz_logout',{p_token:r.token}); throw new Error('NZ_FORBIDDEN'); }
+    if (!['admin','dean'].includes(r.account.role)) { await rpc('nz_logout',{p_token:r.token}); throw new Error('NZ_FORBIDDEN'); }
     token = r.token; me = r;
     sessionStorage.setItem('nz_admin_token', token);
     sessionStorage.setItem('nz_admin_me', JSON.stringify(r));
@@ -256,6 +259,17 @@ function logout(){
   $('#lOtpWrap').classList.add('hidden'); $('#lOtp').value = ''; $('#lPw').value = '';
 }
 $('#logout').addEventListener('click', e => { e.preventDefault(); logout(); });
+$('#lDemo').addEventListener('click', async () => {
+  $('#lDemo').disabled = true; $('#lErr').textContent = '';
+  try {
+    const r = await rpc('nz_demo_admin_login', {p_device:{platform:'web', model:navigator.userAgent.slice(0,100)}});
+    token = r.token; me = {...r, demo:true};
+    sessionStorage.setItem('nz_admin_token', token);
+    sessionStorage.setItem('nz_admin_me', JSON.stringify(me));
+    page = 'sessions'; boot();
+  } catch(err) { $('#lErr').textContent = errMsg(err); }
+  finally { $('#lDemo').disabled = false; }
+});
 
 // ===================== التنقل =====================
 document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () => go(b.dataset.page)));
@@ -268,6 +282,10 @@ async function boot(){
   if (!token) { $('#login').classList.remove('hidden'); return; }
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#meName').textContent = me?.account?.full_name || '';
+  const isDean = me?.account?.role === 'dean';
+  document.querySelectorAll('.nav').forEach(b => b.classList.toggle('hidden', isDean && !['sessions','reports'].includes(b.dataset.page)));
+  if (isDean && !['sessions','reports'].includes(page)) page = 'reports';
+  $('#demoBar').classList.toggle('hidden', !me?.demo);
   try {
     const st = await api('nz_admin_2fa_status');
     if (!st.enabled) return setup2fa();
@@ -357,16 +375,16 @@ async function proctors(){
   try {
     const list = await api('nz_admin_list', {p_kind:'proctors'});
     const rows = list.map(p => `<tr>
-      <td>${esc(p.full_name)} ${p.role==='admin'?'<span class="chip">مدير</span>':''}</td>
+      <td>${esc(p.full_name)} ${p.role==='admin'?'<span class="chip">مدير</span>':p.role==='dean'?`<span class="chip amber">مسؤول كلية: ${esc(p.faculty||'')}</span>`:''}</td>
       <td class="muted num">${esc(p.email || '—')}</td><td class="muted num">${esc(p.university_number || '—')}</td>
       <td><label class="switch"><input type="checkbox" ${p.active?'checked':''} onchange='toggleStaff(${esc(JSON.stringify(p))}, this.checked)'><span></span></label></td>
       <td><button class="btn ghost sm" onclick='staffDialog(${esc(JSON.stringify(p))})'>تعديل</button></td></tr>`).join('');
-    $('#main').innerHTML = header('المراقبون', 'فقط المصرّح لهم يستطيعون فتح جلسات الامتحان', `<button class="btn" onclick="staffDialog()">+ إضافة مراقب</button>`) +
+    $('#main').innerHTML = header('المراقبون والصلاحيات', 'المراقب بيفتح جلسات الامتحان، ومسؤول الكلية (عميد أو رئيس قسم) بيشوف تقارير ومحاضر كليته بس', `<button class="btn" onclick="staffDialog()">+ إضافة مراقب</button>`) +
       `<table><thead><tr><th>الاسم</th><th>البريد الجامعي</th><th>الرقم</th><th>مصرّح</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
   } catch(e) { $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
 }
 async function toggleStaff(p, active){
-  try { await api('nz_admin_upsert_staff', {p_id:p.id, p_full_name:p.full_name, p_email:p.email, p_number:p.university_number, p_role:p.role, p_active:active}); toast(active?'تم التصريح':'تم إيقاف التصريح'); }
+  try { await api('nz_admin_upsert_staff', {p_id:p.id, p_full_name:p.full_name, p_email:p.email, p_number:p.university_number, p_role:p.role, p_active:active, p_faculty:p.faculty ?? null}); toast(active?'تم التصريح':'تم إيقاف التصريح'); }
   catch(e) { toast(errMsg(e)); proctors(); }
 }
 function staffDialog(p){
@@ -375,16 +393,19 @@ function staffDialog(p){
     <label>الاسم</label><input id="sName" value="${esc(p?.full_name)}" required>
     <label>البريد الجامعي</label><input id="sEmail" type="email" dir="ltr" value="${esc(p?.email)}">
     <label>الرقم الوظيفي (اختياري)</label><input id="sNum" dir="ltr" value="${esc(p?.university_number)}">
-    <label>الدور</label><select id="sRole"><option value="proctor">مراقب</option><option value="admin" ${p?.role==='admin'?'selected':''}>مدير</option></select>
+    <label>الدور</label><select id="sRole"><option value="proctor">مراقب</option><option value="dean" ${p?.role==='dean'?'selected':''}>مسؤول كلية (عميد أو رئيس قسم)</option><option value="admin" ${p?.role==='admin'?'selected':''}>مدير</option></select>
+    <div id="sFacWrap" class="${p?.role==='dean'?'':'hidden'}"><label>الكلية (لازم تطابق كلية الطلاب بالضبط)</label><input id="sFac" value="${esc(p?.faculty)}" placeholder="مثلاً: كلية الهندسة"></div>
     <label>${p?'كلمة مرور جديدة (اتركها فارغة للإبقاء)':'كلمة المرور (8 أحرف على الأقل)'}</label><input id="sPw" type="password" ${p?'':'required'} minlength="8">
     <div class="err" id="sErr"></div>
     <div class="actions"><button class="btn" value="ok" id="sSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#sRole').onchange = () => $('#sFacWrap').classList.toggle('hidden', $('#sRole').value !== 'dean');
   $('#sSave').onclick = async ev => {
     ev.preventDefault();
     if (!$('#sName').value.trim()) return;
     try {
       await api('nz_admin_upsert_staff', {p_id:p?.id ?? null, p_full_name:$('#sName').value, p_email:$('#sEmail').value,
-        p_number:$('#sNum').value, p_role:$('#sRole').value, p_active:p ? p.active : true, p_password:$('#sPw').value || null});
+        p_number:$('#sNum').value, p_role:$('#sRole').value, p_active:p ? p.active : true, p_password:$('#sPw').value || null,
+        p_faculty:$('#sRole').value === 'dean' ? ($('#sFac').value.trim() || null) : null});
       d.close(); toast('تم الحفظ'); proctors();
     } catch(e) { $('#sErr').textContent = errMsg(e); }
   };
@@ -570,7 +591,7 @@ async function printRecord(id){
   $('#print').innerHTML = `<div class="rec">
     <div class="inst">${esc(r.institution || '')}</div>
     <h1>محضر جلسة امتحان</h1>
-    <div class="no">رقم المحضر <span class="num">${no}</span> · صادر من نظام «نزاهة» بتاريخ ${fmtFull(new Date().toISOString())}</div>
+    ${r.scope ? `<div class="no">هذا المحضر يخص طلاب ${esc(r.scope)} فقط</div>` : ''}<div class="no">رقم المحضر <span class="num">${no}</span> · صادر من نظام «نزاهة» بتاريخ ${fmtFull(new Date().toISOString())}</div>
     <h2>أولاً: بيانات الجلسة</h2>
     <table class="meta"><tr><td>المادة</td><td>${esc(s.course_name || '—')}${m.course_code?` (<span class="num">${esc(m.course_code)}</span>)`:''}</td><td>القاعة</td><td>${esc(s.hall_name || '—')}</td></tr>
     <tr><td>بدء الامتحان</td><td>${fmtFull(s.started_at)}</td><td>انتهاء الامتحان</td><td>${fmtFull(m.ended_at || s.ends_at)}</td></tr>
@@ -613,7 +634,7 @@ async function reports(){
     const types = Object.entries(r.by_type).sort((a,b) => b[1]-a[1]).map(([k,n]) => `<tr><td>${esc(EVSHORT[k] || k)}</td><td class="num">${n}</td></tr>`).join('');
     const maxD = Math.max(1, ...r.by_day.map(d => d.students));
     const days = r.by_day.map(d => `<div title="${d.day}: ${d.students} طالب، ${d.violations} مخالفة"><span class="v" style="height:${d.violations/maxD*100}px"></span><span class="b" style="height:${Math.max(2,(d.students-d.violations)/maxD*100)}px"></span><small>${d.day.slice(5)}</small></div>`).join('');
-    $('#main').innerHTML = header('تقارير العمادة', `الفترة من <span class="num">${r.from}</span> إلى <span class="num">${r.to}</span>`,
+    $('#main').innerHTML = header('تقارير العمادة' + (r.scope ? ` — ${esc(r.scope)}` : ''), `الفترة من <span class="num">${r.from}</span> إلى <span class="num">${r.to}</span>`,
         `<button class="btn ghost" onclick="exportReport()">تصدير Excel (CSV)</button><button class="btn ghost" onclick="window.print()">طباعة</button>`) + rangeBar('reports') + `
       <div class="kpis six">
         <div class="kpi"><b>${t.sessions}</b><span>جلسة امتحان</span></div>
