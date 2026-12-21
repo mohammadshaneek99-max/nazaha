@@ -149,7 +149,7 @@
     <button type="button" class="btn" style="width:100%;justify-content:center" id="lMs">دخول بحساب Microsoft الجامعي</button>
     <p class="muted" style="font-size:12px;margin:8px 0 14px;text-align:center">للمدراء ومسؤولي الكليات وصاحب النظام. أو ادخل بكلمة السر:</p>
     <label>رمز الجامعة</label>
-    <input id="lInst" value="demo" autocomplete="organization">
+    <input id="lInst" value="hu" autocomplete="organization">
     <label>البريد أو الرقم</label>
     <input id="lId" autocomplete="username" required>
     <label>كلمة المرور</label>
@@ -160,8 +160,10 @@
     </div>
     <div class="err" id="lErr"></div>
     <button class="btn" style="width:100%;justify-content:center;margin-top:8px" id="lBtn">دخول</button>
+    <div id="lDemoWrap" class="hidden">
     <button type="button" class="btn ghost" style="width:100%;justify-content:center;margin-top:10px" id="lDemo">تجربة سريعة: دخول بدون كلمة سر</button>
     <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">التجربة على بيانات وهمية وللعرض فقط</p>
+    </div>
   </form>
 </section>
 
@@ -819,6 +821,8 @@ async function exportLog(only){
   a.download = `nazaha-log-${new Date().toISOString().slice(0,10)}.csv`; a.click();
 }
 
+// العرض التجريبي مخفي بالنسخة الحقيقية، وبيظهر بس على الرابط ...admin/?demo
+if (new URLSearchParams(location.search).has('demo')) $('#lDemoWrap').classList.remove('hidden');
 msReturn().then(handled => { if (!handled) boot(); });
 </script>
 </body>

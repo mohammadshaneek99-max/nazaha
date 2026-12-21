@@ -13,7 +13,8 @@ class AppConfig {
   );
 
   /// رمز الجامعة الافتراضي (يُغيَّر لكل جامعة عند البيع).
-  static const institution = String.fromEnvironment('NZ_INSTITUTION', defaultValue: 'demo');
+  // النسخة الحقيقية: الجامعة الهاشمية. للعرض التجريبي (بوتات وتجربة سريعة) ابنِ بـ --dart-define=NZ_INSTITUTION=demo
+  static const institution = String.fromEnvironment('NZ_INSTITUTION', defaultValue: 'hu');
 
   /// Microsoft Entra ID. القيم الفعلية بتيجي من السيرفر (nz_app_config) عشان نقدر نشغّل الزر
   /// أو نغيّر التسجيل بدون نسخة جديدة. الزر مخفي لحد ما السيرفر يحكي enabled.
