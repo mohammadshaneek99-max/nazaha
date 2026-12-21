@@ -70,6 +70,10 @@ class MainActivity : FlutterActivity() {
                         result.success(list)
                     }
                     "battery" -> result.success(Util.battery(this))
+                    "keepAlive" -> result.success(null) // المراقب: التطبيق مفتوح قدامه، والإشعارات بتوصل من الخدمة
+                    "setRunning" -> { Alerts.setRunning(this, call.argument<Boolean>("value") == true); result.success(null) }
+                    "ring" -> { Alerts.ring(this, call.argument<String>("sound") ?: "doctor_chime"); result.success(null) }
+                    "notify" -> { Alerts.notify(this, call.argument<String>("title") ?: "نزاهة", call.argument<String>("body") ?: ""); result.success(null) }
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) {
@@ -186,6 +190,7 @@ class MainActivity : FlutterActivity() {
                 if (now - lastLeaveEvent > 5_000) {
                     lastLeaveEvent = now
                     store.addEvent("exit_attempt", Util.battery(this), JSONObject().put("kind", "left_app"))
+                    Alerts.studentLeft(this)
                 }
                 Util.bringToFront(this)
             }
@@ -200,6 +205,7 @@ class MainActivity : FlutterActivity() {
             if (now - lastLeaveEvent > 20_000) {
                 lastLeaveEvent = now
                 store.addEvent("exit_attempt", Util.battery(this), JSONObject().put("via", "home"))
+                Alerts.studentLeft(this)
             }
             Util.bringToFront(this)
         }

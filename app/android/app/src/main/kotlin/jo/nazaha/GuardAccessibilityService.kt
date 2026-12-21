@@ -73,6 +73,7 @@ class GuardAccessibilityService : AccessibilityService() {
             lastEventAt = now
             val reason = if (pkg == "com.android.settings" || cls.contains(Settings::class.java.simpleName)) "settings" else "app"
             store.addEvent("exit_attempt", Util.battery(this), JSONObject().put("pkg", pkg).put("kind", reason))
+            Alerts.studentLeft(this)
         }
     }
 
