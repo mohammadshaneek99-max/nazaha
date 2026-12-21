@@ -194,36 +194,6 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
   }
 }
 
-/// Lock requested but not enforced; the proctor sees the student in red until it is.
-class _NotEnforcedNote extends StatelessWidget {
-  final bool ios;
-  const _NotEnforcedNote({required this.ios});
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: Nz.amber.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Nz.amber.withValues(alpha: 0.35)),
-      ),
-      child: Column(children: [
-        Text(
-          ios
-              ? 'اضغط الزر الجانبي 3 مرات لتشغيل «الوصول الموجّه»\n(أول مرة: فعّله من الإعدادات ← تسهيلات الاستخدام ← الوصول الموجّه)'
-              : 'فعّل خدمة «نزاهة — وضع الامتحان» من إعدادات إمكانية الوصول',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.4),
-        ),
-        const SizedBox(height: 4),
-        Text('المراقب يرى جهازك «غير مقفول» حتى تكمل القفل',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 12)),
-      ]),
-    );
-  }
-}
-
 class _Chip extends StatelessWidget {
   final bool online;
   const _Chip({required this.online});

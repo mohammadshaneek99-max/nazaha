@@ -12,11 +12,11 @@ import 'package:nazaha/core/lock_bridge.dart';
 import 'package:nazaha/core/proctor_controller.dart';
 import 'package:nazaha/core/session_store.dart';
 import 'package:nazaha/core/student_controller.dart';
-import 'package:nazaha/ui/student/locked_screen.dart';
 import 'package:nazaha/ui/auth/login_screen.dart';
 import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
 import 'package:nazaha/ui/proctor/live_view.dart';
 import 'package:nazaha/ui/proctor/proctor_home.dart';
+import 'package:nazaha/ui/student/locked_screen.dart';
 import 'package:nazaha/ui/student/student_home.dart';
 import 'package:nazaha/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -167,14 +167,14 @@ void main() {
     await _shot(t, LockedScreen(controller: c), '7_locked_waiting');
   });
 
-  // iOS without Guided Access shows setup steps instead of the QR.
-  testWidgets('student ios gate', (t) async {
+  // iOS without Guided Access runs in monitor mode and still shows the QR.
+  testWidgets('student ios monitor mode', (t) async {
     SessionStore.instance.current = _session('student');
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     m.setMockMethodCallHandler(const MethodChannel('nazaha/lock'), (call) async => call.method == 'guidedAccess' ? false : null);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     try {
-      await _shot(t, const StudentHome(), '8_student_ios_gate');
+      await _shot(t, const StudentHome(), '8_student_ios_monitor');
     } finally {
       debugDefaultTargetPlatformOverride = null;
       m.setMockMethodCallHandler(const MethodChannel('nazaha/lock'), null);

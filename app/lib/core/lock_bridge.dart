@@ -35,7 +35,7 @@ class LockBridge {
 
   /// Keys differ per platform.
   Future<Map<String, bool>> permissions() async {
-    final r = await _call<Map>('permissions');
+    final r = await _call<Map<Object?, Object?>>('permissions');
     if (r == null) return {};
     return r.map((k, v) => MapEntry(k.toString(), v == true));
   }
@@ -74,7 +74,7 @@ class LockBridge {
   Future<void> setPowerApproved(bool v) => _call('setPowerApproved', {'value': v});
 
   Future<NativeLockState> state() async {
-    final r = await _call<Map>('state');
+    final r = await _call<Map<Object?, Object?>>('state');
     if (r == null) return const NativeLockState(locked: false);
     return NativeLockState(
       locked: r['locked'] == true,
@@ -89,7 +89,7 @@ class LockBridge {
 
   /// Events queued natively while Dart was not running (exit attempts, shutdowns, boots).
   Future<List<Map<String, dynamic>>> drainEvents() async {
-    final r = await _call<List>('drainEvents');
+    final r = await _call<List<Object?>>('drainEvents');
     if (r == null) return [];
     return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }

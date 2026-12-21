@@ -129,7 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (Platform.isIOS) {
         idToken = await MsAuth.signIn(onStep: _log).timeout(const Duration(minutes: 5));
       } else {
-        final result = await FlutterAppAuth().authorizeAndExchangeCode(
+        final result = await const FlutterAppAuth().authorizeAndExchangeCode(
           AuthorizationTokenRequest(
             AppConfig.msClientId,
             AppConfig.msRedirect,
@@ -176,14 +176,14 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(children: [
-        Positioned.fill(
+        const Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [Nz.navy, Nz.navySoft, Nz.surface, Nz.surface],
-                stops: const [0, 0.30, 0.30, 1],
+                stops: [0, 0.30, 0.30, 1],
               ),
             ),
           ),

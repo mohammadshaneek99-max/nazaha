@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -66,7 +68,7 @@ class _ProctorHomeState extends State<ProctorHome> {
       }
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: id)));
-      _load();
+      unawaited(_load());
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -131,7 +133,7 @@ class _ProctorHomeState extends State<ProctorHome> {
         ),
       ),
     );
-    if (ok == true) _open(course: course.text, hall: hall.text, duration: duration, bots: bots);
+    if (ok == true) unawaited(_open(course: course.text, hall: hall.text, duration: duration, bots: bots));
   }
 
   bool _joining = false;
@@ -161,7 +163,7 @@ class _ProctorHomeState extends State<ProctorHome> {
       final r = await Api.instance.rpc('nz_session_join', {'p_token': _token, 'p_join_code': code.text.trim()});
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: (r as Map)['id'] as String)));
-      _load();
+      unawaited(_load());
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -229,16 +231,16 @@ class _ProctorHomeState extends State<ProctorHome> {
                     icon: s['status'] == 'running' ? Icons.timer_outlined : Icons.how_to_reg_outlined,
                     onTap: () async {
                       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: s['id'] as String)));
-                      _load();
+                      unawaited(_load());
                     },
                   ),
                 const SizedBox(height: 18),
               ],
               const _Section('امتحانات اليوم'),
               if (_exams.isEmpty)
-                NzCard(
-                  padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
-                  child: Column(children: const [
+                const NzCard(
+                  padding: EdgeInsets.symmetric(vertical: 28, horizontal: 18),
+                  child: Column(children: [
                     Icon(Icons.event_available_outlined, size: 36, color: Nz.gray),
                     SizedBox(height: 10),
                     Text('ما في امتحانات مجدولة إلك اليوم', style: TextStyle(color: Nz.muted)),

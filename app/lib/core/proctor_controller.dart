@@ -203,7 +203,7 @@ class ProctorController extends ChangeNotifier {
       final running = session?.status == 'running';
       if (running != _keepAlive) {
         _keepAlive = running;
-        LockBridge.instance.keepAlive(running);
+        unawaited(LockBridge.instance.keepAlive(running));
       }
       if (session?.status != 'ended') _checkAlarms();
       _checkTime();

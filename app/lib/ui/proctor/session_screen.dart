@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/api.dart';
-import '../../core/session_store.dart';
 import '../../core/proctor_controller.dart';
+import '../../core/session_store.dart';
+import '../../main.dart';
 import '../theme.dart';
 import '../widgets.dart';
-import '../../main.dart';
 import 'hall_scan_screen.dart';
 import 'live_view.dart';
 import 'scan_screen.dart';

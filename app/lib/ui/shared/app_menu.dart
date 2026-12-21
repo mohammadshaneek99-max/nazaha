@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import '../../core/api.dart';
 import '../../core/session_store.dart';
 import '../../main.dart';
-import '../theme.dart';
-import '../widgets.dart';
 import '../auth/permissions_screen.dart';
-import 'legal_screen.dart';
 import '../owner/owner_screen.dart';
 import '../student/record_screen.dart';
+import '../theme.dart';
+import '../widgets.dart';
+import 'legal_screen.dart';
 
 class AppMenu extends StatelessWidget {
   const AppMenu({super.key});

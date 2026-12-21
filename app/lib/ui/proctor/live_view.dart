@@ -5,8 +5,8 @@ import 'package:flutter/services.dart';
 
 import '../../core/api.dart';
 import '../../core/proctor_controller.dart';
-import '../../core/session_store.dart';
 import '../../core/server_clock.dart';
+import '../../core/session_store.dart';
 import '../theme.dart';
 import '../widgets.dart';
 

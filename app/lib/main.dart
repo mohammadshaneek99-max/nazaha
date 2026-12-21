@@ -1,10 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-import 'core/remote_config.dart';
 import 'core/lock_bridge.dart';
+import 'core/remote_config.dart';
 import 'core/session_store.dart';
 import 'ui/auth/login_screen.dart';
 import 'ui/proctor/proctor_home.dart';
@@ -15,7 +17,7 @@ final navKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  unawaited(SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]));
   await initializeDateFormatting('ar');
   final s = await SessionStore.instance.load();
   Widget home;

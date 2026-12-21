@@ -168,22 +168,22 @@ class StudentController extends ChangeNotifier {
           if (!ok && (!native.locked || native.sessionId != sess.id)) await _sendNow(s.token, 'lock_failed', {});
           native = await LockBridge.instance.state();
         }
-        if (native.locked) LockBridge.instance.setRunning(running);
+        if (native.locked) unawaited(LockBridge.instance.setRunning(running));
         if ((exempt || sess.status == 'ended' || sess.myState == 'finished') && native.locked) {
           await LockBridge.instance.stopLock();
           native = await LockBridge.instance.state();
           if (!exempt && _endNotified != sess.id) {
             _endNotified = sess.id;
-            LockBridge.instance.notify(
+            unawaited(LockBridge.instance.notify(
               sess.status == 'ended' ? 'انتهى الامتحان' : 'المراقب أنهى امتحانك',
               'بتقدر تستخدم جوالك هلأ. بالتوفيق!',
-            );
+            ));
           }
         }
         // Notify even with the screen off: the student is waiting to power down.
         if (sess.powerApproved && !_powerNotified.contains(sess.id)) {
           _powerNotified.add(sess.id);
-          LockBridge.instance.notify('المراقب وافق', 'بتقدر تطفي جوالك هلأ بدون ما ينحسب عليك');
+          unawaited(LockBridge.instance.notify('المراقب وافق', 'بتقدر تطفي جوالك هلأ بدون ما ينحسب عليك'));
         }
         await LockBridge.instance.setPowerApproved(sess.powerApproved);
         powerRequested = sess.myState == 'power_requested';
