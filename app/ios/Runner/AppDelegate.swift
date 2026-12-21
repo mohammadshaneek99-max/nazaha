@@ -300,7 +300,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         keepAlive(true)
         DispatchQueue.main.asyncAfter(deadline: .now() + endsAt.timeIntervalSinceNow + 2) { [weak self] in
             guard let self = self, !self.isActive else { return }
-            self.keepAlive(false)
+            // Lift the shield here too: the monitor extension is not part of CI builds.
+            self.stopLock()
         }
         // Apple exam mode.
         beginAssessment()
