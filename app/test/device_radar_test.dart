@@ -18,7 +18,7 @@ void main() {
     r.feed(id: 'a', name: '', rssi: -60, manufacturerData: apple(0x10));
     expect(r.visible(), isEmpty);
     r.feed(id: 'a', name: '', rssi: -60, manufacturerData: apple(0x10));
-    expect(r.visible().single.kind, 'جهاز آبل (آيفون/آيباد)');
+    expect(r.visible().single.kind, 'آيفون أو جهاز آبل');
   });
 
   test('nazaha beacons, weak and invalid signals are skipped', () {
@@ -37,7 +37,7 @@ void main() {
       r.feed(id: 'near', name: 'Galaxy Buds2', rssi: -50, manufacturerData: Uint8List(0));
     }
     expect(r.visible().map((d) => d.id), ['near', 'far']);
-    expect(r.visible().first.kind, 'سماعات');
+    expect(r.visible().first.kind, 'سماعة أذن');
     now = now.add(const Duration(seconds: 13));
     expect(r.visible(), isEmpty);
   });
@@ -69,10 +69,19 @@ void main() {
   });
 
   test('classify', () {
-    expect(DeviceRadar.classify('', apple(0x07)).$1, 'سماعات آبل');
-    expect(DeviceRadar.classify('', Uint8List.fromList([0x75, 0x00])).$1, 'جهاز سامسونج');
+    expect(DeviceRadar.classify('', apple(0x07)).$1, 'سماعة آبل (AirPods)');
+    expect(DeviceRadar.classify('', Uint8List.fromList([0x75, 0x00])).$1, 'جوال سامسونج');
     expect(DeviceRadar.classify('Mi Band 7', Uint8List(0)).$1, 'ساعة ذكية');
     expect(DeviceRadar.classify('', Uint8List(0)), ('جهاز غير معروف', false));
-    expect(DeviceRadar.classify('', Uint8List.fromList([0x06, 0x00])).$2, false);
+    expect(DeviceRadar.classify('', Uint8List.fromList([0x06, 0x00])), ('لابتوب / كمبيوتر', true));
+    expect(DeviceRadar.classify("Mohammad's MacBook Pro", Uint8List(0)).$1, 'لابتوب / كمبيوتر');
+    expect(DeviceRadar.classify('Galaxy Tab S9', Uint8List(0)).$1, 'تابلت');
+    expect(DeviceRadar.classify('iPhone', Uint8List(0)).$1, 'آيفون');
+    expect(DeviceRadar.classify('JBL Flip 6', Uint8List(0)).$1, 'سماعة');
+    expect(DeviceRadar.classify('Redmi Note 13', Uint8List(0)).$1, 'جوال');
+    expect(DeviceRadar.classify('Samsung TV', Uint8List(0)), ('شاشة / بروجكتر', false));
+    expect(DeviceRadar.iconKind('سماعة أذن'), 'earbuds');
+    expect(DeviceRadar.iconKind('لابتوب / كمبيوتر'), 'laptop');
+    expect(DeviceRadar.iconKind('جهاز غير معروف'), 'other');
   });
 }

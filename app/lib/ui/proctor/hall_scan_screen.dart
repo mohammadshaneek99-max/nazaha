@@ -10,7 +10,7 @@ import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// كاشف الأجهزة: المراقب بيشوف كل جهاز بلوتوث شغّال بالقاعة غير جوالات نزاهة،
+/// كاشف الأجهزة: المراقب بيشوف كل جهاز إلكتروني شغّال بالقاعة (بالشاشة ما في أي ذكر للبلوتوث، عشان الطلاب ما يعرفوا طريقة الكشف) غير جوالات نزاهة،
 /// وبيقدر يختار جهاز ويمشي فيه «سخن وبارد» لحد ما يوصل لمكانه.
 class HallScanScreen extends StatefulWidget {
   final ProctorController controller;
@@ -168,13 +168,16 @@ class _DeviceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = device;
     final color = d.rssi >= -55 ? Nz.red : (d.rssi >= -70 ? Nz.amber : Nz.muted);
-    final icon = d.kind.contains('سماع')
-        ? Icons.headphones_rounded
-        : d.kind.contains('ساعة')
-            ? Icons.watch_rounded
-            : d.suspicious
-                ? Icons.smartphone_rounded
-                : Icons.bluetooth_rounded;
+    final icon = switch (DeviceRadar.iconKind(d.kind)) {
+      'earbuds' => Icons.headphones_rounded,
+      'speaker' => Icons.speaker_rounded,
+      'watch' => Icons.watch_rounded,
+      'laptop' => Icons.laptop_mac_rounded,
+      'tablet' => Icons.tablet_mac_rounded,
+      'tv' => Icons.tv_rounded,
+      'phone' => Icons.smartphone_rounded,
+      _ => Icons.devices_other_rounded,
+    };
     return NzCard(
       onTap: onTrack,
       padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
@@ -336,7 +339,7 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
               ),
               alignment: Alignment.center,
               child: lost
-                  ? const Icon(Icons.bluetooth_disabled_rounded, size: 44, color: Nz.gray)
+                  ? const Icon(Icons.location_searching_rounded, size: 44, color: Nz.gray)
                   : Text('${(level * 100).round()}٪', style: TextStyle(fontSize: 42, fontWeight: FontWeight.w800, color: color)),
             ),
             const SizedBox(height: 22),

@@ -128,33 +128,56 @@ class DeviceRadar extends ChangeNotifier {
   @visibleForTesting
   static void resetAll() => _ignoredBySession.clear();
 
-  /// نوع الجهاز من بيانات الشركة المصنّعة واسمه. تقدير، مش تأكيد.
+  /// نوع الجهاز من اسمه وبيانات الشركة المصنّعة. تقدير، مش تأكيد.
+  /// الأسماء مقصود تكون أسماء أجهزة (آيفون، لابتوب، سماعة...) وما فيها ذكر لطريقة الكشف.
   static (String, bool) classify(String name, Uint8List md) {
     final n = name.toLowerCase();
-    if (RegExp(r'airpods|buds|earbud|headphone|headset|earphone|سماع').hasMatch(n)) return ('سماعات', true);
-    if (RegExp(r'watch|band|ساعة').hasMatch(n)) return ('ساعة ذكية', true);
+    if (RegExp(r'airpods|buds|earbud|headphone|headset|earphone|سماع').hasMatch(n)) return ('سماعة أذن', true);
+    if (RegExp(r'watch|band|ساعة|fitbit|amazfit').hasMatch(n)) return ('ساعة ذكية', true);
+    if (RegExp(r'iphone').hasMatch(n)) return ('آيفون', true);
+    if (RegExp(r'ipad|\btab\b|tablet|galaxy tab|matepad').hasMatch(n)) return ('تابلت', true);
+    if (RegExp(r'macbook|imac|laptop|notebook|desktop|\bpc\b|thinkpad|surface|vivobook|zenbook|ideapad|inspiron|latitude|pavilion|elitebook|galaxy book|legion|rog|predator|aspire|dell|lenovo|\bhp\b|asus|acer|msi').hasMatch(n)) {
+      return ('لابتوب / كمبيوتر', true);
+    }
+    if (RegExp(r'speaker|jbl|soundbar|boombox|سبيكر').hasMatch(n)) return ('سماعة', true);
+    if (RegExp(r'\btv\b|television|bravia|projector|بروجكتر|شاشة').hasMatch(n)) return ('شاشة / بروجكتر', false);
+    if (RegExp(r'galaxy|redmi|xiaomi|poco|pixel|oppo|vivo|realme|infinix|tecno|huawei|honor|oneplus|nokia|motorola|phone').hasMatch(n)) {
+      return ('جوال', true);
+    }
     if (md.length >= 2) {
       final company = md[0] | (md[1] << 8);
       switch (company) {
         case 0x004C:
           final sub = md.length >= 3 ? md[2] : 0;
-          if (sub == 0x07) return ('سماعات آبل', true);
-          if (sub == 0x10 || sub == 0x0C || sub == 0x0F) return ('جهاز آبل (آيفون/آيباد)', true);
-          if (sub == 0x12) return ('جهاز آبل (Find My)', true);
+          if (sub == 0x07) return ('سماعة آبل (AirPods)', true);
+          if (sub == 0x10 || sub == 0x0C || sub == 0x0F) return ('آيفون أو جهاز آبل', true);
+          if (sub == 0x12) return ('جهاز آبل (قريب)', true);
           return ('جهاز آبل', true);
         case 0x0075:
-          return ('جهاز سامسونج', true);
+          return ('جوال سامسونج', true);
         case 0x00E0:
-          return ('جهاز أندرويد', true);
+          return ('جوال أندرويد', true);
         case 0x038F:
-          return ('جهاز شاومي', true);
+          return ('جوال شاومي', true);
         case 0x027D:
-          return ('جهاز هواوي', true);
+          return ('جوال هواوي', true);
         case 0x0006:
-          return ('لابتوب ويندوز', false);
+          return ('لابتوب / كمبيوتر', true);
       }
     }
     if (name.isNotEmpty) return (name, false);
     return ('جهاز غير معروف', false);
+  }
+
+  /// نوع الأيقونة للجهاز (للعرض بس).
+  static String iconKind(String kind) {
+    if (kind.contains('سماعة أذن') || kind.contains('AirPods')) return 'earbuds';
+    if (kind.contains('سماعة')) return 'speaker';
+    if (kind.contains('ساعة')) return 'watch';
+    if (kind.contains('لابتوب')) return 'laptop';
+    if (kind.contains('تابلت')) return 'tablet';
+    if (kind.contains('شاشة')) return 'tv';
+    if (kind.contains('آيفون') || kind.contains('جوال') || kind.contains('آبل')) return 'phone';
+    return 'other';
   }
 }

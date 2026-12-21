@@ -312,7 +312,7 @@ class StatusInfo {
         return const StatusInfo('يطلب إطفاء الجهاز', Nz.amber);
       case 'unseen':
         // الجهاز بيحكي إنه مقفول بس جوال المراقب ما شاف إشارته بالبلوتوث: تأكد بعينك
-        return const StatusInfo('لم يُرصد بالبلوتوث — تحقّق منه', Nz.amber);
+        return const StatusInfo('جهازه ما ظهر قريب — تحقّق منه', Nz.amber);
       case 'powered_off':
         return const StatusInfo('مطفأ بإذن', Nz.gray);
       case 'battery_dead':

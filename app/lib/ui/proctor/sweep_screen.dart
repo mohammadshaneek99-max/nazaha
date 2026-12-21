@@ -154,7 +154,7 @@ class _SweepScreenState extends State<SweepScreen> {
               Text(
                 [
                   if (_peak > magThreshold) 'مغناطيسي ${_peak.toStringAsFixed(0)} µT',
-                  if (_bleClose.isNotEmpty) 'بلوتوث: ${_bleClose.length} جهاز غير مسجّل',
+                  if (_bleClose.isNotEmpty) 'أجهزة قريبة منه: ${_bleClose.length}',
                 ].join(' · '),
                 style: const TextStyle(color: Nz.red),
               ),
