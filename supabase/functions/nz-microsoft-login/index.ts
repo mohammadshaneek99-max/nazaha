@@ -30,11 +30,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "NZ_METHOD" }, 405);
 
-  // معرّف التطبيق عام (مش سرّ): موجود بالتطبيق نفسه. المتغيّر بيغيّره إذا لزم.
+  // تسجيل التطبيق "Nazaha" في مستأجر الجامعة الهاشمية. المعرّف عام (مش سرّ)، والمتغيّر بيغيّره إذا لزم.
   const clientId = Deno.env.get("NZ_MS_CLIENT_ID") ?? "aab2d0aa-31d7-461c-9c29-bc0c19f82602";
   if (!clientId) return json({ error: "NZ_MS_NOT_CONFIGURED" }, 503);
 
-  let body: { id_token?: string; device?: Record<string, unknown> };
+  // mode: "app" (التطبيق، الافتراضي) أو "panel" (لوحة الجامعة/المالك على الموقع)
+  let body: { id_token?: string; device?: Record<string, unknown>; mode?: string };
   try {
     body = await req.json();
   } catch {
@@ -66,23 +67,35 @@ Deno.serve(async (req) => {
   }
 
   const device = body.device && typeof body.device === "object" ? body.device : {};
+  const platform = typeof device.platform === "string" ? device.platform : "web";
   const url = Deno.env.get("SUPABASE_URL")!;
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const res = await fetch(`${url}/rest/v1/rpc/nz_login_external`, {
-    method: "POST",
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ p_email: email, p_device: device, p_tenant: tid, p_name: name }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const msg = typeof data?.message === "string" && data.message.startsWith("NZ_")
-      ? data.message
-      : "NZ_LOGIN_FAILED";
-    return json({ error: msg }, msg === "NZ_NOT_ENROLLED" || msg === "NZ_MS_TENANT_UNKNOWN" ? 403 : 400);
+  const rpc = async (fn: string, args: unknown) => {
+    const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(args),
+    });
+    const data = await res.json().catch(() => ({}));
+    const err = res.ok ? null : (typeof data?.message === "string" && data.message.startsWith("NZ_") ? data.message : "NZ_LOGIN_FAILED");
+    return { ok: res.ok, data, err };
+  };
+  // صاحب النظام: جلسة مالك منفصلة (ما بتلمس حسابه كطالب)
+  const owner = await rpc("nz_owner_issue", { p_email: email, p_platform: platform, p_tenant: tid });
+  const ownerPart = owner.ok ? owner.data : null;
+
+  if (body.mode === "panel") {
+    // الموقع: ما بنسجّل دخول طالب أبداً (بيطلّعه من جواله). مالك أو مدير/مسؤول كلية بس.
+    const admin = await rpc("nz_panel_login_external", { p_email: email, p_tenant: tid, p_device: device });
+    if (admin.ok) return json(ownerPart ? { ...admin.data, ...ownerPart } : admin.data);
+    if (ownerPart) return json(ownerPart);
+    return json({ error: admin.err ?? "NZ_NOT_ADMIN" }, 403);
   }
-  return json(data);
+
+  const login = await rpc("nz_login_external", { p_email: email, p_device: device, p_tenant: tid, p_name: name });
+  if (!login.ok) {
+    const msg = login.err!;
+    return json({ error: msg }, msg === "NZ_NOT_ENROLLED" || msg === "NZ_MS_TENANT_UNKNOWN" || msg === "NZ_STAFF_NOT_ADDED" ? 403 : 400);
+  }
+  return json(ownerPart ? { ...login.data, ...ownerPart } : login.data);
 });

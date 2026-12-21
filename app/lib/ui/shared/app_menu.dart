@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import '../auth/permissions_screen.dart';
 import 'legal_screen.dart';
+import '../owner/owner_screen.dart';
 
 /// القائمة الجانبية (☰): الحساب، الخصوصية، الشروط، المساعدة، حذف الحساب، تسجيل الخروج.
 class AppMenu extends StatelessWidget {
@@ -34,6 +35,12 @@ class AppMenu extends StatelessWidget {
             ]),
           ),
           const Divider(),
+          FutureBuilder<String?>(
+            future: SessionStore.instance.ownerToken,
+            builder: (c, snap) => snap.data == null
+                ? const SizedBox.shrink()
+                : _item(context, Icons.admin_panel_settings_outlined, 'لوحة المالك', () => _push(context, const OwnerScreen())),
+          ),
           _item(context, Icons.account_circle_outlined, 'الحساب', () => _push(context, const AccountScreen())),
           if (acc?.isStudent == true && Theme.of(context).platform == TargetPlatform.android)
             _item(context, Icons.lock_outline, 'القفل الكامل (اختياري)', () => _push(context, const PermissionsScreen())),
@@ -70,6 +77,12 @@ class AppMenu extends StatelessWidget {
     if (t != null) {
       try {
         await Api.instance.rpc('nz_logout', {'p_token': t});
+      } catch (_) {}
+    }
+    final ot = await SessionStore.instance.ownerToken;
+    if (ot != null) {
+      try {
+        await Api.instance.rpc('nz_owner_logout', {'p_token': ot});
       } catch (_) {}
     }
     await signOutToLogin();

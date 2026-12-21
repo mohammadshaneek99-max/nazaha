@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src https://bzzpanwrwcxgjtainpwn.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src https://bzzpanwrwcxgjtainpwn.supabase.co https://login.microsoftonline.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>نزاهة — لوحة الجامعة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -146,6 +146,8 @@
   <form class="login-card" id="loginForm">
     <div class="brand"><svg><use href="#i-shield"/></svg><span>نزاهة</span></div>
     <p class="muted" style="margin:6px 0 20px">لوحة الجامعة</p>
+    <button type="button" class="btn" style="width:100%;justify-content:center" id="lMs">دخول بحساب Microsoft الجامعي</button>
+    <p class="muted" style="font-size:12px;margin:8px 0 14px;text-align:center">للمدراء ومسؤولي الكليات وصاحب النظام. أو ادخل بكلمة السر:</p>
     <label>رمز الجامعة</label>
     <input id="lInst" value="demo" autocomplete="organization">
     <label>البريد أو الرقم</label>
@@ -167,6 +169,7 @@
 <div id="app" class="hidden">
   <aside>
     <div class="brand"><svg><use href="#i-shield"/></svg><span>نزاهة</span></div>
+    <button class="nav hidden" data-page="owner"><svg><use href="#i-chart"/></svg><span>لوحة المالك</span></button>
     <button class="nav" data-page="overview"><svg><use href="#i-home"/></svg><span>الرئيسية</span></button>
     <button class="nav" data-page="proctors"><svg><use href="#i-users"/></svg><span>المراقبون</span></button>
     <button class="nav" data-page="devices"><svg><use href="#i-phone"/></svg><span>الأجهزة</span></button>
@@ -195,9 +198,10 @@ const ERR = {
   NZ_FORBIDDEN:'هذه اللوحة للمدير فقط', NZ_WEAK_PASSWORD:'كلمة المرور 8 أحرف على الأقل', NZ_NOT_FOUND:'غير موجود',
   NZ_BAD_DURATION:'المدة بين 5 و 480 دقيقة', NZ_SELF_LOCKOUT:'لا يمكنك إيقاف حسابك', NZ_NETWORK:'تعذّر الاتصال',
   NZ_OTP_REQUIRED:'أدخل رمز التحقق من تطبيق المصادقة', NZ_BAD_OTP:'رمز التحقق غير صحيح أو مستخدم من قبل',
-  NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)', NZ_DEMO_READONLY:'النسخة التجريبية للعرض فقط، ما بتقدر تعدّل فيها', NZ_FACULTY_REQUIRED:'اكتب الكلية لمسؤول الكلية', NZ_EMAIL_TAKEN:'هذا الإيميل مستخدم لحساب ثاني (طالب دخل امتحانات)',
+  NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)', NZ_DEMO_READONLY:'النسخة التجريبية للعرض فقط، ما بتقدر تعدّل فيها', NZ_FACULTY_REQUIRED:'اكتب الكلية لمسؤول الكلية', NZ_EMAIL_TAKEN:'هذا الإيميل مستخدم لحساب ثاني (طالب دخل امتحانات)', NZ_NOT_ADMIN:'هذا الحساب مش مدير بنزاهة. اطلب من الإدارة تضيفك', NZ_MS_TOKEN_INVALID:'ما قدرنا نتحقق من حساب Microsoft', NZ_MS_TENANT_UNKNOWN:'هذا الحساب مش من جامعة مشتركة بنزاهة', NZ_MS_FAILED:'ما زبط الدخول بحساب Microsoft', NZ_CODE_TAKEN:'هذا الرمز مستخدم لجامعة ثانية', NZ_BAD_INPUT:'تأكد من البيانات المدخلة',
 };
 let token = sessionStorage.getItem('nz_admin_token');
+let ownerToken = sessionStorage.getItem('nz_owner_token');
 let me = JSON.parse(sessionStorage.getItem('nz_admin_me') || 'null');
 let page = 'overview';
 let timer = null;
@@ -254,7 +258,8 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 function logout(){
   if (token) rpc('nz_logout',{p_token:token}).catch(()=>{});
-  token=null; me=null; sessionStorage.clear(); clearInterval(timer);
+  if (ownerToken) rpc('nz_owner_logout',{p_token:ownerToken}).catch(()=>{});
+  token=null; me=null; ownerToken=null; sessionStorage.clear(); clearInterval(timer);
   $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
   $('#lOtpWrap').classList.add('hidden'); $('#lOtp').value = ''; $('#lPw').value = '';
 }
@@ -276,11 +281,18 @@ document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () =>
 function go(p){
   page = p; clearInterval(timer);
   document.querySelectorAll('.nav').forEach(b => b.classList.toggle('active', b.dataset.page === p));
-  ({overview, proctors, devices, exams, students, sessions, reports, log})[p]();
+  ({owner, overview, proctors, devices, exams, students, sessions, reports, log})[p]();
 }
 async function boot(){
+  if (!token && ownerToken) {
+    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+    $('#meName').textContent = me?.owner?.full_name || 'صاحب النظام';
+    document.querySelectorAll('.nav').forEach(b => b.classList.toggle('hidden', b.dataset.page !== 'owner'));
+    return go('owner');
+  }
   if (!token) { $('#login').classList.remove('hidden'); return; }
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  document.querySelector('.nav[data-page=owner]').classList.toggle('hidden', !ownerToken);
   $('#meName').textContent = me?.account?.full_name || '';
   const isDean = me?.account?.role === 'dean';
   document.querySelectorAll('.nav').forEach(b => b.classList.toggle('hidden', isDean && !['sessions','reports'].includes(b.dataset.page)));
@@ -550,6 +562,116 @@ function importDialog(){
 }
 
 
+
+// ===================== الدخول بحساب Microsoft (PKCE، بدون مكتبات) =====================
+const MS = { client: 'aab2d0aa-31d7-461c-9c29-bc0c19f82602', tenant: '5cb6ce2a-2f85-4834-8578-a9a8caac5d6f' };
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const msRedirect = () => location.origin + location.pathname;
+$('#lMs').addEventListener('click', async () => {
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  sessionStorage.setItem('nz_ms_pkce', JSON.stringify({verifier, state}));
+  const q = new URLSearchParams({client_id:MS.client, response_type:'code', redirect_uri:msRedirect(), response_mode:'query',
+    scope:'openid profile email', state, code_challenge:challenge, code_challenge_method:'S256', prompt:'select_account'});
+  location.assign(`https://login.microsoftonline.com/${MS.tenant}/oauth2/v2.0/authorize?${q}`);
+});
+async function msReturn(){
+  const q = new URLSearchParams(location.search);
+  if (!q.has('code') && !q.has('error')) return false;
+  history.replaceState(null, '', msRedirect());
+  const saved = JSON.parse(sessionStorage.getItem('nz_ms_pkce') || 'null');
+  sessionStorage.removeItem('nz_ms_pkce');
+  $('#login').classList.remove('hidden');
+  try {
+    if (q.has('error')) throw new Error(q.get('error') === 'access_denied' ? 'NZ_MS_CANCELLED' : 'NZ_MS_FAILED');
+    if (!saved || saved.state !== q.get('state')) throw new Error('NZ_MS_FAILED');
+    const tr = await fetch(`https://login.microsoftonline.com/${MS.tenant}/oauth2/v2.0/token`, {method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({client_id:MS.client, grant_type:'authorization_code', code:q.get('code'),
+        redirect_uri:msRedirect(), code_verifier:saved.verifier, scope:'openid profile email'})});
+    const tj = await tr.json().catch(() => ({}));
+    if (!tj.id_token) throw new Error('NZ_MS_FAILED');
+    const fr = await fetch(`${CFG.url}/functions/v1/nz-microsoft-login`, {method:'POST',
+      headers:{apikey:CFG.key,'Content-Type':'application/json'},
+      body:JSON.stringify({id_token:tj.id_token, mode:'panel', device:{platform:'web', model:navigator.userAgent.slice(0,100)}})});
+    const r = await fr.json().catch(() => ({}));
+    if (r.error) throw new Error(r.error);
+    if (r.owner_token) { ownerToken = r.owner_token; sessionStorage.setItem('nz_owner_token', ownerToken); }
+    if (r.token) { token = r.token; sessionStorage.setItem('nz_admin_token', token); }
+    me = r; sessionStorage.setItem('nz_admin_me', JSON.stringify(r));
+    page = r.token ? 'overview' : 'owner';
+    boot();
+  } catch(err) {
+    if (err.message !== 'NZ_MS_CANCELLED') $('#lErr').textContent = errMsg(err);
+  }
+  return true;
+}
+
+// ===================== لوحة المالك =====================
+let ownerDays = 120;
+const orpc = (fn, args={}) => rpc(fn, {p_token: ownerToken, ...args});
+async function owner(){
+  if (!ownerToken) return go('overview');
+  try {
+    const r = await orpc('nz_owner_overview', {p_from:daysAgo(ownerDays), p_to:today()});
+    const real = r.institutions.filter(i => i.code !== 'demo');
+    const sum = k => real.reduce((a,i) => a + (i[k]||0), 0);
+    const rows = r.institutions.map(i => {
+      const admins = (i.admins||[]).map(a => `<div style="display:flex;align-items:center;gap:8px;margin:4px 0">
+        <label class="switch"><input type="checkbox" ${a.active?'checked':''} onchange="ownerAdminActive('${a.id}', this.checked)"><span></span></label>
+        <span>${esc(a.full_name)}${a.role==='dean'?' <span class="chip amber">مسؤول كلية</span>':''} <span class="muted num">${esc(a.email||'')}</span></span></div>`).join('');
+      return `<div class="kpi" style="margin-bottom:14px;text-align:start">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <b style="font-size:17px">${esc(i.name)}</b>
+          <span class="muted num">${esc(i.code)}${i.email_domain?' · '+esc(i.email_domain):''}</span>
+          ${i.code==='demo'?'<span class="chip amber">تجريبية</span>':''}${i.ms_enabled?'<span class="chip green">Microsoft</span>':''}
+          <span class="muted" style="margin-inline-start:auto">${i.last_session_at?'آخر امتحان '+fmtTime(i.last_session_at):'ولا امتحان لهلأ'}</span>
+        </div>
+        <div style="display:flex;gap:28px;flex-wrap:wrap;margin:12px 0">
+          ${[['طلاب مسجّلين',i.students],['استخدموه بالفترة',i.active_students],['جلسات',i.sessions],['مخالفات',i.violations],['مراقبين',i.proctors]]
+            .map(([l,v]) => `<div><b class="num" style="font-size:20px">${v}</b><div class="muted" style="font-size:12px">${l}</div></div>`).join('')}
+        </div>
+        ${i.code==='demo' ? '' : `<div class="muted" style="font-size:12px;margin-top:4px">مدراء الجامعة</div>${admins || '<div class="muted">ما في مدير لهلأ</div>'}
+        <button class="btn ghost sm" style="margin-top:8px" onclick='ownerAddAdmin(${esc(JSON.stringify({id:i.id,name:i.name,dom:i.email_domain}))})'>+ إضافة مدير</button>`}
+      </div>`; }).join('');
+    $('#main').innerHTML = header('لوحة المالك', 'كل الجامعات المشتركة بنزاهة واستخدامها. «استخدموه بالفترة» هو الرقم اللي بتبني عليه فاتورة التأجير.',
+        `<button class="btn" onclick="ownerAddInst()">+ جامعة جديدة</button>`) + `
+      <div class="range">${[[30,'شهر'],[120,'فصل'],[365,'سنة']].map(([d,l]) => `<button class="btn ${ownerDays===d?'':'ghost'} sm" onclick="ownerDays=${d};owner()">${l}</button>`).join('')}</div>
+      <div class="kpis"><div class="kpi"><b>${real.length}</b><span>جامعة مشتركة</span></div>
+        <div class="kpi"><b>${sum('active_students')}</b><span>طالب استخدمه بالفترة</span></div>
+        <div class="kpi"><b>${sum('sessions')}</b><span>جلسة امتحان</span></div></div>` + rows;
+  } catch(e) {
+    if (e.message === 'NZ_FORBIDDEN') { ownerToken = null; sessionStorage.removeItem('nz_owner_token'); }
+    $('#main').innerHTML = header('لوحة المالك') + `<div class="empty">${e.message==='NZ_FORBIDDEN'?'انتهت جلسة المالك. ادخل من جديد بحساب Microsoft.':errMsg(e)}</div>`;
+  }
+}
+async function ownerAdminActive(id, on){
+  try { await orpc('nz_owner_set_admin_active', {p_account:id, p_active:on}); toast(on?'تم التفعيل':'تم الإيقاف'); } catch(e) { toast(errMsg(e)); owner(); }
+}
+function ownerForm(title, fields, onSave){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>${esc(title)}</h3>` + fields.map(f => `<label>${esc(f.label)}</label><input id="${f.id}" ${f.ltr?'dir="ltr"':''} placeholder="${esc(f.ph||'')}">${f.note?`<p class="muted" style="font-size:12px;margin:4px 0 0">${esc(f.note)}</p>`:''}`).join('') +
+    `<div class="err" id="oErr"></div><div class="actions"><button class="btn" id="oSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#oSave').onclick = async ev => { ev.preventDefault(); try { await onSave(); d.close(); owner(); } catch(e) { $('#oErr').textContent = errMsg(e); } };
+  d.showModal();
+}
+function ownerAddInst(){
+  ownerForm('جامعة جديدة', [
+    {id:'oName', label:'اسم الجامعة', ph:'جامعة اليرموك'},
+    {id:'oCode', label:'رمز قصير بالإنجليزي', ph:'yu', ltr:true},
+    {id:'oDom', label:'نطاق إيميل الجامعة', ph:'yu.edu.jo', ltr:true},
+    {id:'oTen', label:'معرّف Microsoft للجامعة (اختياري)', ph:'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', ltr:true, note:'بيلزم عشان طلابها يدخلوا بحساب Microsoft. بتطلبه من قسم تكنولوجيا المعلومات بالجامعة.'},
+  ], async () => { await orpc('nz_owner_create_institution', {p_code:$('#oCode').value, p_name:$('#oName').value,
+      p_email_domain:$('#oDom').value, p_ms_tenant:$('#oTen').value, p_auto_enroll:true}); toast('انضافت الجامعة'); });
+}
+function ownerAddAdmin(i){
+  ownerForm('مدير لـ ' + i.name, [
+    {id:'oAName', label:'الاسم', ph:'د. فلان'},
+    {id:'oAMail', label:'الإيميل الجامعي', ph:'name@' + (i.dom || 'uni.edu.jo'), ltr:true, note:'بيدخل هاي اللوحة بحساب Microsoft بنفس الإيميل، وأول مرة بيفعّل التحقق بخطوتين.'},
+  ], async () => { await orpc('nz_owner_add_admin', {p_institution:i.id, p_full_name:$('#oAName').value, p_email:$('#oAMail').value}); toast('انضاف المدير'); });
+}
+
 // ===================== الجلسات والمحاضر =====================
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const daysAgo = n => new Date(Date.now() - n*864e5 - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -697,7 +819,7 @@ async function exportLog(only){
   a.download = `nazaha-log-${new Date().toISOString().slice(0,10)}.csv`; a.click();
 }
 
-boot();
+msReturn().then(handled => { if (!handled) boot(); });
 </script>
 </body>
 </html>

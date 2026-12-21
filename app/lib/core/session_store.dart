@@ -114,13 +114,18 @@ class SessionStore {
     await _storage.write(key: 'nz_device', value: s.deviceId);
     await _storage.write(key: 'nz_secret', value: s.qrSecret);
     await _storage.write(key: 'nz_account', value: jsonEncode(s.account.toJson()));
+    if (j['owner_token'] is String) await _storage.write(key: 'nz_owner_token', value: j['owner_token'] as String);
     current = s;
     return s;
   }
 
+  /// صاحب النظام: جلسة منفصلة للوحة المالك (بتيجي مع الدخول بحساب Microsoft إذا الإيميل مالك).
+  Future<String?> get ownerToken => _storage.read(key: 'nz_owner_token');
+  Future<void> clearOwner() => _storage.delete(key: 'nz_owner_token');
+
   Future<void> clear() async {
     current = null;
-    for (final k in ['nz_token', 'nz_device', 'nz_secret', 'nz_account']) {
+    for (final k in ['nz_token', 'nz_device', 'nz_secret', 'nz_account', 'nz_owner_token']) {
       await _storage.delete(key: k);
     }
   }
