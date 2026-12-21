@@ -4,13 +4,13 @@ import 'dart:typed_data';
 import 'package:flutter_ble_peripheral/flutter_ble_peripheral.dart';
 import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
 
-/// إعلانات نزاهة بالبلوتوث تُحمَل داخل معرّف خدمة (UUID من 16 بايت)
-/// لأن آيفون لا يسمح بإعلان بيانات المصنّع، بينما يسمح بإعلان معرّفات الخدمات.
+/// Nazaha beacons are packed into a 128-bit service UUID because iOS does not
+/// allow apps to advertise manufacturer data.
 ///
-///   طالب:  4E 5A 01  code(2)  bleId(2)  battery(1)  flags(1)  00...   flags: bit0=مقفول bit1=الشاشة مضاءة
-///   مراقب: 4E 5A 02  code(2)  status(1) endsAt(4 ثوانٍ)       00...   status: 1=تحضير 2=جارٍ 3=انتهى
+///   student: 4E 5A 01  code(2)  bleId(2)  battery(1)  flags(1)  00…   flags: bit0 locked, bit1 screen on
+///   proctor: 4E 5A 02  code(2)  status(1) endsAt(4, epoch s)    00…   status: 1 preparing, 2 running, 3 ended
 ///
-/// نفس الصيغة مكتوبة في الكود الأصلي: NazahaBeacon.kt و NazahaLock.swift.
+/// Mirrored in NazahaBeacon.kt and NazahaLock.swift; change all three together.
 class NzBeacon {
   final int kind;
   final int code;
@@ -88,7 +88,7 @@ class BleService {
   StreamSubscription<DiscoveredDevice>? _scanSub;
   String? _advertising;
 
-  /// يمسح كل الأجهزة القريبة. onDevice لكل جهاز (لفحص الأجهزة الغريبة)، onBeacon لإعلانات نزاهة فقط.
+  /// [onDevice] receives every advertisement; [onBeacon] only Nazaha beacons.
   void startScan({void Function(DiscoveredDevice d)? onDevice, void Function(NzBeacon b)? onBeacon}) {
     stopScan();
     try {
@@ -124,11 +124,11 @@ class BleService {
     }
   }
 
-  /// إعلان المراقب: يعرف به هاتف الطالب (حتى بلا إنترنت) أن الامتحان بدأ ومتى ينتهي.
+  /// Lets student phones learn the exam state and end time with no network.
   Future<void> advertiseProctor({required int code, required int status, DateTime? endsAt}) =>
       _advertise(NzBeacon.proctorUuid(code: code, status: status, endsAt: endsAt));
 
-  /// إعلان الطالب من Dart (آيفون في المقدّمة). على أندرويد تعلن الخدمة الأصلية حتى والشاشة مطفأة.
+  /// Used on iOS in the foreground; Android advertises from the native service, even screen-off.
   Future<void> advertiseStudent({required int code, required int bleId, required int battery, required int flags}) =>
       _advertise(NzBeacon.studentUuid(code: code, bleId: bleId, battery: battery, flags: flags));
 

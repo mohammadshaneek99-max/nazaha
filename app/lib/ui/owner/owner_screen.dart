@@ -10,8 +10,8 @@ import '../../main.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// لوحة المالك: كل الجامعات المشتركة واستخدامها (للتأجير)، وإضافة جامعة ومديرها.
-/// بتظهر بس لصاحب النظام، وجلستها منفصلة عن حسابه كطالب.
+/// Platform-owner console: per-institution usage (the basis for licence billing).
+/// Uses its own owner token, separate from the signed-in student session.
 class OwnerScreen extends StatefulWidget {
   const OwnerScreen({super.key});
 
@@ -62,7 +62,6 @@ class _OwnerScreenState extends State<OwnerScreen> {
     }
   }
 
-  /// التجربة (الجامعة التجريبية والبوتات) لصاحب النظام بس، للعرض على الناس.
   Future<void> _openDemo(String role) async {
     final ok = await confirm(
       context,

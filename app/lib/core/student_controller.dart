@@ -47,7 +47,7 @@ class StudentSession {
   String get title => [courseName, hallName].whereType<String>().where((e) => e.isNotEmpty).join(' - ');
 }
 
-/// عقل تطبيق الطالب: نبض، قرار القفل، أحداث، ووضع عدم الاتصال بالبلوتوث.
+/// Student-side loop: heartbeat, lock decisions, event queue and the offline Bluetooth fallback.
 class StudentController extends ChangeNotifier {
   StudentController({required this.onSignedOut});
   final VoidCallback onSignedOut;
@@ -75,7 +75,7 @@ class StudentController extends ChangeNotifier {
   }
 
   void pauseLight() {
-    // عند ذهاب التطبيق للخلفية: أندرويد يكمل النبض من الخدمة الأصلية
+    // On Android the native service keeps the heartbeat going in the background.
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 15), (_) => _tick());
   }
@@ -100,12 +100,10 @@ class StudentController extends ChangeNotifier {
       } catch (_) {}
       native = await LockBridge.instance.state();
 
-      // 1) أحداث الكود الأصلي → طابور → الخادم
       final ev = await LockBridge.instance.drainEvents();
       if (ev.isNotEmpty) await _enqueue(ev);
       await _flushQueue(s.token);
 
-      // 2) النبض والحالة
       final t0 = DateTime.now();
       Map<String, dynamic> res;
       try {
@@ -135,21 +133,20 @@ class StudentController extends ChangeNotifier {
         return;
       }
 
-      // 3) قرار القفل
       final sj = res['session'];
       session = sj == null ? null : StudentSession.fromJson(Map<String, dynamic>.from(sj as Map), Map<String, dynamic>.from(res['me'] as Map));
       final sess = session;
 
       if (sess != null) {
-        // صاحب النظام معفى (ظاهر للمراقب ومسجّل بالمحضر): ما بينقفل جواله
+        // Platform owners are exempt; the exemption is visible to proctors and recorded.
         final exempt = sess.myStatus == 'exempt';
         final active = !exempt && sess.myState != 'no_device' && sess.myState != 'finished';
         final running = active &&
             sess.status == 'running' &&
             sess.endsAt != null &&
             sess.endsAt!.isAfter(ServerClock.now());
-        // القفل يبلش من لحظة المسح: قبل ما يكبس الدكتور «ابدأ» الجلسة «تحضير» وما إلها وقت نهاية،
-        // فنحط نهاية مؤقتة (مدة الامتحان + ساعة) وبنعدّلها للوقت الحقيقي أول ما يبدأ.
+        // Lock from check-in. A preparing session has no end time yet, so use duration + 1 h
+        // and correct it as soon as the proctor starts the exam.
         final waiting = active && sess.status == 'preparing';
         final DateTime? lockEnd = running
             ? sess.endsAt
@@ -172,7 +169,6 @@ class StudentController extends ChangeNotifier {
           native = await LockBridge.instance.state();
         }
         if (native.locked) LockBridge.instance.setRunning(running);
-        // انتهى الامتحان، أو فكّ المراقب قفل هذا الطالب وحده
         if ((exempt || sess.status == 'ended' || sess.myState == 'finished') && native.locked) {
           await LockBridge.instance.stopLock();
           native = await LockBridge.instance.state();
@@ -184,7 +180,7 @@ class StudentController extends ChangeNotifier {
             );
           }
         }
-        // المراقب وافق على طلب الإطفاء: نبلّغ الطالب حتى لو شاشته مطفأة
+        // Notify even with the screen off: the student is waiting to power down.
         if (sess.powerApproved && !_powerNotified.contains(sess.id)) {
           _powerNotified.add(sess.id);
           LockBridge.instance.notify('المراقب وافق', 'بتقدر تطفي جوالك هلأ بدون ما ينحسب عليك');
@@ -192,7 +188,7 @@ class StudentController extends ChangeNotifier {
         await LockBridge.instance.setPowerApproved(sess.powerApproved);
         powerRequested = sess.myState == 'power_requested';
 
-        // آيفون: الإعلان بالبلوتوث من Dart حين يكون التطبيق في المقدّمة
+        // iOS advertises from Dart while foregrounded; Android advertises natively.
         if (Platform.isIOS && sess.status != 'ended' && sess.bleId > 0) {
           await BleService.instance.advertiseStudent(
             code: sess.bleCode, bleId: sess.bleId, battery: battery,
@@ -201,7 +197,7 @@ class StudentController extends ChangeNotifier {
         }
       } else {
         if (Platform.isIOS) await BleService.instance.stopAdvertising();
-        // انتهت الجلسة أو حُذفت والجهاز ما زال مقفولاً من الخادم: افتحه
+        // Session ended or was deleted while the device is still locked by the server.
         if (native.locked && (native.sessionId == null || !native.sessionId!.startsWith('ble-'))) {
           await LockBridge.instance.stopLock();
           native = await LockBridge.instance.state();
@@ -229,17 +225,17 @@ class StudentController extends ChangeNotifier {
     }
   }
 
-  // ---------- وضع عدم الاتصال: يقفل عند رؤية إعلان «جارٍ» من جهاز المراقب ----------
+  // Offline fallback: lock on a "running" beacon from the proctor's phone.
   void _startBleFallback() {
     if (_bleScanning) return;
     _bleScanning = true;
     BleService.instance.startScan(onBeacon: (b) async {
       if (b.kind != 2 || b.status != 2 || b.endsAt == null) return;
-      if (b.rssi < -85) return; // ليس في نفس القاعة
+      if (b.rssi < -85) return; // not in the same hall
       if (!b.endsAt!.isAfter(DateTime.now())) return;
       if (native.locked) return;
-      // إن عرفنا جلسة الطالب من آخر اتصال، نقفل فقط على إعلان نفس الجلسة.
-      // إن لم نعرفها (لم يتصل منذ المسح)، نقفل فقط إن كان جهاز المراقب قريباً جداً (نفس القاعة).
+      // Known session: only that session's beacon counts. Unknown (no contact since
+      // check-in): require the proctor's phone to be very close.
       final known = session;
       if (known != null && known.status != 'ended') {
         if (known.bleCode != b.code) return;
@@ -265,7 +261,6 @@ class StudentController extends ChangeNotifier {
     BleService.instance.stopScan();
   }
 
-  // ---------- طلب الإطفاء ----------
   Future<void> requestPowerOff(bool cancel) async {
     final s = SessionStore.instance.current;
     if (s == null) return;
@@ -275,7 +270,7 @@ class StudentController extends ChangeNotifier {
     await _tick();
   }
 
-  // ---------- طابور الأحداث (يبقى بعد إعادة التشغيل) ----------
+  // Event queue, persisted so events survive an app restart.
   static const _qKey = 'nz_event_queue';
 
   Future<void> _enqueue(List<Map<String, dynamic>> events) async {
@@ -306,7 +301,7 @@ class StudentController extends ChangeNotifier {
           left.addAll(q.sublist(i));
           break;
         }
-        // خطأ غير شبكي (حدث غير صالح): نتجاهله
+        // Non-network error means the server rejected the event; retrying cannot help.
       }
     }
     await p.setStringList(_qKey, left);

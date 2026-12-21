@@ -6,7 +6,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'sweep_screen.dart';
 
-/// مسح رمز QR للطالب. بعد كل طالب يعود تلقائياً لاستقبال الطالب التالي.
+/// Returns to the camera after each student so a queue can be checked in quickly.
 class ScanScreen extends StatefulWidget {
   final ProctorController controller;
   const ScanScreen({super.key, required this.controller});
@@ -70,7 +70,6 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 }
 
-/// نتيجة المسح: اسم الطالب ورقمه ومقعده، ثم «افحص».
 class StudentFoundScreen extends StatefulWidget {
   final ProctorController controller;
   final Map<String, dynamic> student;
@@ -127,7 +126,7 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
             Text('${s['university_number']}${s['faculty'] != null ? ' · ${s['faculty']}' : ''}',
                 style: const TextStyle(color: Nz.muted)),
             const SizedBox(height: 14),
-            // تأكيد مباشر: هل جوال الطالب انقفل فعلاً؟ (بيتحدث كل 3 ثواني)
+            // Live confirmation that the student's phone actually locked (polled every 3 s).
             AnimatedBuilder(
               animation: widget.controller,
               builder: (_, __) {

@@ -16,8 +16,8 @@ class MsAuthError implements Exception {
   String toString() => '$code $message';
 }
 
-/// دخول Microsoft على الآيفون بدون مكتبات وسيطة:
-/// نافذة النظام (ASWebAuthenticationSession) بترجّع رابط العودة، وإحنا منبدّل الرمز بـ id_token مباشرة (PKCE).
+/// Microsoft sign-in on iOS without a wrapper library: ASWebAuthenticationSession
+/// returns the redirect and the code is exchanged for an id_token with PKCE.
 class MsAuth {
   static const _ch = MethodChannel('nazaha/lock');
 
@@ -26,7 +26,7 @@ class MsAuth {
     return base64UrlEncode(List<int>.generate(bytes, (_) => r.nextInt(256))).replaceAll('=', '');
   }
 
-  /// بيرجّع id_token. onStep بيبلّغ عن كل مرحلة عشان التشخيص.
+  /// [onStep] reports each stage for diagnostics.
   static Future<String> signIn({void Function(String step)? onStep}) async {
     final tenant = AppConfig.msTenant;
     final verifier = _rand(48);

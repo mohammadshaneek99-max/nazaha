@@ -1,26 +1,25 @@
-/// إعدادات التطبيق. كل قيمة يمكن تغييرها وقت البناء:
-/// flutter build apk --dart-define=NZ_INSTITUTION=yu --dart-define=NZ_MS_CLIENT_ID=...
+/// Build-time configuration. Every value can be overridden with --dart-define:
+/// flutter build ipa --dart-define=NZ_INSTITUTION=yu
 class AppConfig {
   static const supabaseUrl = String.fromEnvironment(
     'NZ_SUPABASE_URL',
     defaultValue: 'https://bzzpanwrwcxgjtainpwn.supabase.co',
   );
 
-  /// المفتاح العام (publishable) — آمن للتضمين في التطبيق.
+  /// Publishable key: safe to ship; all access goes through SECURITY DEFINER functions.
   static const supabaseKey = String.fromEnvironment(
     'NZ_SUPABASE_KEY',
     defaultValue: 'sb_publishable_K8YPHAg4TvQguB7V8s_tSg_DEQ5eZX0',
   );
 
-  /// رمز الجامعة الافتراضي (يُغيَّر لكل جامعة عند البيع).
-  // النسخة الحقيقية: الجامعة الهاشمية. للعرض التجريبي (بوتات وتجربة سريعة) ابنِ بـ --dart-define=NZ_INSTITUTION=demo
+  /// Institution code this build signs in to. `demo` builds expose the one-tap trial.
   static const institution = String.fromEnvironment('NZ_INSTITUTION', defaultValue: 'hu');
 
-  /// Microsoft Entra ID. القيم الفعلية بتيجي من السيرفر (nz_app_config) عشان نقدر نشغّل الزر
-  /// أو نغيّر التسجيل بدون نسخة جديدة. الزر مخفي لحد ما السيرفر يحكي enabled.
+  /// Entra ID values are overridden by nz_app_config so the sign-in button can be
+  /// switched or re-pointed without shipping a build. Hidden until the server enables it.
   static String msClientId = const String.fromEnvironment('NZ_MS_CLIENT_ID', defaultValue: 'aab2d0aa-31d7-461c-9c29-bc0c19f82602');
 
-  /// مستأجر طلاب الجامعة الهاشمية. لازم مستأجر محدد (مش organizations) عشان التحقق من المُصدر على الآيفون.
+  /// A concrete tenant (not `organizations`) is required to validate the token issuer on iOS.
   static String msTenant = const String.fromEnvironment('NZ_MS_TENANT', defaultValue: '5cb6ce2a-2f85-4834-8578-a9a8caac5d6f');
   static const msRedirect = String.fromEnvironment(
     'NZ_MS_REDIRECT',
@@ -29,13 +28,12 @@ class AppConfig {
 
   static bool microsoftEnabled = false;
 
-  /// زر «تجربة سريعة» بشاشة الدخول. صاحب النظام بيشغّله من لوحته (وقت مراجعة Apple أو عرض)
-  /// وبيطفيه بعدها، بدون نسخة جديدة. بنسخة demo ظاهر دايماً.
+  /// Toggled by the platform owner (App Review, live demos) without a new build.
   static bool demoButton = false;
 
   static bool get showDemo => institution == 'demo' || demoButton;
 
-  /// بيطبّق الإعدادات اللي رجعت من السيرفر. بيتجاهل أي قيمة شكلها غلط.
+  /// Applies server config; malformed values are ignored rather than trusted.
   static void applyRemote(Map<String, dynamic> j) {
     demoButton = j['demo_button'] == true;
     final m = j['microsoft'];
@@ -47,11 +45,11 @@ class AppConfig {
     microsoftEnabled = m['enabled'] == true && msClientId.isNotEmpty;
   }
 
-  /// رابط سياسة الخصوصية المنشورة (مطلوب في متجري Apple وGoogle).
+  /// Public privacy policy, required by both app stores.
   static const privacyUrl = String.fromEnvironment('NZ_PRIVACY_URL', defaultValue: 'https://mohammadshaneek99-max.github.io/nazaha/privacy.html');
 
   static const appVersion = '1.0.0';
 
-  // معرّف الشركة في إعلانات البلوتوث (0xFFFF مخصص للتجارب؛ استبدله بمعرّف مسجّل عند النشر التجاري)
+  // 0xFFFF is the Bluetooth SIG test ID; replace with an assigned company ID before commercial release.
   static const bleCompanyId = 0xFFFF;
 }

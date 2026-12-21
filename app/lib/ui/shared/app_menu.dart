@@ -10,7 +10,6 @@ import 'legal_screen.dart';
 import '../owner/owner_screen.dart';
 import '../student/record_screen.dart';
 
-/// القائمة الجانبية (☰): الحساب، الخصوصية، الشروط، المساعدة، حذف الحساب، تسجيل الخروج.
 class AppMenu extends StatelessWidget {
   const AppMenu({super.key});
 

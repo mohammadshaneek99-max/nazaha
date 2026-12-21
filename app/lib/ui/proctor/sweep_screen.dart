@@ -10,10 +10,9 @@ import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// فحص الأجهزة: المراقب يمرّر هاتفه من الكتف إلى الركبة.
-/// يجمع حساسين:
-///  1) المغناطيسي: كل هاتف/سماعة فيه مغناطيس (حتى لو مطفأ). يُقاس الفرق عن قراءة المعايرة.
-///  2) البلوتوث: أي جهاز قريب جداً (إشارة قوية) ليس من أجهزة نزاهة.
+/// Body sweep: the proctor passes the phone from shoulder to knee. Two signals:
+///  1. Magnetometer delta from the calibration baseline (speakers carry magnets even when off).
+///  2. Any very close Bluetooth device that is not a Nazaha beacon.
 class SweepScreen extends StatefulWidget {
   final ProctorController controller;
   final String accountId;
@@ -25,16 +24,16 @@ class SweepScreen extends StatefulWidget {
 }
 
 class _SweepScreenState extends State<SweepScreen> {
-  // عتبات قابلة للمعايرة في القاعة الحقيقية
-  static const double magThreshold = 35; // µT فوق قراءة المعايرة
-  static const int bleCloseRssi = -50;   // dBm: أقرب من ~20-30 سم تقريباً
+  // Tuned in a real hall; revisit if halls report false positives.
+  static const double magThreshold = 35; // µT above baseline
+  static const int bleCloseRssi = -50; // dBm, roughly 20–30 cm
 
   StreamSubscription<MagnetometerEvent>? _magSub;
   final List<double> _calib = [];
   double? _baseline;
-  double _current = 0;   // الفرق الحالي (منعّم)
-  double _peak = 0;      // أعلى فرق خلال الفحص
-  final Map<String, int> _bleClose = {}; // جهاز غريب قريب -> أقوى إشارة
+  double _current = 0;
+  double _peak = 0;
+  final Map<String, int> _bleClose = {}; // device id -> strongest RSSI
   bool _detected = false;
   bool _saving = false;
   DateTime? _lastBuzz;
@@ -45,8 +44,8 @@ class _SweepScreenState extends State<SweepScreen> {
     _magSub = magnetometerEventStream(samplingPeriod: SensorInterval.gameInterval).listen(_onMag, onError: (_) {});
     BleService.instance.startScan(onDevice: (d) {
       if (d.rssi < bleCloseRssi) return;
-      if (NzBeacon.parse(d) != null) return; // أجهزة نزاهة (هاتف الطالب المقفول أو مراقب آخر)
-      if (_baseline == null) return; // لا نحسب ما ظهر قبل بدء الفحص
+      if (NzBeacon.parse(d) != null) return;
+      if (_baseline == null) return;
       _bleClose[d.id] = math.max(_bleClose[d.id] ?? -200, d.rssi);
       if (!_detected) _flag();
     });
@@ -65,7 +64,7 @@ class _SweepScreenState extends State<SweepScreen> {
     if (_baseline == null) {
       _calib.add(mag);
       if (_calib.length >= 40) {
-        // وسيط قراءات أول ثانيتين تقريباً = المجال الطبيعي للقاعة
+        // Median of the first ~2 s is the hall's ambient field.
         final s = [..._calib]..sort();
         _baseline = s[s.length ~/ 2];
         HapticFeedback.lightImpact();

@@ -1,17 +1,17 @@
 import 'package:flutter/foundation.dart';
 
-/// كاشف الأجهزة: يجمع إشارات البلوتوث حول جوال المراقب ويرتّبها من الأقوى للأضعف.
+/// Aggregates nearby Bluetooth advertisements, strongest first.
 ///
-/// حدود معروفة (مكتوبة بصراحة للمراقب بالشاشة):
-///  - جهاز مطفأ أو بلوتوثه مسكّر ما بيطلع إشارة، فما بينكشف هون (فحص الطالب بالمغناطيس بيغطي جزء منه).
-///  - الجوالات بتغيّر عنوانها كل فترة، فنفس الجهاز ممكن يطلع بعنوانين على مدى ربع ساعة.
-///  - جوال الطالب المقفول نفسه ممكن يطلع بإشارات غير إشارة نزاهة، فالقائمة دليل للتفتيش، مش حكم.
+/// Known limits (also stated to the proctor on screen):
+///  - Powered-off devices or devices with Bluetooth off are invisible here; the sweep covers part of that.
+///  - Phones rotate their address, so one device can appear twice within ~15 min.
+///  - A locked student phone can emit non-Nazaha advertisements too: the list guides a search, it is not a verdict.
 class RadarDevice {
   final String id;
   String name;
   String kind;
-  bool suspicious; // جوال/سماعة/ساعة: الأجهزة اللي بتنفع للغش
-  double rssi; // منعّمة
+  bool suspicious; // phones, earbuds, watches
+  double rssi; // smoothed
   int best;
   int hits = 0;
   DateTime lastSeen;
@@ -26,7 +26,7 @@ class RadarDevice {
     required this.lastSeen,
   });
 
-  /// تقدير تقريبي للمسافة من قوة الإشارة. البلوتوث بيتأثر بالأجسام، فهو تقدير مش قياس.
+  /// Rough distance from RSSI; bodies and furniture attenuate the signal, so treat it as an estimate.
   String get distance {
     if (rssi >= -55) return 'قريب جداً';
     if (rssi >= -70) return 'قريب';
@@ -34,7 +34,7 @@ class RadarDevice {
     return 'بعيد';
   }
 
-  /// من 0 (بعيد) إلى 1 (لاصق بالجوال).
+  /// 0 (far) to 1 (touching).
   double get level => ((rssi + 95) / 60).clamp(0.0, 1.0);
 }
 
@@ -44,20 +44,20 @@ class DeviceRadar extends ChangeNotifier {
   final DateTime Function() _now;
   final Map<String, RadarDevice> _all = {};
 
-  /// أجهزة المراقب والقاعة اللي انحفظت قبل دخول الطلاب. بتضل محفوظة طول ما التطبيق مفتوح لنفس الجلسة.
+  /// Devices present before students arrived (projector, proctor's own gear), kept per session.
   static final Map<String, Set<String>> _ignoredBySession = {};
   String _session = '';
   Set<String> get _ignored => _ignoredBySession.putIfAbsent(_session, () => <String>{});
 
-  static const int minRssi = -92; // أضعف من هيك ضجيج من برا القاعة
+  static const int minRssi = -92; // weaker is usually outside the hall
   static const Duration stale = Duration(seconds: 12);
-  static const int minHits = 2; // جهاز لازم ينسمع مرتين على الأقل عشان ما نعرض ضجيج لحظي
+  static const int minHits = 2; // filters one-off noise
 
   void bindSession(String sessionId) => _session = sessionId;
 
   int get ignoredCount => _ignored.length;
 
-  /// كل إعلان بلوتوث بيمر من هون. isNazaha: إعلان نزاهة (جوال طالب أو مراقب) فما بنعدّه.
+  /// Nazaha beacons (students, other proctors) are excluded.
   void feed({
     required String id,
     required String name,
@@ -75,7 +75,7 @@ class DeviceRadar extends ChangeNotifier {
         rssi: rssi.toDouble(), best: rssi, lastSeen: now,
       )..hits = 1;
     } else {
-      // إذا الجهاز غاب، منبلش التنعيم من جديد بدل ما نسحب قراءة قديمة.
+      // Restart smoothing after a gap instead of dragging a stale reading along.
       final fresh = now.difference(d.lastSeen) > const Duration(seconds: 5);
       d.rssi = fresh ? rssi.toDouble() : d.rssi * 0.65 + rssi * 0.35;
       if (rssi > d.best) d.best = rssi;
@@ -96,7 +96,6 @@ class DeviceRadar extends ChangeNotifier {
 
   bool isFresh(RadarDevice d) => _now().difference(d.lastSeen) <= stale;
 
-  /// الأجهزة الحالية غير المتجاهلة، الأقوى أولاً.
   List<RadarDevice> visible() {
     final now = _now();
     _all.removeWhere((_, d) => now.difference(d.lastSeen) > const Duration(minutes: 2));
@@ -107,7 +106,7 @@ class DeviceRadar extends ChangeNotifier {
     return list;
   }
 
-  /// «القاعة فاضية»: كل جهاز ظاهر هسا (جهاز المراقب، البروجكتر...) بنتجاهله.
+  /// "Hall is empty": ignore everything visible right now.
   int ignoreCurrent() {
     final v = visible();
     _ignored.addAll(v.map((d) => d.id));
@@ -128,8 +127,8 @@ class DeviceRadar extends ChangeNotifier {
   @visibleForTesting
   static void resetAll() => _ignoredBySession.clear();
 
-  /// نوع الجهاز من اسمه وبيانات الشركة المصنّعة. تقدير، مش تأكيد.
-  /// الأسماء مقصود تكون أسماء أجهزة (آيفون، لابتوب، سماعة...) وما فيها ذكر لطريقة الكشف.
+  /// Best-effort device type from name and manufacturer data.
+  /// Labels name the device only, never the detection method.
   static (String, bool) classify(String name, Uint8List md) {
     final n = name.toLowerCase();
     if (RegExp(r'airpods|buds|earbud|headphone|headset|earphone|سماع').hasMatch(n)) return ('سماعة أذن', true);
@@ -169,7 +168,6 @@ class DeviceRadar extends ChangeNotifier {
     return ('جهاز غير معروف', false);
   }
 
-  /// نوع الأيقونة للجهاز (للعرض بس).
   static String iconKind(String kind) {
     if (kind.contains('سماعة أذن') || kind.contains('AirPods')) return 'earbuds';
     if (kind.contains('سماعة')) return 'speaker';

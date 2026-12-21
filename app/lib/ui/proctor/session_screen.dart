@@ -13,7 +13,7 @@ import 'hall_scan_screen.dart';
 import 'live_view.dart';
 import 'scan_screen.dart';
 
-/// جلسة القاعة: قبل البدء (عدّاد المسح + زرّان) ← أثناء الامتحان ← انتهى.
+/// Hall session lifecycle: preparing → running → ended.
 class SessionScreen extends StatefulWidget {
   final String sessionId;
   const SessionScreen({super.key, required this.sessionId});
@@ -24,7 +24,7 @@ class SessionScreen extends StatefulWidget {
 class _SessionScreenState extends State<SessionScreen> {
   late final ProctorController _c = ProctorController(widget.sessionId);
   bool _busy = false;
-  bool _acting = false; // كبسة ثانية وقت ما الأولى لسه شغّالة بتنهمل
+  bool _acting = false; // ignores double taps while a call is in flight
 
   @override
   void initState() {
@@ -33,7 +33,7 @@ class _SessionScreenState extends State<SessionScreen> {
     _askBluetooth().whenComplete(_c.start);
   }
 
-  /// المراقب يحتاج البلوتوث للإعلان عن الجلسة والتقاط نبضات الطلاب وفحص الأجهزة.
+  /// Bluetooth carries the offline session beacon and student heartbeats.
   Future<void> _askBluetooth() async {
     try {
       if (Platform.isAndroid) {
@@ -76,7 +76,7 @@ class _SessionScreenState extends State<SessionScreen> {
     }
   }
 
-  /// الحساب التجريبي بس: طلاب وهميين (لحد 40) عشان العرض يبين قاعة مليانة.
+  /// Demo institution only: fills the hall with up to 40 simulated students.
   bool get _isDemo => SessionStore.instance.current?.account.institutionCode == 'demo';
 
   Future<void> _addBots() async {

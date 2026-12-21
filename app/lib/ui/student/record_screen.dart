@@ -5,7 +5,7 @@ import '../../core/session_store.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// سجل امتحانات الطالب: نتيجة كل امتحان، والاعتراض على المخالفة خلال 14 يوم.
+/// Exam history; violations can be appealed within 14 days (enforced server-side).
 class RecordScreen extends StatefulWidget {
   const RecordScreen({super.key});
 

@@ -10,7 +10,7 @@ import '../../core/student_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// شاشة الحجز أثناء الامتحان: داكنة، عداد دائري كبير، لا رجوع ولا تنقل.
+/// Exam lock screen: no back navigation, server-timed countdown.
 class LockedScreen extends StatefulWidget {
   final StudentController controller;
   const LockedScreen({super.key, required this.controller});
@@ -55,7 +55,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    // انمسح الطالب والجوال مقفول، بس الدكتور لسا ما كبس «ابدأ الامتحان»
+    // Checked in and locked, but the proctor has not started the exam yet.
     final waiting = c.session?.status == 'preparing';
     final left = ServerClock.remaining(c.lockEndsAt);
     final totalMin = c.session?.durationMin ?? 0;
@@ -194,7 +194,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
   }
 }
 
-/// تنبيه للطالب: الجهاز مش مقفول فعلياً، والمراقب بيشوفه أحمر لحد ما يكمّل القفل.
+/// Lock requested but not enforced; the proctor sees the student in red until it is.
 class _NotEnforcedNote extends StatelessWidget {
   final bool ios;
   const _NotEnforcedNote({required this.ios});

@@ -10,7 +10,7 @@ import '../../core/server_clock.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// أثناء الامتحان: العدّاد + قائمة الطلاب (الحالات الحمراء أولاً). الضغط على طالب يفتح القرار.
+/// Running exam: countdown and roster, red statuses first.
 class LiveView extends StatefulWidget {
   final ProctorController controller;
   const LiveView({super.key, required this.controller});
@@ -42,7 +42,7 @@ class _LiveViewState extends State<LiveView> {
     if (_deciding) return;
     final info = StatusInfo.of(s.status);
     final isPower = s.status == 'power_requested';
-    // «لم يُرصد بالبلوتوث» برتقالي بس بيحتاج قرار: المراقب بيتأكد بعينه وبيقبل أو بيسجّل مخالفة
+    // `unseen` is amber but still needs a decision: the proctor checks in person.
     final actionable = info.red || isPower || s.status == 'unseen' || s.status == 'asleep_check';
     final decision = await showModalBottomSheet<String>(
       context: context,
@@ -122,7 +122,6 @@ class _LiveViewState extends State<LiveView> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     final left = ServerClock.remaining(c.session?.endsAt);
-    // اهتزاز عند ظهور حالة حمراء جديدة
     if (c.redCount > _lastRed) HapticFeedback.heavyImpact();
     _lastRed = c.redCount;
     return Column(children: [

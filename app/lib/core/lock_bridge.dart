@@ -4,9 +4,9 @@ import 'package:flutter/services.dart';
 
 import '../config.dart';
 
-/// جسر إلى كود القفل الأصلي:
-/// أندرويد: android/app/src/main/kotlin/jo/nazaha/*.kt
-/// آيفون:   ios/Runner/AppDelegate.swift (class NazahaLock)
+/// Bridge to the native lock implementations:
+/// Android: android/app/src/main/kotlin/jo/nazaha/*.kt
+/// iOS:     ios/Runner/AppDelegate.swift (NazahaLock)
 class LockBridge {
   LockBridge._();
   static final LockBridge instance = LockBridge._();
@@ -23,7 +23,7 @@ class LockBridge {
     }
   }
 
-  /// يمرر بيانات الاتصال حتى يرسل الكود الأصلي النبض في الخلفية.
+  /// Native code needs the token to keep sending heartbeats in the background.
   Future<void> configure(String token) => _call('configure', {
         'url': AppConfig.supabaseUrl,
         'key': AppConfig.supabaseKey,
@@ -33,7 +33,7 @@ class LockBridge {
 
   Future<void> clear() => _call('clear');
 
-  /// الأذونات المطلوبة وحالتها. المفاتيح تختلف حسب النظام.
+  /// Keys differ per platform.
   Future<Map<String, bool>> permissions() async {
     final r = await _call<Map>('permissions');
     if (r == null) return {};
@@ -60,16 +60,15 @@ class LockBridge {
 
   Future<void> stopLock() => _call('stopLock');
 
-  /// آيفون: التطبيق بيضل شغّال بالخلفية (المراقب والامتحان جاري) عشان يوصله الجرس وجواله مقفول.
+  /// iOS: keeps the app alive in the background so proctor alarms still fire.
   Future<void> keepAlive(bool on) => _call('keepAlive', {'on': on});
 
-  /// الطالب: الامتحان بدأ فعلاً (مش بس انمسح)، فالجرس بيرن إذا طلع من التطبيق.
+  /// Arms the leave-app bell only once the exam has started, not at check-in.
   Future<void> setRunning(bool v) => _call('setRunning', {'value': v});
 
-  /// جرس قوي بيشتغل حتى على الصامت.
+  /// Plays on the alarm channel, so it is audible in silent mode.
   Future<void> ring([String sound = 'doctor_chime']) => _call('ring', {'sound': sound});
 
-  /// إشعار على الجوال (بيبين لما التطبيق مش مفتوح قدامه).
   Future<void> notify(String title, String body) => _call('notify', {'title': title, 'body': body});
 
   Future<void> setPowerApproved(bool v) => _call('setPowerApproved', {'value': v});
@@ -79,7 +78,7 @@ class LockBridge {
     if (r == null) return const NativeLockState(locked: false);
     return NativeLockState(
       locked: r['locked'] == true,
-      // النسخ الأصلية القديمة ما بترجع enforced: نعتبرها مثل locked
+      // Older native builds do not report `enforced`; treat them as enforced when locked.
       enforced: r.containsKey('enforced') ? r['enforced'] == true : r['locked'] == true,
       endsAt: r['endsAtMs'] is int ? DateTime.fromMillisecondsSinceEpoch(r['endsAtMs'] as int) : null,
       title: r['title'] as String?,
@@ -88,7 +87,7 @@ class LockBridge {
     );
   }
 
-  /// الأحداث المخزنة في الكود الأصلي (محاولة خروج، إطفاء، إقلاع...).
+  /// Events queued natively while Dart was not running (exit attempts, shutdowns, boots).
   Future<List<Map<String, dynamic>>> drainEvents() async {
     final r = await _call<List>('drainEvents');
     if (r == null) return [];
@@ -97,18 +96,18 @@ class LockBridge {
 
   Future<int?> battery() => _call<int>('battery');
 
-  /// آيفون: هل «الوصول الموجّه» شغّال هسا؟ (أندرويد ما بيحتاجه: يرجع true)
+  /// Always true on Android, which does not use Guided Access.
   Future<bool> guidedAccessOn() async => (await _call<bool>('guidedAccess')) ?? true;
 
   static bool get supported => Platform.isAndroid || Platform.isIOS;
 }
 
 class NativeLockState {
-  /// الامتحان جارٍ على الجهاز (التطبيق طلب القفل).
+  /// The app has requested a lock.
   final bool locked;
 
-  /// القفل مطبّق فعلاً: وضع الامتحان أو الوصول الموجّه (آيفون)، أو خدمة الحارس (أندرويد).
-  /// المراقب ما بيشوف «مقفول» إلا إذا هذا صحيح.
+  /// The lock is actually enforced (Assessment Mode / Guided Access, or the Android guard service).
+  /// Proctors only ever see "locked" when this is true.
   final bool enforced;
   final DateTime? endsAt;
   final String? title;

@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// بيانات الدخول المحفوظة على الجهاز بشكل مشفّر.
+/// Credentials persisted in the platform keystore.
 class Account {
   final String id;
-  final String role; // student | proctor | admin
+  final String role; // student | proctor | admin | dean
   final String fullName;
   final String? number;
   final String? faculty;
@@ -119,7 +119,7 @@ class SessionStore {
     return s;
   }
 
-  /// صاحب النظام: جلسة منفصلة للوحة المالك (بتيجي مع الدخول بحساب Microsoft إذا الإيميل مالك).
+  /// Issued alongside a Microsoft sign-in when the account is a platform owner.
   Future<String?> get ownerToken => _storage.read(key: 'nz_owner_token');
   Future<void> clearOwner() => _storage.delete(key: 'nz_owner_token');
 
@@ -130,7 +130,7 @@ class SessionStore {
     }
   }
 
-  // v3: الأذونات بتنطلب مرة ثانية (أندرويد صار يطلب البلوتوث والإشعارات فعلاً، 21 ديسمبر 2026)
+  // Bumped to v3 so existing Android installs are prompted for Bluetooth and notifications.
   Future<bool> get permissionsDone async => (await _storage.read(key: 'nz_perms_done_v3')) == '1';
   Future<void> setPermissionsDone() => _storage.write(key: 'nz_perms_done_v3', value: '1');
 }

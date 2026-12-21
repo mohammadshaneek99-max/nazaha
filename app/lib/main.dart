@@ -20,7 +20,7 @@ Future<void> main() async {
   final s = await SessionStore.instance.load();
   Widget home;
   if (s == null) {
-    // منجيب إعداد «الدخول بحساب الجامعة» قبل ما تنرسم شاشة الدخول، عشان ما تطلع بشكل وتتبدّل لشكل ثاني.
+    // Loaded before first frame so the login screen does not reflow when the Microsoft button appears.
     await RemoteConfig.loadCached();
     await RemoteConfig.refresh(const Duration(milliseconds: 2500));
     home = const LoginScreen();
@@ -31,16 +31,15 @@ Future<void> main() async {
   runApp(NazahaApp(home: home));
 }
 
-/// الشاشة الأولى حسب الدور.
 Future<Widget> homeFor(SessionData s) async {
   if (s.account.isStudent) {
-    // بدون شاشة أذونات: الطالب بيدخل دغري. أذونات النظام (بلوتوث، إشعارات) بتنطلب بكبسة من الشاشة الرئيسية.
+    // No permissions gate: system prompts are requested from the home screen instead.
     return const StudentHome();
   }
   return const ProctorHome();
 }
 
-/// تسجيل خروج من أي مكان (عند انتهاء الجلسة أو تسجيل الدخول من جهاز آخر).
+/// Used when the session expires or the account signs in on another device.
 Future<void> signOutToLogin() async {
   await LockBridge.instance.stopLock();
   await LockBridge.instance.clear();

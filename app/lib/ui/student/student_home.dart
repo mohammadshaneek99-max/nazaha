@@ -15,7 +15,6 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'locked_screen.dart';
 
-/// الشاشة الرئيسية للطالب: رمز QR فقط.
 class StudentHome extends StatefulWidget {
   const StudentHome({super.key});
   @override
@@ -28,12 +27,12 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   Timer? _ui;
   bool _showManual = false;
 
-  /// آيفون: لحد ما آبل توافق على «وضع الامتحان»، الحجز بيصير بـ«الوصول الموجّه».
-  /// رمز الـ QR ما بيطلع إلا وهو شغّال، فالطالب ما بيوصل للمراقب وهو قادر يطلع من التطبيق.
+  /// Until Apple grants the Assessment Mode entitlement, iOS relies on Guided Access.
+  /// The QR is withheld until it is on, so no student reaches the proctor able to leave the app.
   bool _guided = false;
   bool _checkingGuided = false;
 
-  /// أول دخول بس: مربعات النظام العادية (سماح / عدم السماح) للبلوتوث والإشعارات، بدون أي شاشة إعدادات.
+  /// First launch only: plain system prompts, no custom permissions screen.
   Future<void> _askSystemPermissions() async {
     try {
       if (await SessionStore.instance.permissionsDone) return;
@@ -101,7 +100,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     final acc = SessionStore.instance.current!.account;
     final sess = _c.session;
     final checked = _c.phase == StudentPhase.checkedIn;
-    // «الوصول الموجّه» صار اختياري: بدونه التطبيق بيشتغل بوضع المراقبة (أي خروج بينكشف عند المراقب).
+    // Guided Access is optional: without it the app runs in monitor mode and every exit is reported.
     const requireGuided = false;
     final needGuided = requireGuided && !_guided && Theme.of(context).platform == TargetPlatform.iOS && _c.phase != StudentPhase.ended;
     if (needGuided) return _GuidedAccessGate(name: acc.fullName);
@@ -111,7 +110,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
       status = StatusPill('تم المسح${sess.seat != null ? ' · المقعد ${sess.seat}' : ''} — بانتظار بدء الامتحان',
           color: Nz.green, icon: Icons.check_circle_rounded);
     } else if (_c.phase == StudentPhase.ended) {
-      // آيفون بوضع «الوصول الموجّه»: الطالب لازم يطلع منه بإيده بعد الامتحان
+      // Guided Access can only be ended by the student.
       status = _guided && Theme.of(context).platform == TargetPlatform.iOS
           ? const StatusPill('خلص الامتحان. للخروج: اكبس الزر الجانبي 3 مرات ثم «إنهاء»', color: Nz.green, icon: Icons.task_alt_rounded)
           : const StatusPill('خلص الامتحان، بالتوفيق', color: Nz.muted, icon: Icons.task_alt_rounded);
@@ -199,8 +198,8 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   }
 }
 
-/// قبل ما يطلع رمز الـ QR على الآيفون: الطالب لازم يشغّل «الوصول الموجّه»
-/// (بيحجز الجوال جوّا نزاهة). الشاشة بتتحول للرمز لحالها أول ما ينشغّل.
+/// Shown on iOS in place of the QR until Guided Access is on;
+/// switches to the QR by itself once it is.
 class _GuidedAccessGate extends StatelessWidget {
   final String name;
   const _GuidedAccessGate({required this.name});

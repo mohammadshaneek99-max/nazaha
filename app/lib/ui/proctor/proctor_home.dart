@@ -9,7 +9,6 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'session_screen.dart';
 
-/// رئيسية المراقب: امتحانات اليوم + جلسة جديدة + انضمام برمز.
 class ProctorHome extends StatefulWidget {
   const ProctorHome({super.key});
   @override
@@ -60,7 +59,7 @@ class _ProctorHomeState extends State<ProctorHome> {
       });
       final id = (r as Map)['id'] as String;
       if (bots > 0) {
-        // تجريبي: القاعة بتنفتح وفيها طلاب وهميين جاهزين
+        // Demo sessions open pre-filled so a walkthrough starts immediately.
         try {
           await Api.instance.rpc('nz_demo_add_bots', {'p_token': _token, 'p_session_id': id, 'p_count': bots});
         } catch (_) {}

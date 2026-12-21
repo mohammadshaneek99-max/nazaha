@@ -22,7 +22,7 @@ class HallStudent {
   final String? medicalNote;
   final bool hasMedical;
 
-  /// الجوال بلّغ آخر 30 ثانية إنه مقفول فعلاً (للتأكيد بعد المسح).
+  /// Reported enforced-locked within the last 30 s.
   final bool lockedNow;
 
   HallStudent.fromJson(Map<String, dynamic> j)
@@ -66,7 +66,7 @@ class HallSession {
   }
 }
 
-/// يدير جلسة القاعة عند المراقب: تحديث كل 3 ثوانٍ، إعلان البلوتوث، والتقاط نبضات الطلاب.
+/// Proctor-side loop: 3 s polling, session beacon, and student heartbeat capture.
 class ProctorController extends ChangeNotifier {
   ProctorController(this.sessionId);
   final String sessionId;
@@ -77,10 +77,10 @@ class ProctorController extends ChangeNotifier {
   bool online = true;
   String? lastError;
 
-  /// انتهت صلاحية دخول المراقب أو انلغى حسابه: الشاشة بترجّعه لتسجيل الدخول.
+  /// Set when the token is rejected; the screen returns to sign-in.
   bool authLost = false;
 
-  /// الحالات اللي بترن عند المراقب أول ما تظهر، ونصّ الإشعار لكل وحدة.
+  /// Statuses that ring the proctor's alarm, with their notification text.
   static const _alarms = {
     'exit_attempt': 'طلع من التطبيق',
     'screen_opened': 'فتح جواله',
@@ -91,12 +91,12 @@ class ProctorController extends ChangeNotifier {
     'device_detected': 'انرصد معه جهاز',
     'power_requested': 'يطلب إطفاء جواله',
   };
-  Set<String>? _alarmed; // null = أول تحميل، ما بنرن على اللي كان موجود قبل
-  final Map<String, DateTime> _lastAlarmAt = {}; // نفس الطالب بنفس الحالة: مرة كل دقيقتين بالأكثر
+  Set<String>? _alarmed; // null until first load: existing alerts do not ring
+  final Map<String, DateTime> _lastAlarmAt = {};
   DateTime _lastRing = DateTime.fromMillisecondsSinceEpoch(0);
   bool _keepAlive = false;
-  String? _remindedFor; // جلسة اللي نبّهنا فيها «باقي 5 دقايق»
-  String? _endedFor; // جلسة اللي نبّهنا فيها «انتهى الوقت»
+  String? _remindedFor;
+  String? _endedFor;
 
   void _checkAlarms() {
     final now = <String>{};
@@ -107,7 +107,7 @@ class ProctorController extends ChangeNotifier {
       final k = '${st.accountId}:${st.status}';
       now.add(k);
       if (_alarmed != null && !_alarmed!.contains(k)) {
-        // الإنترنت المتقطع بيقلّب الحالة: ما بنرن على نفس الإشي أكثر من مرة كل دقيقتين
+        // Flaky connections flip statuses back and forth; ring at most every 2 min per student and status.
         final last = _lastAlarmAt[k];
         if (last == null || t.difference(last) > const Duration(minutes: 2)) {
           fresh.add(st);
@@ -132,7 +132,7 @@ class ProctorController extends ChangeNotifier {
     }
   }
 
-  /// تذكير المراقب: باقي 5 دقايق، وانتهى الوقت (بدون جرس، إشعار بس).
+  /// Five-minute and time-up reminders: notification only, no alarm.
   void _checkTime() {
     final s = session;
     if (s == null || s.status != 'running' || s.endsAt == null) return;
@@ -149,7 +149,7 @@ class ProctorController extends ChangeNotifier {
 
   Timer? _poll;
   Timer? _bleFlush;
-  final Map<int, Map<String, int>> _seen = {}; // bleId -> {bat, f}
+  final Map<int, Map<String, int>> _seen = {}; // bleId -> {battery, flags}
   bool _busy = false;
 
   String get _token => SessionStore.instance.current!.token;
@@ -162,12 +162,12 @@ class ProctorController extends ChangeNotifier {
     resumeBeaconScan();
   }
 
-  /// التقاط نبضات الطلاب بالبلوتوث. شاشة الفحص توقفه مؤقتاً ثم تستدعيه من جديد.
+  /// The sweep screen pauses this and restarts it when it closes.
   void resumeBeaconScan() {
     BleService.instance.startScan(onBeacon: handleBeacon);
   }
 
-  /// نبضة من جوال طالب. شاشة كاشف الأجهزة تمرّرها هون عشان ما يوقف رصد الطلاب وهي مفتوحة.
+  /// The device detector forwards beacons here so heartbeats keep flowing while it is open.
   void handleBeacon(NzBeacon b) {
     if (b.kind == 1 && session != null && b.code == session!.bleCode && b.bleId > 0) {
       _seen[b.bleId] = {'bat': b.battery, 'f': b.flags};
@@ -212,7 +212,7 @@ class ProctorController extends ChangeNotifier {
       online = !e.network;
       lastError = e.message;
       if (e.isAuth) authLost = true;
-      // بلا إنترنت: نستمر بإعلان آخر حالة معروفة حتى تبقى هواتف الطلاب مقفولة
+      // Offline: keep advertising the last known state so student phones stay locked.
       await _advertise();
     } finally {
       _busy = false;
@@ -261,7 +261,7 @@ class ProctorController extends ChangeNotifier {
         'p_token': _token, 'p_session_id': sessionId, 'p_account_id': accountId, 'p_seat': seat,
       });
 
-  /// result: clear | detected | skipped
+  /// [result] is one of: clear, detected, skipped.
   Future<void> sweep(String accountId, String result, Map<String, dynamic> detail) async {
     await Api.instance.rpc('nz_sweep', {
       'p_token': _token, 'p_session_id': sessionId, 'p_account_id': accountId,

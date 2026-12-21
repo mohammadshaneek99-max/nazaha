@@ -1,11 +1,10 @@
-/// ساعة متزامنة مع الخادم حتى لا يؤثر تغيير الطالب لساعة جهازه.
+/// Server-aligned clock, so changing the device time cannot shorten an exam.
 class ServerClock {
   static Duration _offset = Duration.zero;
   static bool synced = false;
 
   static DateTime now() => DateTime.now().add(_offset);
 
-  /// يُستدعى مع كل رد يحمل server_now.
   static void sync(dynamic serverNow, {Duration rtt = Duration.zero}) {
     if (serverNow is! String) return;
     final s = DateTime.tryParse(serverNow);

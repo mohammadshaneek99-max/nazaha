@@ -1,4 +1,4 @@
-// لقطات شاشة للواجهات (تُولّد في GitHub Actions وتُحفظ بفرع screenshots).
+// Golden screenshots, generated in CI and pushed to the `screenshots` branch.
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -117,7 +117,7 @@ void main() {
     await _shot(t, LockedScreen(controller: c), '4_locked');
   });
 
-  // التطبيق طلب القفل بس القفل مش مطبّق فعلياً (مثلاً الوصول الموجّه مش مفعّل)
+  // Lock requested but not enforced (e.g. Guided Access off).
   testWidgets('locked not enforced', (t) async {
     SessionStore.instance.current = _session('student');
     final ends = DateTime.now().add(const Duration(minutes: 84, seconds: 37));
@@ -131,7 +131,7 @@ void main() {
     await _shot(t, LockedScreen(controller: c), '5_locked_not_enforced');
   });
 
-  // شاشة المراقب الحية: طالب مقفول، طالب «لم يُرصد بالبلوتوث»، وطالب حاول الخروج
+  // Live roster: one locked, one unseen, one exit attempt.
   testWidgets('proctor live', (t) async {
     SessionStore.instance.current = _session('proctor');
     final ends = DateTime.now().add(const Duration(minutes: 84));
@@ -153,7 +153,7 @@ void main() {
     await _shot(t, Scaffold(body: LiveView(controller: c)), '6_proctor_live');
   });
 
-  // انمسح الطالب والجوال انقفل، والمراقب لسا ما بدأ الامتحان
+  // Checked in and locked before the exam starts.
   testWidgets('locked waiting', (t) async {
     SessionStore.instance.current = _session('student');
     final ends = DateTime.now().add(const Duration(minutes: 180));
@@ -167,7 +167,7 @@ void main() {
     await _shot(t, LockedScreen(controller: c), '7_locked_waiting');
   });
 
-  // آيفون بدون «الوصول الموجّه»: بدل رمز الـ QR بتطلع خطوات تشغيله
+  // iOS without Guided Access shows setup steps instead of the QR.
   testWidgets('student ios gate', (t) async {
     SessionStore.instance.current = _session('student');
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -181,7 +181,7 @@ void main() {
     }
   });
 
-  // كاشف الأجهزة عند المراقب: سماعة قريبة جداً، جوال قريب، وجهاز بعيد
+  // Device detector: earbuds very close, a phone nearby, one far device.
   DeviceRadar demoRadar() {
     final r = DeviceRadar()..bindSession('demo-radar');
     final md = {

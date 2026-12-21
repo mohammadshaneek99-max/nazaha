@@ -9,7 +9,7 @@ import '../student/student_home.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// شاشة الأذونات (مرة واحدة). زر واحد «تفعيل» يمر على الأذونات الناقصة واحداً تلو الآخر.
+/// Walks through missing permissions one at a time from a single button.
 class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key});
   @override
@@ -110,7 +110,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
           p.granted = await _runtime(p.key, request: true);
           continue;
         }
-        // إفصاح واضح وموافقة قبل الأذونات الحساسة (شرط Google Play لإمكانية الوصول والـ VPN)
+        // Prominent disclosure before sensitive permissions (Google Play policy for Accessibility).
         final note = _disclosure[p.key];
         if (note != null) {
           if (!mounted) return;
@@ -120,13 +120,12 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
             return;
           }
         }
-        // يفتح صفحة الإعداد؛ نعود لهذه الشاشة بعدها ونكمل بالضغط مرة أخرى
+        // Opens system settings; the student returns here and taps again to continue.
         try {
           await LockBridge.instance.request(p.key);
         } catch (_) {}
         await _refresh();
-        // Screen Time ينتظر موافقة Apple: ما نوقف الطالب عنده.
-        // Screen Time ورفض المكالمات اختياريين: ما نوقف الطالب عندهم
+        // Screen Time (pending Apple approval) and call blocking are optional.
         if (!p.granted && p.key != 'screen_time' && p.key != 'calls') {
           if (mounted) setState(() {});
           return;
@@ -137,7 +136,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
         await SessionStore.instance.setPermissionsDone();
         if (!mounted) return;
         if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop(); // انفتحت من القائمة: بنرجع للشاشة الرئيسية
+          Navigator.of(context).pop();
         } else {
           Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const StudentHome()));
         }

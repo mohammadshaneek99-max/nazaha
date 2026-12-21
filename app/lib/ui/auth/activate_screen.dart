@@ -9,7 +9,7 @@ import '../../main.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// التفعيل الأول: الرقم الجامعي + رمز التفعيل الذي حددته الجامعة + كلمة مرور جديدة.
+/// First-time activation with the code issued by the institution.
 class ActivateScreen extends StatefulWidget {
   final String? number;
   const ActivateScreen({super.key, this.number});

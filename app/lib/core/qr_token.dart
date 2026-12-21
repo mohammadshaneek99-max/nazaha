@@ -5,8 +5,8 @@ import 'package:crypto/crypto.dart';
 
 import 'server_clock.dart';
 
-/// يولّد رمز QR المتغير كل 15 ثانية والرمز اليدوي الاحتياطي كل 60 ثانية.
-/// يطابق التحقق في nazaha.qr_device و nazaha.manual_code على الخادم.
+/// Rotating check-in codes: QR every 15 s, manual fallback every 60 s.
+/// Must match nazaha.qr_device and nazaha.manual_code on the server.
 class QrToken {
   final String deviceId;
   final List<int> _secret;
@@ -19,7 +19,6 @@ class QrToken {
 
   int get currentStep => _nowSec ~/ stepSeconds;
 
-  /// الثواني المتبقية قبل تغيّر الرمز.
   int get secondsLeft => stepSeconds - (_nowSec % stepSeconds);
 
   String qrPayload([int? step]) {

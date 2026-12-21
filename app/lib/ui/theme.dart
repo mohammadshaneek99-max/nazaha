@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// ألوان وخطوط نزاهة — مأخوذة من الشعار (درع كحلي وعلامة خضراء).
+/// Palette derived from the logo: navy shield, green check.
 class Nz {
   static const navy = Color(0xFF0E1B3D);
   static const navySoft = Color(0xFF1C2E5C);
@@ -21,7 +21,6 @@ class Nz {
 
   static const radius = 16.0;
 
-  /// ظل خفيف للبطاقات.
   static const shadow = [
     BoxShadow(color: Color(0x0F101828), blurRadius: 24, offset: Offset(0, 8)),
     BoxShadow(color: Color(0x08101828), blurRadius: 4, offset: Offset(0, 1)),
@@ -35,7 +34,6 @@ class Nz {
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
       colorScheme: ColorScheme.fromSeed(seedColor: navy, primary: navy, secondary: green, surface: Colors.white, error: red),
-      // انتقال iOS الناعم على كل الأجهزة.
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
         TargetPlatform.android: CupertinoPageTransitionsBuilder(),
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
@@ -89,7 +87,6 @@ class Nz {
   }
 }
 
-/// تمرير مرن مثل iOS على كل الأجهزة.
 class NzScrollBehavior extends MaterialScrollBehavior {
   const NzScrollBehavior();
   @override

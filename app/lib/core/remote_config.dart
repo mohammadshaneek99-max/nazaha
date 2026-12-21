@@ -5,8 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config.dart';
 import 'api.dart';
 
-/// إعدادات بتيجي من السيرفر (حالياً: «الدخول بحساب الجامعة»).
-/// آخر نسخة ناجحة بتنحفظ على الجهاز، فلو طلب واحد فشل ما بيختفي الزر.
+/// Server-driven config. The last good copy is cached so a single failed
+/// request never hides a feature that was already on.
 class RemoteConfig {
   static const _key = 'nz_remote_config';
 
@@ -18,7 +18,6 @@ class RemoteConfig {
     } catch (_) {}
   }
 
-  /// بيرجّع true إذا وصل رد من السيرفر.
   static Future<bool> refresh([Duration timeout = const Duration(seconds: 6)]) async {
     try {
       final r = await Api.instance.rpc('nz_app_config', const {}, timeout);

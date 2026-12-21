@@ -4,7 +4,10 @@ import 'package:flutter/services.dart';
 import '../core/api.dart';
 import 'theme.dart';
 
-/// يصغر العنصر قليلاً عند اللمس — إحساس ضغط طبيعي بدل التموّج.
+export 'medical_note.dart';
+export 'status_info.dart';
+
+/// Scale-down press feedback used instead of the Material ripple.
 class Pressable extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -46,7 +49,6 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// زر رئيسي بعرض كامل.
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -114,7 +116,6 @@ class SecondaryButton extends StatelessWidget {
   }
 }
 
-/// شعار التطبيق (صورة الدرع).
 class NzLogo extends StatelessWidget {
   final double size;
   final bool glow;
@@ -139,7 +140,6 @@ class NzLogo extends StatelessWidget {
   }
 }
 
-/// الشعار مع اسم التطبيق.
 class NzBrand extends StatelessWidget {
   final double size;
   const NzBrand({super.key, this.size = 18});
@@ -154,7 +154,6 @@ class NzBrand extends StatelessWidget {
   }
 }
 
-/// بطاقة بيضاء بحواف ناعمة وظل خفيف.
 class NzCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -178,7 +177,6 @@ class NzCard extends StatelessWidget {
   }
 }
 
-/// شارة حالة صغيرة ملوّنة.
 class StatusPill extends StatelessWidget {
   final String text;
   final Color color;
@@ -198,7 +196,6 @@ class StatusPill extends StatelessWidget {
   }
 }
 
-/// ظهور تدريجي بانزلاق خفيف للعناصر عند فتح الشاشة.
 class FadeSlideIn extends StatelessWidget {
   final Widget child;
   final int delayMs;
@@ -216,7 +213,6 @@ class FadeSlideIn extends StatelessWidget {
   }
 }
 
-/// غلاف الشاشة.
 class NzPage extends StatelessWidget {
   final Widget child;
   final PreferredSizeWidget? appBar;
@@ -272,111 +268,4 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ok
     ),
   );
   return r == true;
-}
-
-/// معنى ولون كل حالة طالب كما ترجعها nazaha.student_status.
-class StatusInfo {
-  final String label;
-  final Color color;
-  final bool red;
-  const StatusInfo(this.label, this.color, {this.red = false});
-
-  static StatusInfo of(String s) {
-    switch (s) {
-      case 'locked':
-        return const StatusInfo('الشاشة شغّالة — خلّيه يطفيها', Nz.amber);
-      case 'asleep':
-        return const StatusInfo('الشاشة مطفأة', Nz.green);
-      case 'asleep_check':
-        // آيفون: ما في طريقة نفرّق بين شاشة مطفأة وجوال مطفي، فالمراقب يتأكد بعينه
-        return const StatusInfo('الشاشة مطفأة — تحقّق منه', Nz.amber);
-      case 'ready':
-        return const StatusInfo('تم المسح', Nz.green);
-      case 'violation':
-        return const StatusInfo('مخالفة مسجّلة', Nz.red, red: true);
-      case 'screen_opened':
-        return const StatusInfo('فتح جواله', Nz.red, red: true);
-      case 'exit_attempt':
-        return const StatusInfo('طلع من التطبيق', Nz.red, red: true);
-      case 'not_locked':
-        return const StatusInfo('خارج نزاهة', Nz.red, red: true);
-      case 'offline':
-        return const StatusInfo('انقطع الاتصال', Nz.red, red: true);
-      case 'unlocked_boot':
-        return const StatusInfo('اشتغل الجهاز بدون حجز', Nz.red, red: true);
-      case 'device_detected':
-        return const StatusInfo('تم رصد جهاز', Nz.red, red: true);
-      case 'unexpected_shutdown':
-        return const StatusInfo('أُطفئ بدون إذن', Nz.red, red: true);
-      case 'power_requested':
-        return const StatusInfo('يطلب إطفاء الجهاز', Nz.amber);
-      case 'unseen':
-        // الجهاز بيحكي إنه مقفول بس جوال المراقب ما شاف إشارته بالبلوتوث: تأكد بعينك
-        return const StatusInfo('جهازه ما ظهر قريب — تحقّق منه', Nz.amber);
-      case 'powered_off':
-        return const StatusInfo('مطفأ بإذن', Nz.gray);
-      case 'exempt':
-        return const StatusInfo('معفى — صاحب النظام', Nz.gray);
-      case 'battery_dead':
-        return const StatusInfo('نفدت البطارية', Nz.gray);
-      case 'no_device':
-        return const StatusInfo('بلا جهاز', Nz.gray);
-      case 'finished':
-        return const StatusInfo('انتهى', Nz.gray);
-      default:
-        return StatusInfo(s, Nz.gray);
-    }
-  }
-}
-
-
-/// الاستثناء الطبي معلومة حساسة: المراقب بيشوف إنه في استثناء، والتفاصيل ما بتظهر إلا إذا كبس.
-class MedicalNote extends StatefulWidget {
-  /// النص جاهز (من شاشة المسح)، أو بينجاب بس لما المراقب يكبس (الجلسة الجارية: كل عرض بينسجّل).
-  final String? note;
-  final Future<String?> Function()? load;
-  const MedicalNote(this.note, {super.key}) : load = null;
-  const MedicalNote.lazy(this.load, {super.key}) : note = null;
-  @override
-  State<MedicalNote> createState() => _MedicalNoteState();
-}
-
-class _MedicalNoteState extends State<MedicalNote> {
-  bool _open = false;
-  bool _busy = false;
-  String? _text;
-
-  Future<void> _toggle() async {
-    if (_open) return setState(() => _open = false);
-    if (_text == null && widget.note != null) _text = widget.note;
-    if (_text == null && widget.load != null) {
-      setState(() => _busy = true);
-      try {
-        _text = await widget.load!();
-      } catch (_) {}
-      if (!mounted) return;
-      setState(() => _busy = false);
-    }
-    setState(() => _open = true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: _busy ? null : _toggle,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(border: Border.all(color: Nz.amber), borderRadius: BorderRadius.circular(8)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.medical_information_outlined, color: Nz.amber, size: 20),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(_open ? 'استثناء طبي: ${_text ?? 'غير متوفر'}' : 'عنده استثناء طبي · اكبس لعرض التفاصيل',
-                style: const TextStyle(color: Nz.amber)),
-          ),
-        ]),
-      ),
-    );
-  }
 }

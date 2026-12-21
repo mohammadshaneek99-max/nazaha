@@ -4,8 +4,7 @@ import '../theme.dart';
 
 enum LegalKind { privacy, terms, help }
 
-/// نصوص الخصوصية والشروط والمساعدة داخل التطبيق.
-/// ملاحظة: يجب أن تراجع الجامعة هذه النصوص قانونياً قبل النشر، وأن تُنشر سياسة الخصوصية على رابط عام أيضاً.
+/// Must stay in sync with docs/privacy.html, which is the published copy.
 class LegalScreen extends StatelessWidget {
   final LegalKind kind;
   const LegalScreen({super.key, required this.kind});

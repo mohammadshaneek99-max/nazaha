@@ -4,7 +4,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 
 import '../config.dart';
 
-/// وصف الجهاز الذي يُرسل عند الدخول (يظهر للعمادة في صفحة الأجهزة).
+/// Device description sent at sign-in; shown to administrators on the devices page.
 Future<Map<String, dynamic>> deviceMeta() async {
   final info = DeviceInfoPlugin();
   String platform = 'other';

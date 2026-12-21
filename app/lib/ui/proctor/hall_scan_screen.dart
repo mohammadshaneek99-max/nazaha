@@ -10,11 +10,11 @@ import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// كاشف الأجهزة: المراقب بيشوف كل جهاز إلكتروني شغّال بالقاعة (بالشاشة ما في أي ذكر للبلوتوث، عشان الطلاب ما يعرفوا طريقة الكشف) غير جوالات نزاهة،
-/// وبيقدر يختار جهاز ويمشي فيه «سخن وبارد» لحد ما يوصل لمكانه.
+/// Hall device detector. The UI deliberately never names the detection method,
+/// so students glancing at the screen learn nothing about how to evade it.
 class HallScanScreen extends StatefulWidget {
   final ProctorController controller;
-  final DeviceRadar? radar; // للاختبار
+  final DeviceRadar? radar; // injected in tests
   final bool startScan;
   const HallScanScreen({super.key, required this.controller, this.radar, this.startScan = true});
   @override
@@ -39,7 +39,7 @@ class _HallScanScreenState extends State<HallScanScreen> {
         onBeacon: widget.controller.handleBeacon,
       );
     }
-    // إعادة رسم كل ثانية عشان الأجهزة اللي اختفت تطلع من القائمة.
+    // Rebuild every second so devices that stopped advertising age out.
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => _onRadar());
   }
 
@@ -224,7 +224,6 @@ class _SignalBar extends StatelessWidget {
       );
 }
 
-/// دائرة رادار بسيطة بتنبض عشان المراقب يعرف إنه الفحص شغّال.
 class _Radar extends StatefulWidget {
   final bool active;
   final Color color;
@@ -257,7 +256,7 @@ class _RadarState extends State<_Radar> with SingleTickerProviderStateMixin {
       );
 }
 
-/// «سخن وبارد»: الدائرة بتكبر وبتحمرّ والجوال بيهتز أسرع كل ما المراقب يقرب من الجهاز.
+/// Hot/cold locator: ring size, colour and haptic rate all track proximity.
 class DeviceFinderScreen extends StatefulWidget {
   final DeviceRadar radar;
   final String deviceId;
@@ -289,7 +288,7 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
     final d = widget.radar.byId(widget.deviceId);
     if (d != null && widget.radar.isFresh(d)) {
       if (d.level > _peak) _peak = d.level;
-      // كل ما قرّب، الاهتزاز أسرع: من مرة كل ثانية ونص لمرة كل 150 جزء من الثانية.
+      // 1500 ms when far down to 150 ms when touching.
       final gap = Duration(milliseconds: (1500 - 1350 * d.level).round());
       final now = DateTime.now();
       if (d.level > 0.25 && now.difference(_lastBuzz) >= gap) {

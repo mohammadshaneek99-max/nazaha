@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../config.dart';
 
-/// خطأ من الخادم برمز NZ_* أو خطأ شبكة.
+/// Server error carrying an NZ_* code, or a network failure.
 class ApiError implements Exception {
   final String code;
   final String? detail;
@@ -96,7 +96,7 @@ String errorText(String code, [String? detail]) {
   }
 }
 
-/// غلاف بسيط لدوال قاعدة البيانات (public.nz_*).
+/// Thin client for the public.nz_* RPC surface.
 class Api {
   Api._();
   static final Api instance = Api._();
@@ -121,7 +121,7 @@ class Api {
     }
     final body = res.body.isEmpty ? null : _tryDecode(res.body);
     if (res.statusCode >= 200 && res.statusCode < 300) {
-      // بعض الدوال ترجع {"error": "NZ_..."} بدل خطأ HTTP حتى تنحفظ المحاولة الفاشلة (حد المحاولات)
+      // Rate-limited functions return {"error": ...} instead of raising, so the failed attempt is still recorded.
       if (body is Map && body['error'] is String && (body['error'] as String).startsWith('NZ_')) {
         throw ApiError(body['error'] as String);
       }

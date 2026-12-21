@@ -41,7 +41,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  /// زر «الدخول بحساب الجامعة» بيظهر بس إذا السيرفر مفعّله. إذا الطلب فشل (نت ضعيف) بنعيد كم مرة.
+  /// Retried a few times: on a weak connection the Microsoft button would otherwise never appear.
   Future<void> _loadConfig() async {
     final was = AppConfig.microsoftEnabled;
     final ok = await RemoteConfig.refresh();
@@ -84,7 +84,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  /// تجربة بكبسة وحدة: حساب بالجامعة التجريبية، منفصل تماماً عن الجامعة الحقيقية.
   Future<void> _demoLogin(String role) async {
     setState(() => _busy = true);
     try {
@@ -97,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  /// سطر تشخيص للسيرفر (رمز الخطأ ونصه بس، بدون أي بيانات شخصية).
+  /// Error code and message only; never personal data.
   void _log(String kind, [Map<String, dynamic> detail = const {}]) {
     Api.instance.rpc('nz_client_log', {'p_kind': kind, 'p_detail': detail}, const Duration(seconds: 6)).catchError((_) => null);
   }
@@ -177,7 +176,6 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(children: [
-        // خلفية كحلية علوية خفيفة
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -224,7 +222,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  /// تجربة بكبسة وحدة: بنسخة demo، أو لما صاحب النظام يشغّلها من لوحته.
+  /// Demo accounts live in a separate institution and never touch real data.
   List<Widget> _demo() => !AppConfig.showDemo
       ? const []
       : [
