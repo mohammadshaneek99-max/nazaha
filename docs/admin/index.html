@@ -143,7 +143,53 @@
   #wall .x{position:fixed;top:18px;left:22px;background:#fff2;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
   @keyframes wallPulse{50%{box-shadow:0 0 0 6px #F0443833}}
   @media (prefers-reduced-motion:reduce){#wall .tile.red{animation:none}}
-  @media (max-width:800px){aside{width:64px}.nav span,aside .brand span,aside .foot{display:none}main{padding:20px}.kpis,.kpis.six,.grid2{grid-template-columns:1fr}}
+  .kpis.four{grid-template-columns:repeat(4,1fr)}
+  .kpi.alert b{color:var(--red)}
+  .kpi .delta{font-size:12px;color:var(--muted);margin-top:2px}
+  /* Live session cards */
+  .live{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:26px}
+  .lc{border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:.12s;background:#fff;text-align:right}
+  .lc:hover{border-color:var(--navy);box-shadow:0 2px 10px rgba(17,24,39,.06)}
+  .lc.red{border-color:#F2C4C4;background:#FEFBFB}
+  .lc .t{display:flex;align-items:start;justify-content:space-between;gap:8px}
+  .lc .t b{font-size:15px}
+  .lc .meta{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .lc .prog{height:5px;background:var(--surface);border-radius:3px;overflow:hidden;margin:12px 0 10px}
+  .lc .prog i{display:block;height:100%;background:var(--navy)}
+  .split{display:flex;gap:4px;border-radius:6px;overflow:hidden;height:30px;margin-top:4px}
+  .split span{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;min-width:28px;font-variant-numeric:tabular-nums}
+  .split .s-red{background:var(--red)} .split .s-amber{background:var(--amber)} .split .s-grey{background:var(--gray)} .split .s-ok{background:var(--green)}
+  .split .z{background:var(--surface);color:var(--gray);flex:1}
+  /* Feed */
+  .feed{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .feed .row{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);font-size:13.5px}
+  .feed .row:last-child{border-bottom:0}
+  .feed .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .feed .dot.red{background:var(--red)} .feed .dot.amber{background:var(--amber)} .feed .dot.navy{background:var(--navy)}
+  .feed .when{color:var(--gray);font-size:12px;margin-inline-start:auto;white-space:nowrap;direction:ltr}
+  .feed a{color:var(--navy);text-decoration:none;font-weight:600}
+  .link{color:var(--navy);cursor:pointer;text-decoration:none;font-weight:600}
+  .link:hover{text-decoration:underline}
+  /* Detail summary strip */
+  .strip{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .pill{border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:13px;display:flex;gap:6px;align-items:center}
+  .pill b{font-variant-numeric:tabular-nums}
+  .pill.red{border-color:#F2C4C4;color:var(--red)} .pill.amber{border-color:#EFD7AE;color:var(--amber)} .pill.green{border-color:#BFE3CD;color:var(--green)}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .seg button{height:34px;padding:0 14px;border:0;background:#fff;color:var(--muted);cursor:pointer;font-size:13px;border-inline-start:1px solid var(--border)}
+  .seg button:first-child{border-inline-start:0}
+  .seg button.on{background:var(--navy);color:#fff}
+  .age{font-size:12px} .age.old{color:var(--red)} .age.mid{color:var(--amber)}
+  .tl{border-inline-start:2px solid var(--border);margin-inline-start:8px;padding-inline-start:16px}
+  .tl .e{position:relative;padding:7px 0;font-size:13px}
+  .tl .e:before{content:"";position:absolute;inset-inline-start:-21px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--gray)}
+  .tl .e.red:before{background:var(--red)} .tl .e.amber:before{background:var(--amber)} .tl .e.navy:before{background:var(--navy)}
+  .tl .e .ct{color:var(--gray);font-size:11.5px;direction:ltr;display:inline-block;margin-inline-end:8px}
+  .card{border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  .card h2{font-size:14px;margin:0 0 12px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13.5px}
+  .kv dt{color:var(--muted)} .kv dd{margin:0;font-variant-numeric:tabular-nums}
+  @media (max-width:800px){aside{width:64px}.nav span,aside .brand span,aside .foot{display:none}main{padding:20px}.kpis,.kpis.six,.kpis.four,.grid2{grid-template-columns:1fr}.live{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -367,24 +413,79 @@ async function setup2fa(){
 const header = (t, sub, action='') => `<div class="head"><div><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div style="display:flex;gap:8px">${action}</div></div>`;
 
 // ===================== Overview =====================
+let serverSkew = 0; // server_now - client now, ms
+const ago = iso => {
+  if (!iso) return '—';
+  const s = Math.max(0, Math.round((Date.now() + serverSkew - new Date(iso).getTime())/1000));
+  if (s < 60) return 'قبل ثوانٍ'; if (s < 3600) return `قبل ${Math.floor(s/60)} د`;
+  if (s < 86400) return `قبل ${Math.floor(s/3600)} س`; return `قبل ${Math.floor(s/86400)} يوم`;
+};
+const EVFEED = {exit_attempt:['طلع من التطبيق','red'],screen_opened:['فتح جواله','red'],boot_unlocked:['شغّل جواله بدون حجز','red'],
+  lock_failed:['فشل القفل','red'],shutdown:['طفّى جواله','red'],sweep_detected:['رُصد جهاز قريب','red'],power_request:['طلب إطفاء الجهاز','amber'],
+  decision_violation:['سُجّلت مخالفة','red'],decision_excuse:['قُبل عذر','navy'],decision_clear_violation:['أُلغيت مخالفة','navy'],
+  decision_release:['أُخرج من الامتحان','navy'],decision_reactivate:['أُعيد تفعيله','navy'],decision_approve_power:['وافق على الإطفاء','navy'],decision_deny_power:['رفض الإطفاء','navy']};
+function liveCard(s){
+  const tot = s.students || 0;
+  const now = Date.now() + serverSkew;
+  let prog = 0, timeTxt = 'تحضير';
+  if (s.status === 'running' && s.started_at && s.ends_at) {
+    const a = new Date(s.started_at).getTime(), b = new Date(s.ends_at).getTime();
+    prog = Math.min(100, Math.max(0, (now - a)/(b - a)*100));
+    const left = Math.round((b - now)/60000);
+    timeTxt = left > 0 ? `باقي ${left} دقيقة` : 'انتهى الوقت';
+  }
+  const seg = (n, cls) => n > 0 ? `<span class="${cls}" style="flex:${n}">${n}</span>` : '';
+  const bar = tot ? `<div class="split">${seg(s.red,'s-red')}${seg(s.amber,'s-amber')}${seg(s.grey,'s-grey')}${seg(s.ok,'s-ok')}</div>`
+                  : '<div class="muted" style="font-size:12.5px;padding:6px 0">لا طلاب بعد</div>';
+  return `<button class="lc ${s.red>0?'red':''}" onclick="sessionDetail('${s.id}')">
+    <div class="t"><div><b>${esc(s.course_name || 'بدون اسم')}</b><div class="meta">${esc(s.hall_name || '—')} · ${esc(s.proctor || '')}${s.proctors>1?` +${s.proctors-1}`:''}</div></div>
+      ${s.status==='running'?'<span class="chip green">جارٍ</span>':'<span class="chip">تحضير</span>'}</div>
+    <div class="meta" style="margin-top:8px">${timeTxt} · <span class="num">${tot}</span> طالب</div>
+    <div class="prog"><i style="width:${prog}%"></i></div>
+    ${bar}
+    ${s.red>0?`<div class="meta" style="color:var(--red);margin-top:8px">${s.red} يحتاج تدخّل الآن</div>`:''}
+  </button>`;
+}
+function weekChart(week){
+  if (!week.length) return '';
+  const max = Math.max(1, ...week.map(d => d.students));
+  const bars = week.map(d => {
+    const h = d.students/max*90, vh = d.violations/max*90;
+    const dd = new Date(d.day), lbl = dd.toLocaleDateString('ar-JO',{weekday:'short',numberingSystem:'latn'});
+    return `<div title="${d.day}: ${d.students} طالب، ${d.violations} مخالفة، ${d.sessions} جلسة">
+      <span class="b" style="height:${Math.max(d.students?3:0,h)}px"></span>${d.violations?`<span class="v" style="height:${Math.max(3,vh)}px"></span>`:''}
+      <small>${lbl}</small></div>`;
+  }).join('');
+  return `<div class="block"><h2>آخر 7 أيام</h2><div class="days">${bars}</div>
+    <div class="legend"><span><i style="background:var(--navy)"></i>طلاب مُراقَبون</span><span><i style="background:var(--red)"></i>مخالفات</span></div></div>`;
+}
 async function overview(){
   const render = async () => {
     try {
       const r = await api('nz_admin_overview');
-      const rows = r.running.map(s => `<tr>
-        <td>${esc(s.course_name || 'بدون اسم')}</td><td class="muted">${esc(s.hall_name || '—')}</td>
-        <td class="muted">${esc(s.proctor || '')}</td><td class="num">${s.students}</td>
-        <td>${s.red>0?`<span class="chip red">${s.red}</span>`:'<span class="chip green">0</span>'}</td>
-        <td>${s.status==='running'?'<span class="chip green">جارٍ</span>':'<span class="chip">تحضير</span>'}</td>
-        <td><button class="btn ghost sm" onclick="sessionDetail('${s.id}')">عرض</button></td></tr>`).join('');
-      $('#main').innerHTML = header('الامتحانات الجارية الآن', 'تتحدث تلقائياً كل 10 ثوانٍ', `<button class="btn" onclick="wall()">شاشة العمادة</button>`) + `
+      serverSkew = new Date(r.server_now).getTime() - Date.now();
+      const t = r.today, totalStudents = r.running.reduce((a,s)=>a+(s.students||0),0);
+      const totalRed = r.running.reduce((a,s)=>a+(s.red||0),0);
+      const feed = r.recent.map(e => { const [lbl,lvl] = EVFEED[e.type] || [e.type,'navy'];
+        return `<div class="row"><span class="dot ${lvl}"></span>
+          <span>${esc(lbl)}${e.student?` — <span class="link" onclick="studentProfile('${e.student_id}')">${esc(e.student)}</span>`:''}
+          <span class="muted">${esc([e.course_name,e.hall_name].filter(Boolean).join(' · '))}</span>${e.actor?` <span class="muted">· ${esc(e.actor)}</span>`:''}</span>
+          <span class="when">${ago(e.at)}</span></div>`; }).join('');
+      $('#main').innerHTML = header('الرئيسية', 'تتحدث تلقائياً كل 10 ثوانٍ', `<button class="btn" onclick="wall()">شاشة العمادة</button>`) + `
         ${r.security_test ? '<div class="empty" style="border-color:var(--red);color:var(--red);margin-bottom:14px">وضع الاختبار الأمني مفعّل على هذه الجامعة. لا تُعقد امتحانات رسمية قبل إطفائه.</div>' : ''}
-        <div class="kpis">
-          <div class="kpi"><b>${r.running.length}</b><span>جلسة مفتوحة</span></div>
-          <div class="kpi"><b>${r.running.reduce((a,s)=>a+s.students,0)}</b><span>طالب في القاعات</span></div>
-          <div class="kpi"><b style="color:${r.today.violations?'var(--red)':'inherit'}">${r.today.violations}</b><span>مخالفة اليوم</span></div>
-        </div>` + (rows ? `<table><thead><tr><th>المادة</th><th>القاعة</th><th>المراقب</th><th>الطلاب</th><th>تنبيهات</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
-                        : `<div class="empty">لا توجد امتحانات جارية الآن</div>`);
+        <div class="kpis four">
+          <div class="kpi"><b>${r.running.length}</b><span>جلسة مفتوحة الآن</span></div>
+          <div class="kpi"><b>${totalStudents}</b><span>طالب داخل القاعات</span><div class="delta">${totalRed?`<span style="color:var(--red)">${totalRed} يحتاج تدخّل</span>`:'الكل سليم'}</div></div>
+          <div class="kpi ${t.violations?'alert':''}"><b>${t.violations}</b><span>مخالفة اليوم</span><div class="delta">${t.excused} عذر مقبول</div></div>
+          <div class="kpi"><b>${t.alerts}</b><span>تنبيه آلي اليوم</span><div class="delta">${t.students} طالب · ${t.sessions} جلسة</div></div>
+        </div>
+        <h2 style="font-size:15px;margin:0 0 12px">الامتحانات الجارية</h2>
+        ${r.running.length ? `<div class="live">${r.running.map(liveCard).join('')}</div>` : '<div class="empty" style="margin-bottom:26px">لا توجد امتحانات جارية الآن</div>'}
+        <div class="grid2" style="align-items:start">
+          <div><h2 style="font-size:15px;margin:0 0 12px">آخر التنبيهات والقرارات (24 ساعة)</h2>
+            ${feed ? `<div class="feed">${feed}</div>` : '<div class="empty">لا تنبيهات في آخر 24 ساعة</div>'}</div>
+          <div>${weekChart(r.week)}</div>
+        </div>`;
     } catch(e) { $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
   };
   await render();
@@ -397,15 +498,105 @@ const STATUS = {locked:['الشاشة شغّالة','amber'],asleep:['الشاش
   powered_off:['مطفأ بإذن',''],battery_dead:['نفدت البطارية',''],no_device:['بلا جهاز',''],finished:['انتهى','']};
 const chip = s => { const [t,c] = STATUS[s] || [s,'']; return `<span class="chip ${c}">${t}</span>`; };
 
+let sdFilter = 'all'; let sdId = null;
+const devTxt = d => d ? [d.platform==='ios'?'آيفون':d.platform==='android'?'أندرويد':d.platform, d.model].filter(Boolean).join(' · ') : '—';
 async function sessionDetail(id){
-  try {
-    const r = await api('nz_admin_session_detail', {p_session_id:id});
-    const st = r.students.map(s => `<tr><td>${esc(s.full_name)}</td><td class="muted num">${esc(s.university_number)}</td>
-      <td class="muted">${esc(s.seat || '—')}</td><td>${chip(s.status)}</td><td class="muted num">${s.battery ?? '—'}${s.battery!=null?'%':''}</td></tr>`).join('');
-    $('#main').innerHTML = header(esc(r.session.course_name || 'جلسة بدون اسم'), `${esc(r.session.hall_name||'')} · رمز الانضمام <span class="num">${r.session.join_code}</span>`,
-      `<button class="btn" onclick="printRecord('${r.session.id}')">طباعة المحضر</button><button class="btn ghost" onclick="go(page)">رجوع</button>`) +
-      `<table><thead><tr><th>الطالب</th><th>الرقم</th><th>المقعد</th><th>الحالة</th><th>البطارية</th></tr></thead><tbody>${st || '<tr><td colspan="5" class="muted">لا يوجد طلاب بعد</td></tr>'}</tbody></table>`;
-  } catch(e) { toast(errMsg(e)); }
+  sdId = id; if (id !== sdId) sdFilter = 'all';
+  const render = async () => {
+    let r; try { r = await api('nz_admin_session_detail', {p_session_id:id}); } catch(e) { return $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
+    serverSkew = new Date(r.server_now).getTime() - Date.now();
+    const s = r.session, all = r.students || [];
+    const rank = x => STATUS_RANK(x.status);
+    const nRed = all.filter(x=>rank(x)===0).length, nAmber = all.filter(x=>rank(x)===1).length,
+          nGrey = all.filter(x=>rank(x)===2).length, nOk = all.filter(x=>rank(x)===3).length;
+    const shown = all.filter(x => sdFilter==='all' || (sdFilter==='flagged' ? rank(x)<=1 : sdFilter==='green' ? rank(x)===3 : true));
+    const live = s.status === 'running' || s.status === 'preparing';
+    const rows = shown.map(x => {
+      const last = x.last_seen, a = last ? Math.round((Date.now()+serverSkew-new Date(last).getTime())/1000) : null;
+      const ageCls = a==null?'':a>90?'old':a>40?'mid':'';
+      return `<tr style="cursor:pointer" onclick="studentProfile('${x.account_id}')">
+        <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}</td>
+        <td class="muted num">${esc(x.university_number||'—')}</td>
+        <td class="muted">${esc(x.seat || '—')}</td>
+        <td>${chip(x.status)}</td>
+        <td class="muted">${devTxt(x.device)}</td>
+        <td class="num muted">${x.battery!=null?x.battery+'%':'—'}</td>
+        <td class="age ${ageCls}">${live ? (last?ago(last):'—') : '—'}</td>
+        <td class="muted num">${x.checked_in_at?fmtClock(x.checked_in_at):'—'}</td></tr>`;
+    }).join('');
+    const keyEv = (r.events||[]).filter(e => EV[e.type]);
+    const tl = keyEv.slice().reverse().map(e => { const lvl = (EVFEED[e.type]||[])[1] || (e.type.startsWith('decision')?'navy':'');
+      return `<div class="e ${lvl}"><span class="ct">${fmtClock(e.at)}</span>${esc(EV[e.type]||e.type)}${e.student?` — ${esc(e.student)}`:''}${e.actor?` <span class="muted">(${esc(e.actor)})</span>`:''}</div>`; }).join('');
+    const fbtn = (k,l,n) => `<button class="${sdFilter===k?'on':''}" onclick="sdFilter='${k}';sessionDetail('${id}')">${l}${n!=null?` <span class="num">${n}</span>`:''}</button>`;
+    $('#main').innerHTML = header(esc(s.course_name || 'جلسة بدون اسم'),
+        `${esc(s.hall_name||'')} · ${SST[s.status]?SST[s.status][0]:s.status}${s.join_code?` · رمز الانضمام <span class="num">${s.join_code}</span>`:''}${s.started_at?` · بدأ ${fmtClock(s.started_at)}`:''}`,
+        `<button class="btn" onclick="printRecord('${s.id}')">طباعة المحضر</button><button class="btn ghost" onclick="go(page)">رجوع</button>`) + `
+      <div class="strip">
+        <span class="pill"><b class="num">${all.length}</b> طالب</span>
+        ${nRed?`<span class="pill red"><b class="num">${nRed}</b> يحتاج تدخّل</span>`:''}
+        ${nAmber?`<span class="pill amber"><b class="num">${nAmber}</b> تحقّق</span>`:''}
+        ${nGrey?`<span class="pill"><b class="num">${nGrey}</b> بلا جهاز/مطفأ</span>`:''}
+        <span class="pill green"><b class="num">${nOk}</b> سليم</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+        <div class="seg">${fbtn('all','الكل',all.length)}${fbtn('flagged','يحتاج انتباه',nRed+nAmber)}${fbtn('green','سليم',nOk)}</div>
+        ${live?'<span class="muted" style="font-size:12px">يتحدّث كل 5 ثوانٍ · «آخر إشارة» يعني آخر مرة وصل خبر من جوال الطالب</span>':''}
+      </div>
+      <table><thead><tr><th>الطالب</th><th>الرقم</th><th>المقعد</th><th>الحالة</th><th>الجهاز</th><th>البطارية</th><th>آخر إشارة</th><th>وقت المسح</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="8" class="muted">لا يوجد طلاب بهذا التصنيف</td></tr>'}</tbody></table>
+      ${tl ? `<div class="block" style="margin-top:22px"><h2 style="font-size:15px;margin:0 0 12px">سجل أحداث الجلسة</h2><div class="tl">${tl}</div></div>` : ''}`;
+  };
+  await render();
+  clearInterval(timer);
+  timer = setInterval(() => !$('#dlg').open && document.querySelector('.strip') && render(), 5000);
+}
+const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','unexpected_shutdown'].includes(s)?0
+  :['power_requested','unseen','asleep_check'].includes(s)?1:['no_device','powered_off','battery_dead'].includes(s)?2:3);
+
+// ===================== Student profile =====================
+async function studentProfile(id){
+  clearInterval(timer);
+  let r; try { r = await api('nz_admin_student_profile', {p_account_id:id}); } catch(e) { return toast(errMsg(e)); }
+  const a = r.account, med = r.medical, dev = r.devices||[], exams = r.exams||[], ev = r.events||[], ap = r.appeals||[];
+  const viol = exams.filter(x=>x.violation).length, examined = exams.filter(x=>x.checked_in_at).length;
+  const examRows = exams.map(x => `<tr style="cursor:pointer" onclick="sessionDetail('${x.session_id}')">
+    <td>${esc(x.course_name||'بدون اسم')}</td><td class="muted">${esc(x.hall_name||'—')}</td>
+    <td class="muted num">${x.checked_in_at?fmtFull(x.checked_in_at):fmtFull(x.created_at)}</td>
+    <td class="muted">${esc(x.seat||'—')}</td>
+    <td>${x.violation?'<span class="chip red">مخالفة</span>':x.excused?'<span class="chip">عذر مقبول</span>':'<span class="chip green">سليم</span>'}</td>
+    <td class="num">${x.alerts||0}</td></tr>`).join('');
+  const devRows = dev.map(d => `<tr><td>${esc(devTxt(d))}</td><td class="muted num">${esc(d.app_version||'—')}</td>
+    <td class="muted">${fmtTime(d.created_at)}</td><td class="muted">${fmtTime(d.last_seen_at)}</td>
+    <td>${d.revoked_at?'<span class="chip red">موقوف</span>':'<span class="chip green">فعّال</span>'}</td></tr>`).join('');
+  const evRows = ev.slice(0,40).map(e => { const lvl=(EVFEED[e.type]||[])[1]||(e.type.startsWith('decision')?'navy':'');
+    return `<div class="e ${lvl}"><span class="ct">${fmtFull(e.at)}</span>${esc(EV[e.type]||e.type)}${e.course_name?` <span class="muted">· ${esc(e.course_name)}</span>`:''}${e.actor?` <span class="muted">(${esc(e.actor)})</span>`:''}</div>`; }).join('');
+  const apCards = ap.map(x => { const stt={pending:['بانتظار القرار','amber'],accepted:['مقبول','green'],rejected:['مرفوض','red']}[x.status]||[x.status,''];
+    return `<div class="appeal"><div style="display:flex;gap:8px;align-items:center"><b>${esc(x.course_name||'')}</b><span class="chip ${stt[1]}" style="margin-inline-start:auto">${stt[0]}</span></div>
+      <div class="txt">${esc(x.text)}</div>${x.decision_note?`<div class="ev">قرار: ${esc(x.decision_note)}</div>`:''}<div class="ev">${fmtTime(x.created_at)}</div></div>`; }).join('');
+  const back = page==='students' ? `<button class="btn ghost" onclick="students(lastStudentQuery)">رجوع للطلاب</button>` : `<button class="btn ghost" onclick="go(page)">رجوع</button>`;
+  $('#main').innerHTML = header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}`, back) + `
+    <div class="grid2" style="align-items:start">
+      <div class="card"><h2>الحساب</h2><dl class="kv">
+        <dt>الرقم الجامعي</dt><dd class="num">${esc(a.university_number||'—')}</dd>
+        <dt>الكلية</dt><dd>${esc(a.faculty||'—')}</dd>
+        <dt>البريد</dt><dd class="num" dir="ltr">${esc(a.email||'—')}</dd>
+        <dt>الحساب</dt><dd>${a.activated?'مفعّل':'غير مفعّل'}${a.active?'':' · موقوف'}</dd>
+        <dt>أول تسجيل</dt><dd>${fmtTime(a.created_at)}</dd>
+        ${med?`<dt>استثناء طبي</dt><dd>${med.current?'<span class="chip amber">ساري</span>':'<span class="chip">منتهٍ</span>'}${med.note?` — ${esc(med.note)}`:''}${med.valid_until?` (حتى ${esc(med.valid_until)})`:''}</dd>`:''}
+      </dl></div>
+      <div class="card"><h2>الخلاصة</h2><div class="strip" style="margin:0">
+        <span class="pill"><b class="num">${examined}</b> امتحان دخله</span>
+        ${viol?`<span class="pill red"><b class="num">${viol}</b> مخالفة</span>`:'<span class="pill green">بلا مخالفات</span>'}
+        <span class="pill"><b class="num">${ap.length}</b> اعتراض</span>
+        <span class="pill"><b class="num">${dev.length}</b> جهاز</span>
+      </div></div>
+    </div>
+    <div class="card"><h2>سجل الامتحانات</h2>${examRows?`<table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المقعد</th><th>النتيجة</th><th>تنبيهات</th></tr></thead><tbody>${examRows}</tbody></table>`:'<div class="muted">لم يدخل أي امتحان بعد</div>'}</div>
+    ${apCards?`<div class="card"><h2>الاعتراضات</h2>${apCards}</div>`:''}
+    <div class="grid2" style="align-items:start">
+      <div class="card"><h2>الأجهزة</h2>${devRows?`<table><thead><tr><th>الجهاز</th><th>الإصدار</th><th>أول تسجيل</th><th>آخر ظهور</th><th>الحالة</th></tr></thead><tbody>${devRows}</tbody></table>`:'<div class="muted">لا أجهزة مسجّلة</div>'}</div>
+      <div class="card"><h2>آخر الأحداث</h2>${evRows?`<div class="tl">${evRows}</div>`:'<div class="muted">لا أحداث</div>'}</div>
+    </div>`;
 }
 
 // ===================== Staff =====================
@@ -512,15 +703,19 @@ function examDialog(e){
 }
 
 // ===================== Students =====================
+let lastStudentQuery = '';
 async function students(q=''){
+  lastStudentQuery = q;
   try {
     const list = await api('nz_admin_list', {p_kind:'students', p_query:q || null, p_limit:200});
-    const rows = list.map(s => `<tr><td>${esc(s.full_name)}</td><td class="muted num">${esc(s.university_number)}</td><td class="muted">${esc(s.faculty || '—')}</td>
+    const rows = list.map(s => `<tr>
+      <td><span class="link" onclick="studentProfile('${s.id}')">${esc(s.full_name)}</span></td><td class="muted num">${esc(s.university_number)}</td><td class="muted">${esc(s.faculty || '—')}</td>
       <td>${s.activated?'<span class="chip green">مفعّل</span>':'<span class="chip">غير مفعّل</span>'}</td>
       <td>${s.medical_note?`<span class="chip amber" title="${esc(s.medical_note)}">استثناء طبي</span>`:''}</td>
-      <td style="white-space:nowrap"><button class="btn ghost sm" onclick='medicalDialog(${esc(JSON.stringify(s))})'>طبي</button>
+      <td style="white-space:nowrap"><button class="btn ghost sm" onclick="studentProfile('${s.id}')">الملف</button>
+      <button class="btn ghost sm" onclick='medicalDialog(${esc(JSON.stringify(s))})'>طبي</button>
       ${s.activated?`<button class="btn ghost sm" onclick="resetStudent('${s.id}')">إعادة تفعيل</button>`:''}</td></tr>`).join('');
-    $('#main').innerHTML = header('الطلاب', 'استورد قائمة الطلاب من ملف CSV', `<button class="btn" onclick="importDialog()">استيراد CSV</button>`) +
+    $('#main').innerHTML = header('الطلاب', 'اضغط اسم الطالب لفتح ملفه الكامل. استورد القائمة من ملف CSV', `<button class="btn" onclick="importDialog()">استيراد CSV</button>`) +
       `<div class="toolbar"><input id="sq" placeholder="بحث بالرقم أو الاسم" value="${esc(q)}"></div>` +
       (rows ? `<table><thead><tr><th>الاسم</th><th>الرقم</th><th>الكلية</th><th>الحساب</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا يوجد طلاب</div>');
     const sq = $('#sq'); sq.focus(); sq.setSelectionRange(q.length, q.length);
