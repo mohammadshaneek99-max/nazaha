@@ -1,7 +1,7 @@
 -- =====================================================================
--- نزاهة — 012: دخول تجريبي بكبسة وحدة (للتجربة والعرض فقط)
--- بيشتغل فقط على الجامعة التجريبية (demo)، وما بيشتغل على حساب المدير.
--- نسخة الجامعة الحقيقية (NZ_INSTITUTION=hu) ما بتعرض أزرار التجربة أصلاً.
+-- 012: one-tap demo sign-in
+-- Restricted to the `demo` institution and never issues admin sessions.
+-- Production builds only show the entry point when the owner enables it (see 032).
 -- =====================================================================
 
 create or replace function public.nz_demo_login(p_role text, p_device jsonb default '{}'::jsonb)

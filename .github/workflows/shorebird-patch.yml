@@ -1,6 +1,6 @@
-# تحديث للتلفونات (بدون نسخة جديدة على TestFlight).
-# ما بيشتغل لحاله: لازم صاحب المشروع يشغّله بإيده من Actions ويكتب "نعم" للتأكيد،
-# حتى ما يوصل أي تعديل غلط لتلفونات الطلاب وقت امتحان.
+# Over-the-air Dart patch for the latest release; no new store build.
+# Manual only, with an explicit confirmation input, so nothing reaches
+# student phones by accident during an exam period.
 name: Update (Shorebird patch)
 
 on:

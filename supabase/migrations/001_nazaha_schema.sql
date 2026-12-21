@@ -1,24 +1,24 @@
 -- =====================================================================
--- نزاهة — نظام نزاهة الامتحانات
--- 001: المخطط والجداول
--- كل الجداول داخل مخطط nazaha غير المكشوف للواجهة البرمجية.
--- الوصول الوحيد يتم عبر دوال public.nz_* (انظر 002).
+-- Nazaha: exam integrity platform
+-- 001: schema and tables
+-- All tables live in the `nazaha` schema, which is not exposed through the API.
+-- The only access path is the SECURITY DEFINER public.nz_* functions.
 -- =====================================================================
 
 create schema if not exists nazaha;
 revoke all on schema nazaha from public, anon, authenticated;
 
--- ---------- المؤسسات (الجامعات) ----------
+-- ---------- Institutions ----------
 create table nazaha.institutions (
   id            uuid primary key default gen_random_uuid(),
   code          text not null unique check (code ~ '^[a-z0-9-]{2,32}$'),
   name          text not null,
-  email_domain  text,                       -- لربط دخول Microsoft بالجامعة
+  email_domain  text,  -- maps Microsoft sign-ins to the institution
   settings      jsonb not null default '{}'::jsonb,
   created_at    timestamptz not null default now()
 );
 
--- ---------- الحسابات ----------
+-- ---------- Accounts ----------
 create table nazaha.accounts (
   id                 uuid primary key default gen_random_uuid(),
   institution_id     uuid not null references nazaha.institutions(id) on delete cascade,
@@ -28,7 +28,7 @@ create table nazaha.accounts (
   faculty            text,
   email              text,
   password_hash      text,                 -- bcrypt
-  verify_code_hash   text,                 -- رمز التفعيل الأول للطالب (مثلاً الرقم الوطني)
+  verify_code_hash   text,  -- first-time activation code issued by the institution
   active             boolean not null default true,
   deleted_at         timestamptz,
   created_at         timestamptz not null default now(),
@@ -38,14 +38,14 @@ create table nazaha.accounts (
 create unique index accounts_email_uq on nazaha.accounts (institution_id, lower(email)) where email is not null;
 create index accounts_role_idx on nazaha.accounts (institution_id, role);
 
--- ---------- الأجهزة (ربط الحساب بجهاز واحد فعال) ----------
+-- ---------- Devices (one active device per account) ----------
 create table nazaha.devices (
   id           uuid primary key default gen_random_uuid(),
   account_id   uuid not null references nazaha.accounts(id) on delete cascade,
   platform     text not null check (platform in ('android','ios','web','other')),
   model        text,
   app_version  text,
-  qr_secret    text not null,               -- hex, 32 بايت، لتوليد رمز QR المتغير
+  qr_secret    text not null,  -- 32-byte hex secret for the rotating QR
   created_at   timestamptz not null default now(),
   last_seen_at timestamptz,
   revoked_at   timestamptz,
@@ -53,9 +53,9 @@ create table nazaha.devices (
 );
 create index devices_account_idx on nazaha.devices (account_id) where revoked_at is null;
 
--- ---------- جلسات الدخول ----------
+-- ---------- Auth sessions ----------
 create table nazaha.auth_sessions (
-  token_hash   bytea primary key,           -- sha256 للرمز
+  token_hash   bytea primary key,  -- sha256 of the bearer token; the token itself is never stored
   account_id   uuid not null references nazaha.accounts(id) on delete cascade,
   device_id    uuid references nazaha.devices(id) on delete cascade,
   created_at   timestamptz not null default now(),
@@ -73,7 +73,7 @@ create table nazaha.login_attempts (
 );
 create index login_attempts_key_idx on nazaha.login_attempts (key, at desc);
 
--- ---------- القاعات والامتحانات ----------
+-- ---------- Halls and exams ----------
 create table nazaha.halls (
   id              uuid primary key default gen_random_uuid(),
   institution_id  uuid not null references nazaha.institutions(id) on delete cascade,
@@ -86,7 +86,7 @@ create table nazaha.halls (
 create table nazaha.exams (
   id              uuid primary key default gen_random_uuid(),
   institution_id  uuid not null references nazaha.institutions(id) on delete cascade,
-  course_name     text,                     -- اختياري: يمكن تركه فارغاً
+  course_name     text,
   course_code     text,
   hall_id         uuid references nazaha.halls(id) on delete set null,
   starts_at       timestamptz,
@@ -97,7 +97,7 @@ create table nazaha.exams (
 );
 create index exams_inst_time_idx on nazaha.exams (institution_id, starts_at);
 
--- ---------- الاستثناءات الطبية ----------
+-- ---------- Medical exemptions ----------
 create table nazaha.medical_exceptions (
   account_id   uuid primary key references nazaha.accounts(id) on delete cascade,
   note         text not null,
@@ -106,7 +106,7 @@ create table nazaha.medical_exceptions (
   created_at   timestamptz not null default now()
 );
 
--- ---------- جلسات الامتحان ----------
+-- ---------- Exam sessions ----------
 create table nazaha.sessions (
   id              uuid primary key default gen_random_uuid(),
   institution_id  uuid not null references nazaha.institutions(id) on delete cascade,
@@ -116,7 +116,7 @@ create table nazaha.sessions (
   hall_name       text,
   duration_min    int not null check (duration_min between 5 and 480),
   status          text not null default 'preparing' check (status in ('preparing','running','ended')),
-  join_code       text not null,            -- 6 أرقام لانضمام مراقب ثانٍ
+  join_code       text not null,  -- 6 digits, lets a second proctor join
   ble_code        int  not null check (ble_code between 1 and 65535),
   started_at      timestamptz,
   ends_at         timestamptz,
@@ -134,7 +134,7 @@ create table nazaha.session_proctors (
   primary key (session_id, account_id)
 );
 
--- حالة كل طالب في الجلسة
+-- Per-student state within a session.
 create table nazaha.session_students (
   session_id        uuid not null references nazaha.sessions(id) on delete cascade,
   account_id        uuid not null references nazaha.accounts(id) on delete cascade,
@@ -164,12 +164,12 @@ create table nazaha.session_students (
 );
 create index session_students_account_idx on nazaha.session_students (account_id);
 
--- سجل الأحداث والقرارات
+-- Append-only audit trail of events and proctor decisions.
 create table nazaha.events (
   id           bigserial primary key,
   session_id   uuid references nazaha.sessions(id) on delete cascade,
-  account_id   uuid references nazaha.accounts(id) on delete set null,   -- الطالب المعني
-  actor_id     uuid references nazaha.accounts(id) on delete set null,   -- من قام بالفعل
+  account_id   uuid references nazaha.accounts(id) on delete set null,  -- subject student
+  actor_id     uuid references nazaha.accounts(id) on delete set null,  -- who performed the action
   type         text not null,
   detail       jsonb not null default '{}'::jsonb,
   battery      int,
@@ -179,7 +179,7 @@ create table nazaha.events (
 create index events_session_idx on nazaha.events (session_id, at desc);
 create index events_account_idx on nazaha.events (account_id, at desc);
 
--- حماية إضافية: تفعيل RLS بلا سياسات (الوصول فقط عبر دوال security definer)
+-- Defence in depth: RLS on with no policies, so direct table access is denied.
 do $$
 declare t text;
 begin

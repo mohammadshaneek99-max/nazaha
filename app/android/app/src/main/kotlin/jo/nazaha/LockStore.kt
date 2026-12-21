@@ -6,8 +6,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * حالة القفل محفوظة في تخزين محمي بالجهاز (Device Protected Storage)
- * حتى يقرأها مستقبل الإقلاع قبل أن يفتح الطالب قفل الشاشة.
+ * Lock state lives in device-protected storage so the boot receiver can read it
+ * before the student unlocks the screen.
  */
 class LockStore(context: Context) {
     private val prefs: SharedPreferences =
@@ -49,7 +49,7 @@ class LockStore(context: Context) {
         get() = prefs.getInt("prevFilter", -1)
         set(v) = prefs.edit().putInt("prevFilter", v).apply()
 
-    // بيانات الاتصال للنبض من الخلفية
+    // Credentials for background heartbeats.
     var url: String?
         get() = prefs.getString("url", null)
         set(v) = prefs.edit().putString("url", v).apply()
@@ -85,7 +85,6 @@ class LockStore(context: Context) {
         prefs.edit().remove("token").apply()
     }
 
-    // ---------- طابور الأحداث ----------
     @Synchronized
     fun addEvent(type: String, battery: Int?, detail: JSONObject = JSONObject()) {
         val arr = JSONArray(prefs.getString("events", "[]"))
@@ -95,7 +94,7 @@ class LockStore(context: Context) {
             .put("detail", detail)
         if (battery != null) e.put("battery", battery)
         arr.put(e)
-        // نحتفظ بآخر 100 حدث فقط
+        // Bounded so a long offline exam cannot grow storage without limit.
         val trimmed = JSONArray()
         val start = if (arr.length() > 100) arr.length() - 100 else 0
         for (i in start until arr.length()) trimmed.put(arr.get(i))

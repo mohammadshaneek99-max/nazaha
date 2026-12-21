@@ -1,11 +1,11 @@
 -- =====================================================================
--- نزاهة — 010: القفل من لحظة المسح + كشف الإطفاء
---  1) الجوال بينقفل من لحظة ما الدكتور يمسح الـ QR (قبل «ابدأ الامتحان»):
---     إذا الجهاز بيحكي إنه مش مقفول بعد دقيقة من المسح → «غير مقفول» بالأحمر.
---     ومحاولات الخروج والإطفاء بتنحسب من لحظة المسح كمان.
---  2) آيفون: الآيفون ما بيبلّغ التطبيق وقت الإطفاء، فإطفاء الشاشة على الآيفون بيطلع
---     برتقالي «الشاشة مطفأة — تحقّق منه» بدل الأخضر (الشاشة أصلاً بتضل شغّالة وقت الامتحان).
---  3) الجوال رجع اشتغل بنص الامتحان بدون موافقة المراقب → «أُطفئ بدون إذن» بالأحمر.
+-- 010: lock from check-in, and shutdown detection
+--  1. Phones lock at check-in, before the exam starts. A device still reporting
+--     unlocked one minute after check-in shows red `not_locked`; exit and
+--     shutdown events count from check-in as well.
+--  2. iOS gives no shutdown callback, so a dark iPhone screen shows amber
+--     `asleep_check` rather than green.
+--  3. A device that comes back mid-exam without approval shows red `unexpected_shutdown`.
 -- =====================================================================
 
 create or replace function nazaha.student_status(ss nazaha.session_students, s nazaha.sessions)
@@ -22,14 +22,14 @@ begin
   if ss.state = 'powered_off' then return 'powered_off'; end if;
 
   if s.status = 'preparing' then
-    -- انمسح من أكثر من دقيقة والجهاز بيحكي إنه مش مقفول
+    -- Checked in over a minute ago and still reporting unlocked.
     if v_fresh and not ss.locked and ss.checked_in_at < now() - interval '60 seconds' then
       return 'not_locked';
     end if;
     return 'ready';
   end if;
 
-  -- الامتحان جارٍ
+  -- running
   if not v_fresh then
     if ss.last_status = 'screen_off' then
       if ss.excused is not true
@@ -58,7 +58,7 @@ create or replace function nazaha.status_rank(p text) returns int language sql i
     else 3 end
 $$;
 
--- أحداث جهاز الطالب: تنحسب من لحظة المسح (تحضير أو جارٍ)
+-- Device events count from check-in (preparing or running).
 create or replace function public.nz_student_event(
   p_token text, p_type text, p_detail jsonb default '{}'::jsonb,
   p_battery int default null, p_at timestamptz default null)

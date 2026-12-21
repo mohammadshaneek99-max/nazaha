@@ -1,4 +1,4 @@
--- 031: تصليحات المراجعة المستقلة (21 كانون الأول 2026)
+-- 031: fixes from the independent review of 2026-12-21
 create or replace function nazaha._patch(p_fn regprocedure, p_from text, p_to text) returns void
 language plpgsql set search_path to '' as $$
 declare d text;
@@ -8,20 +8,20 @@ begin
   execute replace(d, p_from, p_to);
 end $$;
 
--- (1) «الشاشة مطفأة» ما بتضل خضرا للأبد: إذا ما وصل أي خبر من الجوال 5 دقايق، بتصير «تحقّق منه» (برتقالي)
+-- (1) Screen-off cannot stay green forever: 5 min of silence turns it amber `asleep_check`.
 select nazaha._patch('nazaha.student_status(nazaha.session_students,nazaha.sessions)'::regprocedure,
   $a$  if v_screen_off then return 'asleep'; end if;$a$,
   $b$  if v_screen_off then
     if ss.excused is true or (v_alive is not null and v_alive > now() - interval '5 minutes') then return 'asleep'; end if;
     return 'asleep_check';
   end if;$b$);
--- حدث «الشاشة اشتغلت» بيحدّث حالة الشاشة كمان (مش بس آخر حالة)
+-- A screen_on event also updates screen_on, not just last_status.
 select nazaha._patch('public.nz_student_event(text,text,jsonb,integer,timestamp with time zone)'::regprocedure,
   $a$    last_status = case when p_type in ('screen_off','screen_on','shutdown') then p_type else last_status end,$a$,
   $b$    last_status = case when p_type in ('screen_off','screen_on','shutdown') then p_type else last_status end,
     screen_on = case when p_type in ('screen_on','screen_opened') then true when p_type = 'screen_off' then false else screen_on end,$b$);
 
--- (2) «بلا جهاز» ما بيقدر يسحب طالب من قاعة ثانية جارية، ولا على جلسة منتهية؛ والجوال بيتبع الجلسة اللي هو فيها فعلاً
+-- (2) `no_device` cannot pull a student out of another running hall or target an ended session; the phone follows its active session.
 select nazaha._patch('public.nz_mark_no_device(text,uuid,text,text,text)'::regprocedure,
   $a$  if not found then raise exception 'NZ_NOT_FOUND' using errcode = 'P0002'; end if;
   select coalesce(max(ble_id), 0) + 1$a$,
@@ -36,7 +36,7 @@ select nazaha._patch('public.nz_student_state(text,integer,text,boolean,boolean)
   $a$  order by y.created_at desc limit 1;$a$,
   $b$  order by (x.state not in ('no_device','finished')) desc, y.created_at desc limit 1;$b$);
 
--- (4) التحقق بخطوتين لكل جلسة دخول للوحة (حتى الدخول بحساب Microsoft)
+-- (4) 2FA per panel session, including Microsoft sign-ins.
 alter table nazaha.auth_sessions add column if not exists mfa boolean not null default false;
 update nazaha.auth_sessions s set mfa = true from nazaha.accounts a
   where a.id = s.account_id and a.role in ('admin','dean') and s.revoked_at is null and s.expires_at > now();
@@ -53,7 +53,7 @@ select nazaha._patch('nazaha.auth(text,text[])'::regprocedure,
   end if;$a$,
   $b$    raise exception 'NZ_2FA_REQUIRED' using errcode = '42501';
   end if;
-  -- اللوحة (مش التطبيق كمراقب): لازم الجلسة نفسها تكون انفتحت برمز التحقق
+  -- Panel functions (not proctor app calls) require a session that passed OTP.
   if p_roles is not null and r.role in ('admin','dean') and not ('proctor' = any(p_roles)) and not coalesce(v_mfa, false) then
     raise exception 'NZ_OTP_REQUIRED' using errcode = '42501';
   end if;$b$);
@@ -80,7 +80,7 @@ select nazaha._patch('public.nz_demo_admin_login(jsonb)'::regprocedure,
   update nazaha.auth_sessions set mfa = true where token_hash = nazaha.hash_token(v_res->>'token');
   return v_res;$b$);
 
--- بعد الدخول بحساب Microsoft: رمز التحقق بيفتح الجلسة نفسها
+-- After a Microsoft sign-in, a valid OTP upgrades the session itself.
 create or replace function public.nz_verify_otp(p_token text, p_code text)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare c nazaha.ctx; v_key text;
@@ -99,7 +99,7 @@ end $$;
 revoke all on function public.nz_verify_otp(text,text) from public;
 grant execute on function public.nz_verify_otp(text,text) to anon, authenticated;
 
--- (3) المالك مربوط بهوية Microsoft الثابتة (oid)، مش بالإيميل بس: أول دخول بيثبّتها
+-- (3) Owners are bound to their immutable Microsoft oid on first sign-in, not just the email.
 alter table nazaha.platform_owners add column if not exists ms_oid text;
 drop function if exists public.nz_owner_issue(text, text, text);
 create or replace function public.nz_owner_issue(p_email text, p_platform text, p_tenant text, p_oid text)
@@ -129,7 +129,7 @@ end $$;
 revoke all on function public.nz_owner_issue(text, text, text, text) from public, anon, authenticated;
 grant execute on function public.nz_owner_issue(text, text, text, text) to service_role;
 
--- (5) معرّف Microsoft لجامعة وحدة بس، ودخول اللوحة بيتأكد من نطاق الإيميل
+-- (5) A tenant id belongs to one institution; panel sign-in checks the email domain.
 select nazaha._patch('public.nz_owner_create_institution(text,text,text,text,text,boolean)'::regprocedure,
   $a$  if exists (select 1 from nazaha.institutions where code = v_code) then raise exception 'NZ_CODE_TAKEN' using errcode = '23505'; end if;$a$,
   $b$  if exists (select 1 from nazaha.institutions where code = v_code) then raise exception 'NZ_CODE_TAKEN' using errcode = '23505'; end if;
@@ -144,14 +144,14 @@ select nazaha._patch('public.nz_panel_login_external(text,text,jsonb)'::regproce
     raise exception 'NZ_NOT_ADMIN' using errcode = '28000';
   end if;$b$);
 
--- (9) ربط الحساب بالرقم الجامعي بس لإيميلات الطلاب
+-- (9) Link by student number only for student-domain emails.
 select nazaha._patch('public.nz_login_external(text,jsonb,text,text)'::regprocedure,
   $a$  if v_local ~ '^\d{4,12}$' then
     v_num := v_local;$a$,
   $b$  if v_local ~ '^\d{4,12}$' and (v_domain like 'std.%' or v_domain like 'student.%' or v_domain like 'students.%') then
     v_num := v_local;$b$);
 
--- (P1) الملاحظة الطبية ما بتنبعث لكل المراقبين مع كل تحديث: بس علامة، والنص بطلب مسجّل
+-- (P1) Medical notes are no longer broadcast with every poll: a flag only, text on a logged request.
 select nazaha._patch('public.nz_session_state(text,uuid)'::regprocedure,
   $a$        'medical_note', (select note from nazaha.medical_exceptions m
                          where m.account_id = a.id and (m.valid_until is null or m.valid_until >= current_date))$a$,

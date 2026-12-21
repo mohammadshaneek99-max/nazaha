@@ -1,4 +1,4 @@
-# لقطات شاشة للواجهات بعد كل تعديل — تُحفظ بفرع screenshots.
+# Static analysis, unit tests and UI screenshots (pushed to the screenshots branch).
 name: Screenshots
 
 on:

@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- الشبكة والخدمة في الخلفية -->
+    <!-- Network and background service -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -9,17 +9,17 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- القفل -->
+    <!-- Lock -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- البلوتوث -->
+    <!-- Bluetooth -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <!-- المراقب: الكاميرا والاهتزاز -->
+    <!-- Proctor: camera and haptics -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -53,7 +53,7 @@
             </intent-filter>
         </activity>
 
-        <!-- خدمة وضع الامتحان -->
+        <!-- Exam-mode foreground service -->
         <service
             android:name=".LockService"
             android:exported="false"
@@ -64,7 +64,7 @@
                 android:value="Exam integrity mode: keeps the student's device locked to the exam app and reports lock status to the proctor until the exam ends." />
         </service>
 
-        <!-- حارس إمكانية الوصول -->
+        <!-- Accessibility guard -->
         <service
             android:name=".GuardAccessibilityService"
             android:exported="false"
@@ -78,7 +78,7 @@
                 android:resource="@xml/nazaha_accessibility" />
         </service>
 
-        <!-- قطع الإنترنت المحلي -->
+        <!-- On-device network block -->
         <service
             android:name=".BlackholeVpnService"
             android:exported="false"
@@ -88,7 +88,7 @@
             </intent-filter>
         </service>
 
-        <!-- رفض المكالمات الجاية وقت الامتحان فقط -->
+        <!-- Rejects incoming calls during exams only -->
         <service
             android:name=".ExamCallScreeningService"
             android:exported="true"

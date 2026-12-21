@@ -6,10 +6,9 @@ import android.telecom.Call
 import android.telecom.CallScreeningService
 
 /**
- * أثناء الامتحان: أي مكالمة جاية بتنرفض لحالها (اللي بيرن بيلاقي الخط سكّر)،
- * وما بيطلع إشعار عند الطالب. خارج الامتحان ما بتعمل إشي.
- * ما بتقرأ رقم المتصل ولا بتحفظه.
- * بتشتغل بس إذا الطالب وافق إنه نزاهة يكون «تطبيق فحص المكالمات» (Android 10 وأحدث).
+ * Rejects incoming calls silently during an exam. Inactive otherwise; the caller's
+ * number is never read or stored. Requires the student to make Nazaha the call
+ * screening app (Android 10+).
  */
 @TargetApi(Build.VERSION_CODES.Q)
 class ExamCallScreeningService : CallScreeningService() {

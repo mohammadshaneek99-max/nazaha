@@ -1,5 +1,5 @@
-# فحص بناء أندرويد بعد كل تعديل: يتأكد إنه كود الأندرويد (Kotlin) بيتجمّع.
-# بيبني حزمة AAB (صيغة Google Play) للفحص بس، وما بينشر أي ملف.
+# Compile check for the Android (Kotlin) code on every change.
+# Builds an AAB for verification only; nothing is published.
 name: Android build check
 
 on:

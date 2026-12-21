@@ -1,11 +1,11 @@
-// نزاهة — دخول بحساب الجامعة (Microsoft Entra ID)
-// يستقبل id_token من التطبيق، يتحقق من توقيعه مع Microsoft، ثم يصدر جلسة نزاهة.
+// Microsoft Entra ID sign-in.
+// Verifies the id_token signature against Microsoft's keys, then issues a Nazaha session.
 //
-// المتغيرات المطلوبة (Supabase > Edge Functions > Secrets):
-//   NZ_MS_CLIENT_ID   معرّف التطبيق المسجّل في Entra ID (إلزامي، مش سرّ)
-// مستأجر كل جامعة محفوظ بالقاعدة (institutions.ms_tenant_ids): التوكن من مستأجر مش مسجّل بينرفض،
-// والبريد لازم يكون على نطاق الجامعة. الطالب الجديد بينعمل له حساب تلقائياً إذا الجامعة مفعّلة ms_auto_enroll.
-// SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY متوفران تلقائياً.
+// Environment:
+//   NZ_MS_CLIENT_ID   Entra application (client) id; public, not a secret
+// Tenants are registered per institution (institutions.ms_tenant_ids); tokens from any other tenant
+// are rejected and the email must match the institution domain. Students auto-enrol when ms_auto_enroll is on.
+//   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   provided by the platform
 
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
 
@@ -30,11 +30,11 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "NZ_METHOD" }, 405);
 
-  // تسجيل التطبيق "Nazaha" في مستأجر الجامعة الهاشمية. المعرّف عام (مش سرّ)، والمتغيّر بيغيّره إذا لزم.
+  // The "Nazaha" registration in the HU tenant; overridable through the environment.
   const clientId = Deno.env.get("NZ_MS_CLIENT_ID") ?? "aab2d0aa-31d7-461c-9c29-bc0c19f82602";
   if (!clientId) return json({ error: "NZ_MS_NOT_CONFIGURED" }, 503);
 
-  // mode: "app" (التطبيق، الافتراضي) أو "panel" (لوحة الجامعة/المالك على الموقع)
+  // mode: "app" (default) or "panel" (web institution/owner console)
   let body: { id_token?: string; device?: Record<string, unknown>; mode?: string };
   try {
     body = await req.json();
@@ -57,12 +57,12 @@ Deno.serve(async (req) => {
     tid = String(payload.tid ?? "").toLowerCase();
     const iss = String(payload.iss ?? "");
     if (!/^[0-9a-f-]{36}$/.test(tid)) throw new Error("tenant");
-    // المُصدر لازم يكون نفس مستأجر التوكن؛ القاعدة بتتأكد بعدها إنه مستأجر جامعة مسجّلة
+    // Issuer must match the token's own tenant; the database then checks the tenant is registered.
     if (iss !== `https://login.microsoftonline.com/${tid}/v2.0`) throw new Error("issuer");
     name = typeof payload.name === "string" ? payload.name : null;
-    // oid: هوية الحساب الثابتة عند Microsoft (ما بتتغير لو تغيّر الإيميل). المالك مربوط فيها.
+    // oid is immutable even if the email changes; owner tokens are bound to it.
     oid = String(payload.oid ?? "").toLowerCase();
-    // preferred_username هو اسم الدخول بحساب الجامعة؛ حقل email ممكن المستخدم يغيّره فما منعتمد عليه
+    // preferred_username is the sign-in name; the `email` claim is user-editable and not trusted.
     email = String(payload.preferred_username ?? payload.upn ?? "").trim().toLowerCase();
     if (!email.includes("@")) throw new Error("email");
   } catch (_e) {
@@ -83,12 +83,12 @@ Deno.serve(async (req) => {
     const err = res.ok ? null : (typeof data?.message === "string" && data.message.startsWith("NZ_") ? data.message : "NZ_LOGIN_FAILED");
     return { ok: res.ok, data, err };
   };
-  // صاحب النظام: جلسة مالك منفصلة (ما بتلمس حسابه كطالب)
+  // Owner token is independent of any student session.
   const owner = await rpc("nz_owner_issue", { p_email: email, p_platform: platform, p_tenant: tid, p_oid: oid });
   const ownerPart = owner.ok ? owner.data : null;
 
   if (body.mode === "panel") {
-    // الموقع: ما بنسجّل دخول طالب أبداً (بيطلّعه من جواله). مالك أو مدير/مسؤول كلية بس.
+    // Web panel never signs in students (that would sign them out on their phone).
     const admin = await rpc("nz_panel_login_external", { p_email: email, p_tenant: tid, p_device: device });
     if (admin.ok) return json(ownerPart ? { ...admin.data, ...ownerPart } : admin.data);
     if (ownerPart) return json(ownerPart);

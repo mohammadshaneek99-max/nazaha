@@ -8,15 +8,15 @@ import android.view.accessibility.AccessibilityEvent
 import org.json.JSONObject
 
 /**
- * قلب الحجز على أندرويد: أثناء الامتحان، أي نافذة لتطبيق آخر تُعاد فوراً إلى نزاهة.
- * خارج الامتحان لا تفعل شيئاً ولا تقرأ أي محتوى.
+ * Android enforcement: during an exam any other app's window is replaced by Nazaha.
+ * Outside an exam it does nothing and never reads window content.
  */
 class GuardAccessibilityService : AccessibilityService() {
     private lateinit var store: LockStore
     private var lastEventAt = 0L
     private var launcherPkgs: Set<String> = emptySet()
 
-    // نوافذ النظام المسموحة: مكالمة الطوارئ فقط
+    // Emergency dialer only.
     private val allowedClasses = listOf("EmergencyDialer", "EmergencyActivity", "EmergencyInfo")
 
     override fun onServiceConnected() {
@@ -38,8 +38,8 @@ class GuardAccessibilityService : AccessibilityService() {
         if (pkg == packageName) return
         if (allowedClasses.any { cls.contains(it) }) return
 
-        // قائمة الإطفاء (ضغطة طويلة على زر التشغيل): تتسكّر إلا إذا وافق المراقب على الإطفاء.
-        // الإطفاء بالقوة (ضغط الأزرار لثواني) ما بينمنع على أي جوال، بس بيتسجّل ويوصل للمراقب.
+        // The power menu is dismissed unless the proctor approved a shutdown. A forced
+        // hardware shutdown cannot be prevented on any phone, but it is recorded and reported.
         val isPowerMenu = cls.contains("GlobalActions", ignoreCase = true) ||
             cls.contains("PowerMenu", ignoreCase = true) || cls.contains("ShutdownDialog", ignoreCase = true)
         if (isPowerMenu) {
@@ -53,7 +53,7 @@ class GuardAccessibilityService : AccessibilityService() {
             return
         }
 
-        // سحب شريط الإشعارات أو الإعدادات السريعة
+        // Notification shade or quick settings.
         if (pkg == "com.android.systemui") {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
@@ -63,10 +63,10 @@ class GuardAccessibilityService : AccessibilityService() {
             return
         }
 
-        // الشاشة الرئيسية أو أي تطبيق آخر → عودة فورية
+        // Launcher or any other app: bring Nazaha back immediately.
         Util.bringToFront(this)
 
-        // الإعدادات أو أي تطبيق حقيقي = محاولة خروج (مرة كل 15 ثانية)
+        // A real app (not system UI) counts as an exit attempt, logged at most every 15 s.
         val isLauncher = pkg in launcherPkgs
         val now = System.currentTimeMillis()
         if (!isLauncher && now - lastEventAt > 15_000) {
@@ -80,7 +80,7 @@ class GuardAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onUnbind(intent: Intent?): Boolean {
-        // تعطيل الخدمة أثناء الامتحان (نادر لأن الإعدادات محجوبة) يُسجّل
+        // Disabling the service mid-exam is rare (settings are blocked) but recorded.
         if (::store.isInitialized && store.isActive()) {
             store.addEvent("exit_attempt", Util.battery(this), JSONObject().put("kind", "accessibility_disabled"))
         }

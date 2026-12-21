@@ -1,9 +1,9 @@
--- 019: نتائج الفحص الكامل (18 كانون الأول):
---  * كل نص بيدخل من المراقب أو الطالب إله حد أقصى (اسم المادة/القاعة، المقعد، تفاصيل الأحداث) عبر triggers،
---    فما في دالة بتقدر تنسى الحد.
---  * المراقب ما بيقدر يفتح أكثر من 10 جلسات مفتوحة بنفس الوقت.
---  * تخمين رمز الانضمام للجلسة صار عليه حد محاولات.
---  * حذف الحساب ممنوع والطالب ممسوح بجلسة شغّالة أو قيد التحضير (كان ممنوع بس والامتحان جاري).
+-- 019: findings from the full review of 2026-12-18
+--  * Length limits on all client-supplied text, enforced by triggers so no function
+--    can forget them.
+--  * At most 10 open sessions per proctor.
+--  * Join-code guessing is rate limited.
+--  * Account deletion is refused while checked in to a preparing or running session.
 
 create or replace function nazaha.tg_clip_event() returns trigger language plpgsql set search_path = '' as $$
 begin

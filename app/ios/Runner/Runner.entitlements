@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Screen Time: يتطلب طلب Distribution من Apple قبل النشر على المتجر -->
+	<!-- Family Controls: needs Apple's distribution approval before App Store release. -->
 	<key>com.apple.developer.family-controls</key>
 	<true/>
-	<!-- وضع الامتحان الرسمي: يتطلب طلباً خاصاً من Apple -->
+	<!-- Automatic Assessment Configuration: granted by Apple on request. -->
 	<key>com.apple.developer.automatic-assessment-configuration</key>
 	<true/>
 	<key>com.apple.security.application-groups</key>

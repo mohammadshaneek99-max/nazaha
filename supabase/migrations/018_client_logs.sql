@@ -1,4 +1,4 @@
--- 018: سجل أخطاء تسجيل الدخول من التطبيق (بدون بيانات شخصية): رمز الخطأ ونصه بس، عشان نشخّص بدون صور شاشة.
+-- 018: client sign-in error log (code and message only, no personal data).
 create table if not exists nazaha.client_logs (
   id bigint generated always as identity primary key,
   kind text not null,
@@ -13,7 +13,7 @@ create or replace function public.nz_client_log(p_kind text, p_detail jsonb defa
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if p_kind is null or p_kind !~ '^[a-z0-9_]{1,40}$' then return; end if;
-  -- حد أعلى 300 سطر بالساعة، وبنمسح الأقدم من 14 يوم
+  -- 300 rows/hour cap; rows older than 14 days are deleted.
   if (select count(*) from nazaha.client_logs where at > now() - interval '1 hour') >= 300 then return; end if;
   delete from nazaha.client_logs where at < now() - interval '14 days';
   insert into nazaha.client_logs(kind, detail) values (p_kind, nazaha.clip_detail(p_detail));

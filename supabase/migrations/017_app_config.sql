@@ -1,6 +1,6 @@
--- 017: إعدادات التطبيق من السيرفر، عشان نشغّل/نطفي «الدخول بحساب الجامعة» بدون نسخة جديدة.
--- زر Microsoft بيظهر بالتطبيق بس إذا enabled = true. بنشغّله بعد ما ينضاف عنوان الرجوع
--- (jo.nazaha://auth) بتسجيل التطبيق عند Microsoft ويتجرّب الدخول فعلياً.
+-- 017: server-driven app config, so features can be toggled without a release.
+-- The Microsoft button appears only when enabled = true, i.e. after the redirect URI
+-- (jo.nazaha://auth) is registered and sign-in has been verified end to end.
 
 create table if not exists nazaha.app_config (
   key text primary key,

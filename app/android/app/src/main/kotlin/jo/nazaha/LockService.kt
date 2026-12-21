@@ -21,10 +21,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * خدمة مقدّمة تعمل طوال الامتحان حتى والشاشة مطفأة:
- *  - تفعيل «عدم الإزعاج» وقطع الإنترنت عن باقي التطبيقات (VPN محلي)
- *  - نبض كل 10 ثوانٍ للخادم + إعلان بلوتوث لهاتف المراقب
- *  - إنهاء القفل تلقائياً عند انتهاء الوقت أو انتهاء الجلسة من الخادم
+ * Foreground service for the whole exam, screen on or off:
+ *  - Do Not Disturb and the on-device VPN that cuts other apps off
+ *  - 10 s heartbeat to the server and a Bluetooth beacon for the proctor
+ *  - releases the lock when time is up or the server ends the session
  */
 class LockService : Service() {
     companion object {
@@ -58,7 +58,7 @@ class LockService : Service() {
                     net.post { heartbeat() }
                 }
                 Intent.ACTION_USER_PRESENT -> {
-                    // فتح قفل الجوال وقت الامتحان: ممنوع، وبيوصل للمراقب «فتح جواله»
+                    // Unlocking the phone mid-exam is reported to the proctor.
                     if (store.isActive()) {
                         store.addEvent("screen_opened", Util.battery(c), JSONObject().put("kind", "unlocked"))
                         net.post { heartbeat() }
@@ -67,12 +67,12 @@ class LockService : Service() {
                 Intent.ACTION_SCREEN_ON -> {
                     store.screenOn = true
                     store.addEvent("screen_on", Util.battery(c))
-                    // جوال بدون قفل شاشة: تشغيل الشاشة هو نفسه فتح الجوال
+                    // No keyguard: turning the screen on is the same as unlocking.
                     val km = c.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
                     if (store.isActive() && !km.isKeyguardSecure) {
                         store.addEvent("screen_opened", Util.battery(c), JSONObject().put("kind", "screen_on_no_lock"))
                     }
-                    // عند تشغيل الشاشة تظهر شاشة الامتحان فوق شاشة القفل
+                    // Show the exam screen above the keyguard.
                     if (store.isActive()) Util.bringToFront(c)
                 }
             }
@@ -146,7 +146,6 @@ class LockService : Service() {
         stopSelf()
     }
 
-    // ---------------- الإشعار الدائم ----------------
     private fun startAsForeground() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -170,7 +169,6 @@ class LockService : Service() {
         }
     }
 
-    // ---------------- عدم الإزعاج ----------------
     private fun applyDnd() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (!nm.isNotificationPolicyAccessGranted || dndApplied) return
@@ -190,9 +188,8 @@ class LockService : Service() {
         dndApplied = false
     }
 
-    // ---------------- قطع الإنترنت ----------------
     private fun startVpn() {
-        if (VpnService.prepare(this) != null) return // لم يمنح الطالب الإذن
+        if (VpnService.prepare(this) != null) return // VPN consent not granted
         try { startService(Intent(this, BlackholeVpnService::class.java).setAction(BlackholeVpnService.ACTION_START)) } catch (_: Exception) {}
     }
 
@@ -200,7 +197,6 @@ class LockService : Service() {
         try { startService(Intent(this, BlackholeVpnService::class.java).setAction(BlackholeVpnService.ACTION_STOP)) } catch (_: Exception) {}
     }
 
-    // ---------------- البلوتوث ----------------
     private fun updateBeacon() {
         if (store.bleCode <= 0 || store.bleId <= 0) return
         if (beacon == null) beacon = NazahaBeacon(this)
@@ -212,7 +208,6 @@ class LockService : Service() {
         if (v.isEmpty() || v == "null") 0L else java.time.OffsetDateTime.parse(v).toInstant().toEpochMilli()
     } catch (_: Exception) { 0L }
 
-    // ---------------- النبض ----------------
     private fun heartbeat() {
         val url = store.url ?: return
         val key = store.key ?: return
@@ -237,11 +232,11 @@ class LockService : Service() {
                 val txt = c.inputStream.bufferedReader().use { it.readText() }
                 val res = JSONObject(txt)
                 val s = res.optJSONObject("session")
-                // الخادم أنهى الجلسة (أو حُذفت) → افتح الجهاز
+                // Session ended or deleted on the server: release the device.
                 val sid = store.sessionId
                 val bleOnly = sid == null || sid.startsWith("ble-")
                 val myState = res.optJSONObject("me")?.optString("state") ?: ""
-                // المراقب طلّع هذا الطالب من الامتحان (سلّم ورقته): بنوقف عنده حتى لو الشاشة مطفأة
+                // The proctor finished this student individually (paper handed in).
                 if (!bleOnly && (s == null || s.optString("status") == "ended" || myState == "finished" || myState == "no_device")) {
                     main.post { finishLock() }
                 } else if (s != null) {
@@ -253,7 +248,7 @@ class LockService : Service() {
                     }
                     val code2 = s.optInt("ble_code", 0)
                     if (code2 > 0) store.bleCode = code2
-                    // الامتحان بدأ أو تمدّد والتطبيق بالخلفية: نحدّث وقت نهاية القفل من السيرفر
+                    // Exam started or was extended while backgrounded: adopt the server end time.
                     if (s.optString("status") == "running") {
                         val end = parseIso(s.optString("ends_at", ""))
                         if (end > System.currentTimeMillis() && kotlin.math.abs(end - store.endsAtMs) > 30_000) store.endsAtMs = end
@@ -262,7 +257,7 @@ class LockService : Service() {
             }
             c.disconnect()
         } catch (_: Exception) {
-            // بلا إنترنت: البلوتوث يتولى النبض
+            // Offline: the Bluetooth beacon carries liveness instead.
         }
     }
 }

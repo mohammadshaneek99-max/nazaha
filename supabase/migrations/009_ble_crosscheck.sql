@@ -1,14 +1,14 @@
 -- =====================================================================
--- نزاهة — 009: كشف تزوير الحالة بالبلوتوث
--- إذا جهاز الطالب بيحكي للسيرفر «مقفول والشاشة شغّالة»، بس جوال المراقب
--- (اللي عم يمسح البلوتوث بالقاعة) ما شاف إشارته من 3 دقائق، بيطلع للمراقب
--- تنبيه برتقالي «لم يُرصد بالبلوتوث» حتى يتأكد بعينه.
--- السبب: حدا ممكن يسرق رمز الدخول ويبعت «مقفول» من كمبيوتر، والجوال الحقيقي حر.
+-- 009: Bluetooth cross-check against spoofed status
+-- If a device reports "locked, screen on" but the proctor's phone, which is
+-- scanning the hall, has not heard its beacon for 3 minutes, the proctor gets
+-- an amber `unseen` status and checks in person.
+-- Threat: a stolen token could report "locked" from a laptop while the real phone is free.
 -- =====================================================================
 
 alter table nazaha.sessions add column if not exists last_ble_scan_at timestamptz;
 
--- جوال المراقب بلّغ عن إشارات: نسجّل إنه المسح شغّال بهالقاعة
+-- Record that this hall is actively being scanned.
 create or replace function public.nz_ble_seen(p_token text, p_session_id uuid, p_items jsonb)
 returns int language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx; s nazaha.sessions; n int;
@@ -47,7 +47,7 @@ begin
   if ss.state = 'power_requested' then return 'power_requested'; end if;
   if ss.state = 'powered_off' then return 'powered_off'; end if;
   if s.status = 'preparing' then return 'ready'; end if;
-  -- الامتحان جارٍ
+  -- running
   if v_alive is null or v_alive < now() - interval '30 seconds' then
     if ss.last_status = 'screen_off' then return 'asleep'; end if;
     if coalesce(ss.last_battery, 100) <= 3 then return 'battery_dead'; end if;
@@ -56,7 +56,7 @@ begin
   if not ss.locked and now() - s.started_at > interval '45 seconds' then
     return 'not_locked';
   end if;
-  -- مقفول حسب الجهاز، الشاشة شغّالة، المراقب عم يمسح البلوتوث، بس إشارة الطالب مش واصلة
+  -- Device says locked and screen on, the hall is being scanned, yet no beacon arrives.
   if s.last_ble_scan_at > now() - interval '60 seconds'
      and now() - s.started_at > interval '3 minutes'
      and ss.excused is not true

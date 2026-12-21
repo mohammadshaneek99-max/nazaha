@@ -67,7 +67,7 @@ object Alerts {
             val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             run {
                 nm.createNotificationChannel(NotificationChannel(CHANNEL, "تنبيهات الامتحان", NotificationManager.IMPORTANCE_HIGH).apply {
-                    setSound(null, null) // الصوت من الجرس نفسه
+                    setSound(null, null) // the bell plays its own sound
                     enableVibration(true)
                 })
             }

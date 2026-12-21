@@ -1,5 +1,5 @@
 -- =====================================================================
--- نزاهة — 002: الدوال الداخلية (المصادقة، الرموز، حالة الطالب)
+-- 002: internal functions (auth, tokens, student status)
 -- =====================================================================
 
 create type nazaha.ctx as (
@@ -10,7 +10,7 @@ create type nazaha.ctx as (
   full_name      text
 );
 
--- ---------- أدوات الرموز ----------
+-- ---------- Token helpers ----------
 create or replace function nazaha.new_token() returns text
 language sql volatile set search_path = '' as
 $$ select encode(extensions.gen_random_bytes(32), 'hex') $$;
@@ -23,7 +23,7 @@ create or replace function nazaha.random_digits(n int) returns text
 language sql volatile set search_path = '' as
 $$ select lpad((floor(random() * (10 ^ n)))::bigint::text, n, '0') $$;
 
--- ---------- التحقق من الجلسة ----------
+-- ---------- Session validation ----------
 create or replace function nazaha.auth(p_token text, p_roles text[] default null)
 returns nazaha.ctx
 language plpgsql security definer set search_path = '' as $$
@@ -67,7 +67,7 @@ begin
   return r;
 end $$;
 
--- ---------- حد المحاولات ----------
+-- ---------- Rate limiting ----------
 create or replace function nazaha.rate_check(p_key text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -82,7 +82,7 @@ language sql security definer set search_path = '' as $$
   insert into nazaha.login_attempts(key, ok) values (p_key, p_ok);
 $$;
 
--- ---------- تسجيل جهاز وإصدار جلسة ----------
+-- ---------- Device registration and token issue ----------
 create or replace function nazaha.issue_login(p_account_id uuid, p_device jsonb)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -99,7 +99,7 @@ begin
   if v_platform not in ('android','ios','web','other') then v_platform := 'other'; end if;
 
   if a.role = 'student' then
-    -- طالب في امتحان جارٍ لا يستطيع تبديل جهازه
+    -- A student in a running exam cannot switch devices.
     if exists (
       select 1 from nazaha.session_students ss
       join nazaha.sessions s on s.id = ss.session_id
@@ -107,7 +107,7 @@ begin
     ) then
       raise exception 'NZ_IN_EXAM' using errcode = '55000';
     end if;
-    -- جهاز واحد فعال للطالب
+    -- One active device per student.
     update nazaha.devices set revoked_at = now(), revoked_reason = 'new_login'
       where account_id = a.id and revoked_at is null;
     update nazaha.auth_sessions set revoked_at = now()
@@ -138,9 +138,9 @@ begin
   );
 end $$;
 
--- ---------- التحقق من رمز QR المتغير ----------
--- الصيغة: NZ1.<device_id>.<step>.<sig16>
--- step = floor(epoch / 15) ، sig = أول 16 حرف hex من HMAC-SHA256(secret, device_id || '.' || step)
+-- ---------- Rotating QR verification ----------
+-- Format: NZ1.<device_id>.<step>.<sig16>
+-- step = floor(epoch / 15); sig = first 16 hex chars of HMAC-SHA256(secret, device_id || '.' || step)
 create or replace function nazaha.qr_device(p_qr text) returns uuid
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -158,7 +158,7 @@ begin
     v_step := parts[3]::bigint;
   exception when others then return null;
   end;
-  if abs(v_step - v_now) > 3 then return null; end if;   -- نافذة ±45 ثانية
+  if abs(v_step - v_now) > 3 then return null; end if;  -- ±45 s tolerance for clock drift
   select qr_secret into v_secret from nazaha.devices where id = v_dev and revoked_at is null;
   if v_secret is null then return null; end if;
   v_expected := left(encode(extensions.hmac(
@@ -168,7 +168,7 @@ begin
   return v_dev;
 end $$;
 
--- الرمز اليدوي الاحتياطي: 6 أرقام تتغير كل 60 ثانية
+-- Manual fallback code: 6 digits, rotates every 60 s.
 create or replace function nazaha.manual_code(p_device uuid, p_step bigint) returns text
 language sql stable security definer set search_path = '' as $$
   select lpad(((('x' || left(encode(extensions.hmac(
@@ -177,18 +177,18 @@ language sql stable security definer set search_path = '' as $$
   from nazaha.devices d where d.id = p_device and d.revoked_at is null
 $$;
 
--- ---------- إنهاء الجلسات المنتهية تلقائياً ----------
+-- ---------- Expire finished sessions ----------
 create or replace function nazaha.expire_sessions() returns void
 language sql security definer set search_path = '' as $$
   update nazaha.sessions set status = 'ended', ended_at = ends_at
   where status = 'running' and ends_at < now();
 $$;
 
--- ---------- الحالة المعروضة لكل طالب ----------
--- الأحمر: violation, exit_attempt, not_locked, offline, unlocked_boot, device_detected, unexpected_shutdown
--- الكهرماني: power_requested
--- الرمادي: no_device, powered_off, battery_dead, finished
--- الأخضر: locked, asleep, ready
+-- ---------- Status shown to the proctor ----------
+-- red:   violation, exit_attempt, not_locked, offline, unlocked_boot, device_detected, unexpected_shutdown
+-- amber: power_requested
+-- grey:  no_device, powered_off, battery_dead, finished
+-- green: locked, asleep, ready
 create or replace function nazaha.student_status(ss nazaha.session_students, s nazaha.sessions)
 returns text
 language plpgsql stable set search_path = '' as $$
@@ -202,7 +202,7 @@ begin
   if ss.state = 'power_requested' then return 'power_requested'; end if;
   if ss.state = 'powered_off' then return 'powered_off'; end if;
   if s.status = 'preparing' then return 'ready'; end if;
-  -- الامتحان جارٍ
+  -- running
   if v_alive is null or v_alive < now() - interval '30 seconds' then
     if ss.last_status = 'screen_off' then return 'asleep'; end if;
     if coalesce(ss.last_battery, 100) <= 3 then return 'battery_dead'; end if;
@@ -223,7 +223,7 @@ language sql immutable set search_path = '' as $$
     else 3 end
 $$;
 
--- ---------- التأكد من صلاحية المراقب على الجلسة ----------
+-- ---------- Proctor access to a session ----------
 create or replace function nazaha.proctor_session(c nazaha.ctx, p_session_id uuid)
 returns nazaha.sessions
 language plpgsql security definer set search_path = '' as $$
@@ -239,7 +239,7 @@ begin
   return s;
 end $$;
 
--- ---------- إنشاء جامعة ومدير (لا يُستدعى من التطبيق) ----------
+-- ---------- Institution bootstrap (operator use only, not exposed) ----------
 create or replace function nazaha.bootstrap_institution(
   p_code text, p_name text, p_domain text,
   p_admin_number text, p_admin_email text, p_admin_name text, p_admin_password text)

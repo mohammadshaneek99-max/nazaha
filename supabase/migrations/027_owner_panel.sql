@@ -1,5 +1,5 @@
--- 027: لوحة المالك (صاحب النظام) بحساب Microsoft، ودخول لوحة الجامعة بحساب Microsoft للمدراء
--- المالك جلساته منفصلة تماماً عن حسابه كطالب (ما بتطلّعه من التطبيق ولا بتغيّر جهازه).
+-- 027: platform-owner console and Microsoft sign-in for the institution panel
+-- Owner sessions are independent of any student session the same person holds.
 
 create table if not exists nazaha.platform_owners (
   email text primary key check (email = lower(email)),
@@ -23,7 +23,7 @@ create index if not exists owner_sessions_email_idx on nazaha.owner_sessions(ema
 insert into nazaha.platform_owners(email, full_name) values ('2620387@std.hu.edu.jo', 'محمد شنيك')
 on conflict (email) do nothing;
 
--- بيستدعيها نظام الدخول بعد ما يتحقق من توقيع Microsoft (service_role بس)
+-- Called by the edge function after verifying the Microsoft signature (service_role only).
 create or replace function public.nz_owner_issue(p_email text, p_platform text default 'web')
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare o nazaha.platform_owners; v_token text := nazaha.new_token(); v_ttl interval;
@@ -50,7 +50,7 @@ begin
   return v_email;
 end $$;
 
--- لوحة الجامعة بحساب Microsoft: للمدير ومسؤول الكلية الموجودين بس، وما بتسجّل حدا جديد
+-- Panel sign-in for existing admins and deans only; never creates accounts.
 create or replace function public.nz_panel_login_external(p_email text, p_tenant text, p_device jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare i nazaha.institutions; a nazaha.accounts; v_email text := lower(trim(coalesce(p_email,'')));
@@ -65,7 +65,7 @@ end $$;
 revoke all on function public.nz_panel_login_external(text, text, jsonb) from public, anon, authenticated;
 grant execute on function public.nz_panel_login_external(text, text, jsonb) to service_role;
 
--- نظرة عامة: كل الجامعات واستخدامها (للتأجير والفواتير)
+-- Usage per institution, the basis for licence billing.
 create or replace function public.nz_owner_overview(p_token text, p_from date default null, p_to date default null)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare v_email text; v_from date := coalesce(p_from, current_date - 120); v_to date := coalesce(p_to, current_date);
@@ -94,7 +94,6 @@ begin
       ) j from nazaha.institutions i) q), '[]'::jsonb));
 end $$;
 
--- إضافة جامعة جديدة
 create or replace function public.nz_owner_create_institution(p_token text, p_code text, p_name text,
   p_email_domain text default null, p_ms_tenant text default null, p_auto_enroll boolean default true)
 returns jsonb language plpgsql security definer set search_path to '' as $$
@@ -113,7 +112,7 @@ begin
   return jsonb_build_object('id', v_id);
 end $$;
 
--- إضافة مدير لجامعة (بيدخل لوحة الجامعة بحساب Microsoft بنفس الإيميل، وبعدين بيفعّل التحقق بخطوتين)
+-- The new admin signs in with Microsoft using this email, then enrols 2FA.
 create or replace function public.nz_owner_add_admin(p_token text, p_institution uuid, p_full_name text, p_email text)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare v_owner text; v_id uuid; v_mail text := lower(trim(coalesce(p_email,'')));

@@ -30,7 +30,7 @@ def write(path, s):
         f.write(s)
 
 
-# ---------------- أندرويد ----------------
+# ---------------- Android ----------------
 def android():
     kts, groovy = p("android", "app", "build.gradle.kts"), p("android", "app", "build.gradle")
     path = kts if os.path.exists(kts) else groovy
@@ -41,7 +41,7 @@ def android():
     is_kts = path.endswith(".kts")
     s2 = re.sub(r"minSdk(Version)?\s*=?\s*flutter\.minSdkVersion", "minSdk = 26" if is_kts else "minSdkVersion 26", s)
     s2 = re.sub(r"minSdk(Version)?\s*=?\s*(1\d|2[0-5])\b", "minSdk = 26" if is_kts else "minSdkVersion 26", s2)
-    # كل مكتبات الإضافات تُبنى على compileSdk 37 (بعضها قديم على 31)
+    # Force every plugin onto compileSdk 37; some still declare 31.
     root = p("android", "build.gradle.kts")
     if os.path.exists(root):
         r = read(root)
@@ -58,7 +58,7 @@ def android():
             )
             r = r.replace("subprojects {", snippet + "subprojects {", 1)
             write(root, r)
-    # بعض المكتبات (reactive_ble_mobile) تحتاج compileSdk 37 أو أحدث
+    # reactive_ble_mobile requires compileSdk 37 or newer.
     s2 = re.sub(r"compileSdk(Version)?\s*=?\s*(flutter\.compileSdkVersion|\d+)", "compileSdk = 37" if is_kts else "compileSdkVersion 37", s2)
     if "appAuthRedirectScheme" not in s2:
         line = (f'        manifestPlaceholders["appAuthRedirectScheme"] = "{SCHEME}"\n' if is_kts
@@ -68,7 +68,7 @@ def android():
         write(path, s2)
     ok.append("أندرويد: minSdk 26 + appAuthRedirectScheme")
 
-    # حذف MainActivity مكرر إن أنشأه flutter create في مسار آخر
+    # flutter create may generate a duplicate MainActivity under another package path.
     kroot = p("android", "app", "src", "main", "kotlin")
     ours = os.path.join(kroot, "jo", "nazaha", "MainActivity.kt")
     for d, _, files in os.walk(kroot):
@@ -79,7 +79,7 @@ def android():
                 warn.append(f"حُذف MainActivity مكرر: {fp}")
 
 
-# ---------------- آيفون ----------------
+# ---------------- iOS ----------------
 def ios():
     plist_path = p("ios", "Runner", "Info.plist")
     if not os.path.exists(plist_path):
@@ -100,7 +100,7 @@ def ios():
         types.append({"CFBundleURLName": "nazaha-auth", "CFBundleURLSchemes": [SCHEME]})
     pl["CFBundleURLTypes"] = types
     pl["UISupportedInterfaceOrientations"] = ["UIInterfaceOrientationPortrait"]
-    # HTTPS فقط: تشفير معفى، فما بيسأل App Store Connect عن التصدير بكل نسخة
+    # HTTPS only, which is exempt encryption; avoids the export-compliance prompt on every build.
     pl["ITSAppUsesNonExemptEncryption"] = False
     with open(plist_path, "wb") as f:
         plistlib.dump(pl, f)
@@ -112,7 +112,7 @@ def ios():
         s2 = re.sub(r"^#?\s*platform :ios, '[\d.]+'", "platform :ios, '16.0'", s, flags=re.M)
         if "platform :ios" not in s2:
             s2 = "platform :ios, '16.0'\n" + s2
-        # permission_handler على آيفون يحتاج تفعيل كل إذن صراحة، وإلا يُرفض دائماً
+        # permission_handler on iOS denies any permission whose macro is not enabled explicitly.
         if "PERMISSION_BLUETOOTH=1" not in s2 and "flutter_additional_ios_build_settings(target)" in s2:
             s2 = s2.replace(
                 "flutter_additional_ios_build_settings(target)",

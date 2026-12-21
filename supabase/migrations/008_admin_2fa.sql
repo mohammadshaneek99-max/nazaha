@@ -1,8 +1,8 @@
 -- =====================================================================
--- نزاهة — 008: التحقق بخطوتين للمدير (TOTP مثل Google Authenticator)
---  - المدير لازم يفعّل التحقق بخطوتين قبل ما يستخدم أي دالة للمدير أو المراقب.
---  - بعد التفعيل، الدخول يحتاج كلمة المرور + رمز من 6 أرقام يتغير كل 30 ثانية.
---  - الرمز ما بينقبل مرتين (منع إعادة الاستخدام)، والرموز الغلط تُحسب ضمن حد المحاولات.
+-- 008: TOTP two-factor authentication for administrators
+--  - Admins must enrol before any admin or proctor function works for them.
+--  - Sign-in then needs the password plus a 6-digit, 30 s code.
+--  - Codes are single-use; wrong codes count toward the rate limit.
 -- =====================================================================
 
 create table if not exists nazaha.admin_totp (
@@ -14,7 +14,7 @@ create table if not exists nazaha.admin_totp (
 );
 alter table nazaha.admin_totp enable row level security;
 
--- ---------- أدوات ----------
+-- ---------- Helpers ----------
 create or replace function nazaha.base32(b bytea) returns text
 language plpgsql immutable set search_path = '' as $$
 declare
@@ -33,7 +33,7 @@ begin
   return out;
 end $$;
 
--- RFC 6238: HMAC-SHA1، 6 أرقام، خطوة 30 ثانية
+-- RFC 6238: HMAC-SHA1, 6 digits, 30 s step
 create or replace function nazaha.totp(p_secret bytea, p_step bigint) returns text
 language plpgsql immutable set search_path = '' as $$
 declare
@@ -46,7 +46,7 @@ begin
   return lpad((v % 1000000)::text, 6, '0');
 end $$;
 
--- يتحقق من الرمز (±30 ثانية) ويمنع استخدام نفس الرمز مرتين
+-- Accepts ±1 step and rejects replays.
 create or replace function nazaha.totp_check(p_account uuid, p_code text, p_require_enabled boolean default true)
 returns boolean
 language plpgsql security definer set search_path = '' as $$
@@ -72,7 +72,7 @@ language sql stable security definer set search_path = '' as $$
   select exists (select 1 from nazaha.admin_totp where account_id = p_account and enabled)
 $$;
 
--- ---------- التحقق من الجلسة: المدير بلا تحقق بخطوتين ممنوع من دوال الإدارة ----------
+-- ---------- Session validation: admins without 2FA are refused ----------
 create or replace function nazaha.auth(p_token text, p_roles text[] default null)
 returns nazaha.ctx
 language plpgsql security definer set search_path = '' as $$
@@ -115,7 +115,7 @@ begin
   return r;
 end $$;
 
--- ---------- الدخول مع رمز التحقق ----------
+-- ---------- Sign-in with OTP ----------
 drop function if exists public.nz_login(text, text, text, jsonb);
 create or replace function public.nz_login(
   p_institution text, p_identifier text, p_password text,
@@ -133,7 +133,7 @@ begin
   where institution_id = v_inst and deleted_at is null
     and (university_number = trim(p_identifier) or lower(email) = lower(trim(p_identifier)))
   limit 1;
-  -- الفشل يرجع نتيجة (مش خطأ) حتى تنحفظ المحاولة في سجل حد المحاولات
+  -- Return, do not raise, so the failed attempt is committed.
   if not found or not a.active then
     perform nazaha.rate_log(v_key, false);
     return jsonb_build_object('error', 'NZ_BAD_LOGIN');
@@ -159,7 +159,7 @@ begin
   return nazaha.issue_login(a.id, p_device);
 end $$;
 
--- ---------- إعداد التحقق بخطوتين (للمدير نفسه) ----------
+-- ---------- Enrolment (self-service) ----------
 create or replace function public.nz_admin_2fa_status(p_token text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx;
@@ -203,7 +203,7 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- مدير ثاني بنفس الجامعة يقدر يصفّر التحقق بخطوتين لمدير ضاع جواله
+-- Another admin of the same institution can reset a lost authenticator.
 create or replace function public.nz_admin_2fa_reset(p_token text, p_account_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx;
@@ -218,7 +218,7 @@ begin
   insert into nazaha.events(account_id, actor_id, type, source) values (p_account_id, c.account_id, '2fa_reset', 'admin');
 end $$;
 
--- ---------- الصلاحيات ----------
+-- ---------- Grants ----------
 revoke all on all functions in schema nazaha from public, anon, authenticated;
 do $$
 declare f record;

@@ -1,10 +1,10 @@
--- 025: دور «مسؤول كلية» (عميد أو رئيس قسم) بيشوف كليته بس، ودخول تجريبي للوحة الجامعة بضغطة (قراءة فقط)
+-- 025: faculty-scoped `dean` role, and a read-only demo admin sign-in
 
--- 1) الدور الجديد
+-- 1. New role
 alter table nazaha.accounts drop constraint accounts_role_check;
 alter table nazaha.accounts add constraint accounts_role_check check (role in ('student','proctor','admin','dean'));
 
--- 2) تعديلات نصية دقيقة على دوال موجودة (بتفشل إذا النص مش موجود، عشان ما يصير تعديل غلط بصمت)
+-- 2. Targeted patches to existing functions; nazaha._patch fails loudly if the anchor text is missing.
 create or replace function nazaha._patch(p_fn regprocedure, p_from text, p_to text) returns void
 language plpgsql set search_path to '' as $$
 declare d text;
@@ -14,7 +14,7 @@ begin
   execute replace(d, p_from, p_to);
 end $$;
 
--- التحقق بخطوتين إلزامي لمسؤول الكلية مثل المدير
+-- Deans need 2FA, like admins.
 select nazaha._patch('nazaha.auth(text,text[])'::regprocedure,
   $a$r.role = 'admin' and not nazaha.admin_has_2fa$a$, $b$r.role in ('admin','dean') and not nazaha.admin_has_2fa$b$);
 select nazaha._patch('public.nz_admin_2fa_status(text)'::regprocedure, $a$if c.role <> 'admin' then$a$, $b$if c.role not in ('admin','dean') then$b$);
@@ -24,7 +24,7 @@ select nazaha._patch('public.nz_admin_2fa_enable(text,text)'::regprocedure, $a$i
 select nazaha._patch('public.nz_login(text,text,text,jsonb,text)'::regprocedure,
   $a$if a.role = 'admin' and nazaha.admin_has_2fa(a.id) then$a$, $b$if a.role in ('admin','dean') and nazaha.admin_has_2fa(a.id) then$b$);
 
--- المدير بيقدر يضيف مسؤول كلية (لازم كلية)
+-- Admins can add deans; a faculty is mandatory.
 select nazaha._patch('public.nz_admin_upsert_staff(text,uuid,text,text,text,text,boolean,text,text)'::regprocedure,
   $a$if p_role not in ('proctor','admin') then raise exception 'NZ_BAD_INPUT' using errcode = '22023'; end if;$a$,
   $b$if p_role not in ('proctor','admin','dean') then raise exception 'NZ_BAD_INPUT' using errcode = '22023'; end if;
@@ -38,7 +38,7 @@ select nazaha._patch('public.nz_admin_list(text,text,text,integer)'::regprocedur
         and a.deleted_at is null$a$, $b$a.institution_id = c.institution_id and a.role in ('proctor','admin','dean')
         and a.deleted_at is null$b$);
 
--- 3) الحساب التجريبي للوحة: قراءة فقط
+-- 3. Demo admin is read-only.
 create or replace function nazaha.deny_demo_write(c nazaha.ctx) returns void
 language plpgsql stable security definer set search_path to '' as $$
 begin
@@ -77,7 +77,7 @@ end $$;
 revoke all on function public.nz_demo_admin_login(jsonb) from public, anon, authenticated;
 grant execute on function public.nz_demo_admin_login(jsonb) to anon, authenticated;
 
--- 4) التقارير والمحاضر: المدير بيشوف الجامعة كلها، ومسؤول الكلية بيشوف طلاب كليته بس
+-- 4. Reports: admins see the institution, deans only their faculty's students.
 create or replace function nazaha.scope_faculty(c nazaha.ctx) returns text
 language sql stable security definer set search_path to '' as $$
   select case when c.role = 'dean' then (select coalesce(faculty,'') from nazaha.accounts where id = c.account_id) end

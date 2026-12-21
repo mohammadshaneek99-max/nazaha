@@ -15,22 +15,22 @@ private val BOOT_ACTIONS = setOf(
 private val SHUTDOWN_ACTIONS = setOf(Intent.ACTION_SHUTDOWN, "android.intent.action.QUICKBOOT_POWEROFF")
 
 /**
- * بعد إعادة تشغيل الجهاز: إن كان الامتحان لم ينتهِ، يعود الحجز فوراً.
- * يعمل أيضاً قبل فتح قفل الشاشة (LOCKED_BOOT_COMPLETED).
+ * Restores the lock after a reboot if the exam is still running, including before
+ * the first unlock (LOCKED_BOOT_COMPLETED).
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        // المستقبِل مفتوح للنظام؛ أي تطبيق ثاني يبعت نداء مزوّر بينهمل
+        // Exported for the system; ignore spoofed broadcasts from other apps.
         if (intent.action !in BOOT_ACTIONS) return
         val store = LockStore(ctx)
         if (!store.locked) return
         if (!store.isActive()) {
-            // انتهى الامتحان والجهاز مطفأ
+            // The exam ended while the device was off.
             store.clearLock()
             store.addEvent("lock_ended", Util.battery(ctx))
             return
         }
-        // approved: هل كان الإطفاء بموافقة المراقب؟ إذا لا، السيرفر بيعتبره إطفاء بدون إذن
+        // Unapproved shutdowns are reported as unexpected_shutdown.
         store.addEvent("boot_locked", Util.battery(ctx),
             JSONObject().put("action", intent.action).put("approved", store.powerApproved))
         LockService.start(ctx)

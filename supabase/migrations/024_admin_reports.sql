@@ -1,6 +1,6 @@
--- 024: تقارير العمادة ومحضر الامتحان الرسمي (قراءة فقط، للمدير، ضمن جامعته فقط)
+-- 024: read-only reports and the official exam record, scoped to the caller's institution
 
--- تفاصيل الجلسة: نضيف المراقبين ووقت الإنهاء واسم الجامعة عشان المحضر
+-- Session detail gains proctors, end time and institution name for the printed record.
 create or replace function public.nz_admin_session_detail(p_token text, p_session_id uuid)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare c nazaha.ctx; v jsonb; s nazaha.sessions;
@@ -27,7 +27,7 @@ begin
       where e.session_id = p_session_id), '[]'::jsonb));
 end $$;
 
--- قائمة الجلسات (الجارية والمنتهية) ضمن فترة
+-- Sessions (running and ended) within a date range.
 create or replace function public.nz_admin_sessions(p_token text, p_from date, p_to date)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare c nazaha.ctx; v_from date := coalesce(p_from, current_date - 30); v_to date := coalesce(p_to, current_date);
@@ -50,7 +50,7 @@ begin
           order by created_at desc limit 500) s), '[]'::jsonb);
 end $$;
 
--- تقرير العمادة: إحصائيات حسب الكلية والمادة والمراقب ونوع التنبيه واليوم
+-- Aggregates by faculty, course, proctor, alert type and day.
 create or replace function public.nz_admin_report(p_token text, p_from date, p_to date)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare c nazaha.ctx; v_from date := coalesce(p_from, current_date - 30); v_to date := coalesce(p_to, current_date);

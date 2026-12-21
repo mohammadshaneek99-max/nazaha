@@ -1,10 +1,10 @@
--- 013: حدود على المدخلات عشان ما حدا يعبّي القاعدة.
---  * تفاصيل الأحداث محصورة بـ 2KB وكائن JSON بس.
---  * 60 حدث بالدقيقة لكل طالب كحد أعلى (بتوقيت السيرفر مش الجهاز).
---  * نبضات البلوتوث: 500 عنصر بالطلب كحد أعلى، والأرقام بتتحقق قبل ما تنقرى.
+-- 013: input limits against storage abuse
+--  * Event detail must be a JSON object of at most 2 KB.
+--  * At most 60 events per minute per student, by server time.
+--  * Bluetooth relays: at most 500 items per call, validated before parsing.
 
 alter table nazaha.events add column if not exists created_at timestamptz not null default now();
-update nazaha.events set created_at = at where created_at <> at; -- الأحداث القديمة تاخذ وقتها الأصلي
+update nazaha.events set created_at = at where created_at <> at;  -- backfill
 create index if not exists events_account_created_idx on nazaha.events (account_id, created_at desc);
 
 create or replace function nazaha.clip_detail(j jsonb) returns jsonb
@@ -38,7 +38,7 @@ begin
     and (y.status <> 'ended' or y.ended_at > v_at)
   order by y.created_at desc limit 1;
   if found then select * into s from nazaha.sessions where id = ss.session_id; end if;
-  -- حد أعلى: 60 حدث بالدقيقة لكل حساب (بتوقيت السيرفر). الجهاز الطبيعي بيبعث أقل بكثير.
+  -- 60 events/min per account; a well-behaved device sends far fewer.
   if (select count(*) from nazaha.events x where x.account_id = c.account_id and x.created_at > now() - interval '1 minute') < 60 then
     insert into nazaha.events(session_id, account_id, actor_id, type, detail, battery, source, at)
     values (ss.session_id, c.account_id, c.account_id, p_type, nazaha.clip_detail(p_detail), case when p_battery between 0 and 100 then p_battery end, 'device', v_at);

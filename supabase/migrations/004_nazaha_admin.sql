@@ -1,5 +1,5 @@
 -- =====================================================================
--- نزاهة — 004: لوحة الجامعة (المدير فقط)
+-- 004: institution admin API
 -- =====================================================================
 
 create or replace function public.nz_admin_overview(p_token text)
@@ -150,7 +150,7 @@ begin
   return jsonb_build_object('id', v_id);
 end $$;
 
--- استيراد قائمة الطلاب: [{"number","name","faculty","email","verify_code"}]
+-- Roster import: [{"number","name","faculty","email","verify_code"}]
 create or replace function public.nz_admin_import_students(p_token text, p_rows jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx; r jsonb; n_new int := 0; n_upd int := 0; v_ins boolean;
@@ -286,7 +286,7 @@ begin
     where e.session_id = p_session_id), '[]'::jsonb));
 end $$;
 
--- ======================= الصلاحيات =======================
+-- ======================= Grants =======================
 do $$
 declare f record;
 begin

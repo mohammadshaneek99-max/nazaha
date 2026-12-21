@@ -5,9 +5,9 @@ import android.net.VpnService
 import android.os.ParcelFileDescriptor
 
 /**
- * VPN محلي لا يمر عبر أي خادم: يوجّه كل حركة الإنترنت لباقي التطبيقات إلى «لا مكان»،
- * ويستثني تطبيق نزاهة نفسه حتى يبقى النبض شغالاً.
- * لا تُقرأ الحزم ولا تُرسل لأي جهة — تُهمل فقط.
+ * On-device VPN with no server: routes every other app's traffic nowhere,
+ * excluding Nazaha itself so heartbeats keep flowing.
+ * Packets are never read or forwarded, only dropped.
  */
 class BlackholeVpnService : VpnService() {
     companion object {
@@ -47,7 +47,7 @@ class BlackholeVpnService : VpnService() {
                 .establish()
             if (tun == null) LockStore(this).addEvent("lock_failed", Util.battery(this))
         } catch (_: Exception) {
-            // مثلاً: VPN دائم لتطبيق آخر. يُسجّل حتى يعرف المراقب
+            // e.g. another app holds an always-on VPN; recorded so the proctor knows.
             LockStore(this).addEvent("lock_failed", Util.battery(this))
         }
     }
@@ -58,7 +58,7 @@ class BlackholeVpnService : VpnService() {
     }
 
     override fun onRevoke() {
-        // أُلغي الـ VPN من النظام أثناء الامتحان
+        // Revoked by the system or the user mid-exam.
         val s = LockStore(this)
         if (s.isActive()) s.addEvent("exit_attempt", Util.battery(this), org.json.JSONObject().put("kind", "vpn_revoked"))
         close()

@@ -1,5 +1,5 @@
--- 022: الحساب التجريبي بس: «إضافة بوت» بيضيف طلاب وهميين (لحد 40 بالجلسة) عشان العرض.
--- البوتات ما بتنحسب من حد الحسابات التجريبية اليومي.
+-- 022: simulated students for demo sessions (up to 40 per session).
+-- Bots do not count toward the daily demo-account cap.
 CREATE OR REPLACE FUNCTION public.nz_demo_add_bots(p_token text, p_session_id uuid, p_count integer DEFAULT 1)
  RETURNS jsonb
  LANGUAGE plpgsql

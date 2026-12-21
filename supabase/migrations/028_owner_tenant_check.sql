@@ -1,5 +1,5 @@
--- 028: جلسة المالك بس من مستأجر Microsoft لجامعة مسجّلة، والإيميل على نطاق نفس الجامعة
--- (عشان ما حدا يعمل حساب Microsoft شخصي أو مستأجر ثاني بنفس الإيميل)
+-- 028: owner tokens require a registered tenant and a matching email domain,
+-- so a personal account or foreign tenant using the same address cannot obtain one.
 drop function if exists public.nz_owner_issue(text, text);
 create or replace function public.nz_owner_issue(p_email text, p_platform text, p_tenant text)
 returns jsonb language plpgsql security definer set search_path to '' as $$

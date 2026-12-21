@@ -71,7 +71,7 @@ class MainActivity : FlutterActivity() {
                         result.success(list)
                     }
                     "battery" -> result.success(Util.battery(this))
-                    "keepAlive" -> result.success(null) // المراقب: التطبيق مفتوح قدامه، والإشعارات بتوصل من الخدمة
+                    "keepAlive" -> result.success(null) // iOS-only; Android proctors keep the app in the foreground
                     "setRunning" -> { Alerts.setRunning(this, call.argument<Boolean>("value") == true); result.success(null) }
                     "ring" -> { Alerts.ring(this, call.argument<String>("sound") ?: "doctor_chime"); result.success(null) }
                     "notify" -> { Alerts.notify(this, call.argument<String>("title") ?: "نزاهة", call.argument<String>("body") ?: ""); result.success(null) }
@@ -83,7 +83,6 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    // ---------------- الأذونات ----------------
     private fun permissions(): Map<String, Boolean> {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
@@ -107,9 +106,9 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun request(kind: String) {
-        // أذونات النظام العادية (مربع سماح / رفض): البلوتوث لإشارة الطالب للمراقب، والإشعارات للجرس والتنبيهات
+        // Plain runtime prompts: Bluetooth for the student beacon, notifications for alerts.
         if (kind == "bluetooth" || kind == "notifications") {
-            // طلب واحد بكل الأذونات: أندرويد بيتجاهل طلب ثاني وهو لسه عارض الأول
+            // One combined request: Android drops a second request while the first dialog is showing.
             val now = System.currentTimeMillis()
             if (now - lastPermAsk < 3_000) return
             lastPermAsk = now
@@ -149,7 +148,6 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    // ---------------- القفل ----------------
     private fun startLock(endsAt: Long, title: String, sessionId: String?, bleCode: Int, bleId: Int): Boolean {
         if (endsAt <= System.currentTimeMillis()) return false
         val wasActive = store.isActive() && store.sessionId == sessionId
@@ -157,7 +155,7 @@ class MainActivity : FlutterActivity() {
         if (!wasActive) store.addEvent("lock_started", Util.battery(this))
         LockService.start(this)
         applyLockWindow()
-        // الحجز الأساسي يعتمد على خدمة إمكانية الوصول
+        // Enforcement relies on the accessibility guard; without it the app runs in monitor mode.
         return Util.accessibilityEnabled(this)
     }
 
@@ -179,7 +177,7 @@ class MainActivity : FlutterActivity() {
             else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         }
         if (active) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) // منع تصوير الشاشة
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) // block screenshots and screen recording
             try { startLockTask() } catch (_: Exception) {}
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -200,7 +198,7 @@ class MainActivity : FlutterActivity() {
     override fun onStop() {
         super.onStop()
         Util.appVisible = false
-        // وضع المراقبة: الطالب طلع من نزاهة والشاشة شغّالة (مش طفّى الشاشة) ← نسجّل خروج ونرجّعه
+        // Monitor mode: leaving with the screen still on is an exit, not a screen-off.
         if (store.isActive() && !Util.accessibilityEnabled(this)) {
             val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
             if (pm.isInteractive) {
@@ -217,7 +215,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        // ضغط زر الرئيسية أثناء القفل: خدمة إمكانية الوصول تعيده، ونسجّل المحاولة مرة كل 20 ثانية
+        // The guard brings the app back; log at most one attempt per 20 s.
         if (store.isActive()) {
             val now = System.currentTimeMillis()
             if (now - lastLeaveEvent > 20_000) {

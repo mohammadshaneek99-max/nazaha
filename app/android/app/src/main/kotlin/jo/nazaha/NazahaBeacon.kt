@@ -11,8 +11,8 @@ import java.nio.ByteBuffer
 import java.util.UUID
 
 /**
- * إعلان بلوتوث للطالب من الخدمة الأصلية (يستمر والشاشة مطفأة).
- * الصيغة داخل UUID من 16 بايت (مطابقة لـ lib/core/ble.dart):
+ * Student beacon advertised from the native service, so it continues with the screen off.
+ * Packed into a 128-bit service UUID; layout must match lib/core/ble.dart:
  *   4E 5A 01  code(2)  bleId(2)  battery(1)  flags(1)  00 00 00 00 00 00 00
  */
 class NazahaBeacon(private val ctx: Context) {

@@ -18,18 +18,18 @@ begin
     ap := (public.nz_student_appeal(ts1, sid, 'الجوال ضوّى من إشعار ما فتحته، والدكتور شافني')->>'id')::uuid;
     begin perform public.nz_student_appeal(ts1, sid, 'مرة ثانية نفس الاعتراض'); raise exception 'T3 FAIL'; exception when others then if sqlerrm <> 'NZ_APPEAL_EXISTS' then raise exception 'T3 FAIL %', sqlerrm; end if; end;
     begin perform public.nz_student_appeal(ts2, sid, 'ما عندي مخالفة بس بجرب'); raise exception 'T4 FAIL'; exception when others then if sqlerrm <> 'NZ_NO_VIOLATION' then raise exception 'T4 FAIL %', sqlerrm; end if; end;
-    -- طالب ما بيقدر يشوف قائمة الاعتراضات
+    -- Students cannot list appeals.
     begin perform public.nz_admin_appeals(ts1); raise exception 'T5 FAIL'; exception when others then if sqlerrm <> 'NZ_FORBIDDEN' then raise exception 'T5 FAIL %', sqlerrm; end if; end;
-    -- مسؤول كلية ثانية ما بيشوف ولا بيقرر
+    -- A dean of another faculty can neither see nor decide.
     insert into nazaha.accounts(institution_id, role, full_name, email, faculty) values (inst,'dean','عميد ثاني','d2-030@x.jo','كلية أخرى') returning id into dn2;
     insert into nazaha.admin_totp(account_id, secret, enabled, last_step) values (dn2, extensions.gen_random_bytes(20), true, 0);
     td2 := nazaha.issue_login(dn2,'{}')->>'token';
     if jsonb_array_length(public.nz_admin_appeals(td2)) <> 0 then raise exception 'T6 FAIL'; end if;
     begin perform public.nz_admin_decide_appeal(td2, ap, true); raise exception 'T6b FAIL'; exception when others then if sqlerrm <> 'NZ_NOT_FOUND' then raise exception 'T6b FAIL %', sqlerrm; end if; end;
-    -- المدير التجريبي ما بيقرر
+    -- Demo admin cannot decide.
     tdemo := public.nz_demo_admin_login('{}')->>'token';
     begin perform public.nz_admin_decide_appeal(tdemo, ap, true); raise exception 'T7 FAIL'; exception when others then if sqlerrm <> 'NZ_DEMO_READONLY' then raise exception 'T7 FAIL %', sqlerrm; end if; end;
-    -- مسؤول نفس الكلية بيشوف وبيقبل
+    -- Same-faculty dean can see and accept.
     insert into nazaha.accounts(institution_id, role, full_name, email, faculty) values (inst,'dean','عميد الفحص','d1-030@x.jo','كلية الفحص ٣٠') returning id into dn;
     insert into nazaha.admin_totp(account_id, secret, enabled, last_step) values (dn, extensions.gen_random_bytes(20), true, 0);
     td := nazaha.issue_login(dn,'{}')->>'token';
@@ -39,7 +39,7 @@ begin
     if (select violation from nazaha.session_students where session_id = sid and account_id = st1) then raise exception 'T9 FAIL'; end if;
     begin perform public.nz_admin_decide_appeal(td, ap, false); raise exception 'T10 FAIL'; exception when others then if sqlerrm <> 'NZ_APPEAL_DECIDED' then raise exception 'T10 FAIL %', sqlerrm; end if; end;
     if public.nz_student_record(ts1)->0->'appeal'->>'status' <> 'accepted' then raise exception 'T11 FAIL'; end if;
-    -- رمز التحقق
+    -- Verification code
     select verify_code into v_code from nazaha.sessions where id = sid;
     r := public.nz_verify_record(lower(v_code));
     if (r->>'valid')::boolean is not true or (r->>'violations')::int <> 0 or (r->>'students')::int <> 2 or r ? 'student' then raise exception 'T12 FAIL %', r; end if;

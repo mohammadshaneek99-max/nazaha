@@ -1,9 +1,9 @@
 -- =====================================================================
--- نزاهة — 003: الواجهة البرمجية (public.nz_*)
--- كل دالة تأخذ رمز الجلسة p_token وتتحقق من الدور قبل أي عملية.
+-- 003: public API (public.nz_*)
+-- Every function takes p_token and checks the caller's role before doing anything.
 -- =====================================================================
 
--- ======================= الدخول =======================
+-- ======================= Sign-in =======================
 
 create or replace function public.nz_institutions()
 returns jsonb language sql stable security definer set search_path = '' as $$
@@ -43,7 +43,7 @@ begin
   return nazaha.issue_login(a.id, p_device);
 end $$;
 
--- التفعيل الأول للطالب: الرقم الجامعي + رمز التفعيل من الجامعة + كلمة مرور جديدة
+-- First-time activation: student number + institution-issued code + new password.
 create or replace function public.nz_activate(
   p_institution text, p_number text, p_verify_code text, p_new_password text,
   p_device jsonb default '{}'::jsonb)
@@ -76,7 +76,7 @@ begin
   return nazaha.issue_login(a.id, p_device);
 end $$;
 
--- دخول خارجي (Microsoft) — يُستدعى فقط من دالة الحافة بمفتاح الخدمة
+-- External (Microsoft) sign-in; callable only by the edge function with the service key.
 create or replace function public.nz_login_external(
   p_email text, p_device jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -128,8 +128,8 @@ begin
     updated_at = now() where id = c.account_id;
 end $$;
 
--- حذف الحساب (متطلب Apple): إيقاف الدخول ومسح بيانات الدخول والأجهزة.
--- سجلات الامتحانات تبقى لدى الجامعة حسب سياسة الخصوصية.
+-- Account deletion (App Store requirement): revokes sign-in and erases credentials and devices.
+-- Exam records stay with the institution, as the privacy policy states.
 create or replace function public.nz_delete_account(p_token text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx;
@@ -147,9 +147,9 @@ begin
   insert into nazaha.events(account_id, actor_id, type, source) values (c.account_id, c.account_id, 'account_deleted', 'system');
 end $$;
 
--- ======================= الطالب =======================
+-- ======================= Student =======================
 
--- نبض + حالة: يُستدعى كل بضع ثوانٍ من جهاز الطالب
+-- Heartbeat and state, called every few seconds by the student device.
 create or replace function public.nz_student_state(
   p_token text, p_battery int default null, p_status text default null,
   p_locked boolean default false, p_screen_on boolean default true)
@@ -203,7 +203,7 @@ begin
       'power_approved', ss.state = 'powered_off'));
 end $$;
 
--- أحداث يرسلها جهاز الطالب (قد تصل متأخرة بعد عودة الاتصال)
+-- Device events; may arrive late after connectivity returns, hence p_at.
 create or replace function public.nz_student_event(
   p_token text, p_type text, p_detail jsonb default '{}'::jsonb,
   p_battery int default null, p_at timestamptz default null)
@@ -259,7 +259,7 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- ======================= المراقب =======================
+-- ======================= Proctor =======================
 
 create or replace function public.nz_proctor_home(p_token text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -310,7 +310,7 @@ begin
   if p_exam_id is not null then
     select * into e from nazaha.exams where id = p_exam_id and institution_id = c.institution_id;
     if not found then raise exception 'NZ_NOT_FOUND' using errcode = 'P0002'; end if;
-    -- إذا كانت للامتحان جلسة مفتوحة، ينضم المراقب إليها
+    -- If the exam already has an open session, join it instead of opening another.
     select id into v_id from nazaha.sessions where exam_id = e.id and status <> 'ended' limit 1;
     if v_id is not null then
       insert into nazaha.session_proctors(session_id, account_id) values (v_id, c.account_id)
@@ -354,7 +354,7 @@ begin
   return jsonb_build_object('id', v_id);
 end $$;
 
--- تسجيل طالب بمسح رمز QR (أو بالرقم الجامعي + الرمز اليدوي)
+-- Check-in by QR, or by student number + manual code.
 create or replace function nazaha.do_checkin(c nazaha.ctx, s nazaha.sessions, p_device uuid, p_seat text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -371,7 +371,7 @@ begin
     raise exception 'NZ_BAD_QR' using errcode = '22023';
   end if;
 
-  -- هل الطالب مسجّل في جلسة أخرى جارية؟
+  -- Reject students already checked in to another running session.
   select coalesce(y.course_name, y.hall_name, 'جلسة أخرى') into v_other
   from nazaha.session_students x join nazaha.sessions y on y.id = x.session_id
   where x.account_id = a.id and y.id <> s.id and y.status <> 'ended' limit 1;
@@ -439,7 +439,7 @@ begin
   return nazaha.do_checkin(c, s, v_dev, p_seat);
 end $$;
 
--- طالب بلا جهاز / بطارية ضعيفة: يُسجّل دون قفل، وهاتفه على طاولة المراقب
+-- No device or flat battery: recorded without a lock; the phone stays on the proctor's desk.
 create or replace function public.nz_mark_no_device(
   p_token text, p_session_id uuid, p_number text, p_seat text default null, p_reason text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -459,7 +459,7 @@ begin
   return jsonb_build_object('account_id', a.id, 'full_name', a.full_name, 'university_number', a.university_number);
 end $$;
 
--- نتيجة فحص الأجهزة بالمغناطيسي والبلوتوث
+-- Result of the magnetometer/Bluetooth body sweep.
 create or replace function public.nz_sweep(
   p_token text, p_session_id uuid, p_account_id uuid, p_result text, p_detail jsonb default '{}'::jsonb)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -522,7 +522,7 @@ begin
   insert into nazaha.events(session_id, actor_id, type, source) values (s.id, c.account_id, 'session_ended', 'proctor');
 end $$;
 
--- حالة القاعة الحية للمراقب
+-- Live hall state for the proctor.
 create or replace function public.nz_session_state(p_token text, p_session_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx; s nazaha.sessions; v_students jsonb;
@@ -560,7 +560,7 @@ begin
       'locked', (select count(*) from jsonb_array_elements(v_students) e where e->>'status' in ('locked','asleep','ready'))));
 end $$;
 
--- قرار المراقب على حالة طالب
+-- Proctor decision on a student alert.
 create or replace function public.nz_decide(
   p_token text, p_session_id uuid, p_account_id uuid, p_decision text, p_note text default null)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -601,8 +601,8 @@ begin
           jsonb_build_object('note', p_note, 'status_before', v_status), 'proctor');
 end $$;
 
--- نبضات ملتقطة بالبلوتوث من هاتف المراقب (للطلاب بلا إنترنت)
--- p_items: [{"b": ble_id, "bat": 0-100, "f": flags}]  flags: bit0 = مقفول، bit1 = الشاشة مضاءة
+-- Heartbeats relayed over Bluetooth by the proctor's phone (students without internet).
+-- p_items: [{"b": ble_id, "bat": 0-100, "f": flags}]; flags: bit0 locked, bit1 screen on
 create or replace function public.nz_ble_seen(p_token text, p_session_id uuid, p_items jsonb)
 returns int language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx; s nazaha.sessions; n int;

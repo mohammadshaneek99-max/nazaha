@@ -1,12 +1,12 @@
-# بناء ملف IPA لتطبيق نزاهة على جهاز Mac سحابي من GitHub (مجاني للمستودعات العامة، ودقائق مجانية للخاصة).
+# iOS compile check on a hosted macOS runner.
 #
-# بدون أسرار التوقيع: يبني نسخة غير موقّعة (للتأكد أن الكود يُبنى بنجاح فقط، لا تُثبَّت على آيفون).
-# مع الأسرار التالية في Settings > Secrets and variables > Actions يبني IPA موقّعاً قابلاً للتثبيت:
-#   IOS_P12_BASE64         شهادة Apple (ملف .p12) بصيغة base64
-#   IOS_P12_PASSWORD       كلمة مرور ملف .p12
-#   IOS_PROFILE_BASE64     ملف Provisioning Profile (.mobileprovision) بصيغة base64
-#   IOS_TEAM_ID            معرّف الفريق في حساب Apple Developer (10 أحرف)
-#   IOS_EXPORT_METHOD      development أو ad-hoc أو app-store (الافتراضي development)
+# Without signing secrets it builds an unsigned archive (verification only).
+# With these repository secrets it produces an installable signed IPA:
+#   IOS_P12_BASE64         signing certificate (.p12), base64
+#   IOS_P12_PASSWORD       password for the .p12
+#   IOS_PROFILE_BASE64     provisioning profile (.mobileprovision), base64
+#   IOS_TEAM_ID            Apple Developer team ID
+#   IOS_EXPORT_METHOD      development | ad-hoc | app-store (default: development)
 
 name: iOS IPA
 
@@ -87,7 +87,7 @@ jobs:
             <key>provisioningProfiles</key><dict><key>jo.nazaha</key><string>$PROFILE_NAME</string></dict>
           </dict></plist>
           EOF
-          # توقيع يدوي لهدف Runner فقط
+          # Manual signing for the Runner target only.
           perl -0pi -e "s/PRODUCT_BUNDLE_IDENTIFIER = jo\.nazaha;/CODE_SIGN_STYLE = Manual;\n\t\t\t\tDEVELOPMENT_TEAM = $TEAM;\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = \"$PROFILE_NAME\";\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = jo.nazaha;/g" ios/Runner.xcodeproj/project.pbxproj
           flutter build ipa --release --export-options-plist=$RUNNER_TEMP/export.plist
 

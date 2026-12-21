@@ -1,6 +1,6 @@
-# رفع نزاهة على TestFlight (يدوي من تبويب Actions).
-# نسخة TestFlight بدون صلاحيات القفل (Screen Time ووضع الامتحان) لحد ما توافق Apple عليها.
-# يحتاج سر المستودع ASC_KEY_P8 = محتوى ملف AuthKey_KJXCK3U6UK.p8
+# Manual TestFlight upload; also records the Shorebird release used for patches.
+# Built without the lock entitlements until Apple grants them.
+# Requires the ASC_KEY_P8 repository secret (App Store Connect API key).
 
 name: TestFlight
 

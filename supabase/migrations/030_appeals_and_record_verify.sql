@@ -1,6 +1,6 @@
--- 030: اعتراض الطالب على المخالفة، ورمز تحقق عام لكل محضر
+-- 030: student appeals, and a public verification code for each exam record
 
--- ========== الاعتراضات ==========
+-- ========== Appeals ==========
 create table if not exists nazaha.appeals (
   id uuid primary key default gen_random_uuid(),
   institution_id uuid not null references nazaha.institutions(id) on delete cascade,
@@ -19,7 +19,7 @@ create index if not exists appeals_inst_status_idx on nazaha.appeals(institution
 create index if not exists appeals_account_idx on nazaha.appeals(account_id);
 create index if not exists appeals_decided_by_idx on nazaha.appeals(decided_by);
 
--- سجل الطالب: امتحاناته المنتهية ونتيجته وحالة اعتراضه
+-- The student's finished exams, outcome and appeal status.
 create or replace function public.nz_student_record(p_token text)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare c nazaha.ctx;
@@ -62,7 +62,7 @@ begin
   return jsonb_build_object('id', v_id);
 end $$;
 
--- قائمة الاعتراضات: المدير لجامعته، مسؤول الكلية لطلاب كليته
+-- Admins see their institution; deans see their faculty.
 create or replace function public.nz_admin_appeals(p_token text, p_status text default 'pending')
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare c nazaha.ctx; v_fac text;
@@ -114,14 +114,14 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- ========== رمز التحقق من المحضر ==========
+-- ========== Record verification ==========
 alter table nazaha.sessions add column if not exists verify_code text;
 update nazaha.sessions set verify_code = upper(substr(encode(extensions.gen_random_bytes(8), 'hex'), 1, 12)) where verify_code is null;
 alter table nazaha.sessions alter column verify_code set default upper(substr(encode(extensions.gen_random_bytes(8), 'hex'), 1, 12));
 alter table nazaha.sessions alter column verify_code set not null;
 create unique index if not exists sessions_verify_code_uq on nazaha.sessions(verify_code);
 
--- عام (بدون دخول): بيأكد إنه المحضر صادر من نزاهة، بأرقام إجمالية بس وبدون أسماء طلاب
+-- Public, unauthenticated: confirms a record is genuine using totals only, never student names.
 create or replace function public.nz_verify_record(p_code text)
 returns jsonb language plpgsql stable security definer set search_path to '' as $$
 declare s nazaha.sessions; v_code text := upper(regexp_replace(coalesce(p_code,''), '[^0-9A-Fa-f]', '', 'g'));
@@ -152,7 +152,7 @@ grant execute on function public.nz_admin_appeals(text,text) to anon, authentica
 grant execute on function public.nz_admin_decide_appeal(text,uuid,boolean,text) to anon, authenticated;
 grant execute on function public.nz_verify_record(text) to anon, authenticated;
 
--- المحضر بيعرض رمز التحقق
+-- Expose the code on the printed record.
 do $$
 declare d text := pg_get_functiondef('public.nz_admin_session_detail(text,uuid)'::regprocedure);
   f text := $a$'meta', jsonb_build_object('created_at', s.created_at,$a$;

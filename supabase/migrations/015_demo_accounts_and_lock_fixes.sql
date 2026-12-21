@@ -1,9 +1,9 @@
 -- 015:
---  1) التجربة السريعة: كل كبسة بتعمل حساب تجريبي جديد، فالمجرّبين (ومراجعي المتاجر) ما بيطردوا بعض.
---     حد أعلى 300 حساب تجريبي باليوم، والحسابات الأقدم من يومين بتنمسح.
---  2) الطالب الممسوح بجلسة «تحضير» ما بيقدر يسجّل دخول من جهاز ثاني (كان ممنوع بس والامتحان جاري)،
---     فما بيضل جواله الأول مقفول ومقطوع عن السيرفر.
---  3) إنذار «القفل غير مفعّل» بينشال لحاله أول ما الجوال يبلّغ إنه مقفول فعلاً.
+--  1. Each demo sign-in creates a fresh account so concurrent testers (and app reviewers)
+--     do not sign each other out. Capped at 300/day; purged after 2 days.
+--  2. A student checked in to a preparing session cannot sign in on a second device,
+--     which would strand the first phone locked and disconnected.
+--  3. `not_locked` clears itself once the phone reports an enforced lock.
 
 alter table nazaha.accounts add column if not exists is_demo boolean not null default false;
 

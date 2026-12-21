@@ -1,4 +1,4 @@
--- قرار جديد للمراقب: فك قفل جهاز طالب واحد (release)
+-- 006: proctor decision `release` unlocks a single student.
 create or replace function public.nz_decide(
   p_token text, p_session_id uuid, p_account_id uuid, p_decision text, p_note text default null)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -28,7 +28,7 @@ begin
     update nazaha.session_students set state = 'checked_in'
     where session_id = s.id and account_id = p_account_id and state = 'power_requested';
   elsif p_decision = 'release' then
-    -- فك قفل جهاز طالب واحد قبل نهاية الامتحان (سلّم ورقته أو حالة خاصة)
+    -- Early release for one student (paper handed in, or a special case).
     update nazaha.session_students set state = 'finished', alert = null, relock_requested = false
     where session_id = s.id and account_id = p_account_id;
   elsif p_decision = 'clear_violation' then

@@ -1,7 +1,7 @@
--- 032: إعفاء صاحب النظام (ظاهر للمراقب ومسجّل)، ومفتاح «التجربة» من لوحة المالك.
+-- 032: platform-owner exemption, and the owner-controlled demo switch.
 --
--- الإعفاء مش مخفي: حساب الطالب المسجّل كصاحب نظام بيظهر للمراقب «معفى — صاحب النظام»،
--- وبينسجّل حدث owner_exempt بمحضر الجلسة. الجوال ما بينقفل والجرس ما بيرن.
+-- The exemption is deliberately visible: proctors see the `exempt` status and an
+-- owner_exempt event is written to the session record. The phone is not locked.
 
 create or replace function nazaha.is_platform_owner(p_account uuid)
 returns boolean language sql stable security definer set search_path to '' as $$
@@ -47,7 +47,7 @@ begin
   return 'locked';
 end $$;
 
--- أول ما ينمسح صاحب النظام بجلسة: حدث بالمحضر
+-- Record the exemption as soon as the owner is checked in.
 create or replace function nazaha.log_owner_exempt()
 returns trigger language plpgsql security definer set search_path to '' as $$
 begin
@@ -62,7 +62,7 @@ drop trigger if exists owner_exempt_logged on nazaha.session_students;
 create trigger owner_exempt_logged after insert on nazaha.session_students
   for each row execute function nazaha.log_owner_exempt();
 
--- مفتاح زر التجربة بشاشة الدخول (لمراجعة Apple والعروض)، والمالك بيتحكم فيه
+-- Demo entry on the login screen (App Review, live demos), controlled by the owner.
 insert into nazaha.app_config(key, value) values ('demo_button', jsonb_build_object('enabled', false))
 on conflict (key) do nothing;
 
@@ -82,7 +82,7 @@ begin
   return jsonb_build_object('demo_button', coalesce(p_enabled, false));
 end $$;
 
--- المالك بيدخل التجربة (البوتات) من لوحته، بدون ما يظهر الزر لحدا ثاني
+-- Lets the owner open the demo without exposing the button to anyone else.
 create or replace function public.nz_owner_demo_login(p_token text, p_role text, p_device jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 begin
@@ -93,7 +93,7 @@ end $$;
 grant execute on function public.nz_owner_set_demo_button(text, boolean) to anon, authenticated;
 grant execute on function public.nz_owner_demo_login(text, text, jsonb) to anon, authenticated;
 
--- فحص ذاتي
+-- Self-check: raises CHECK_OK on success, so every row it writes is rolled back.
 do $$
 declare v_inst uuid; v_acc uuid; v_sess uuid; v_st text; v_tp text; r jsonb;
 begin

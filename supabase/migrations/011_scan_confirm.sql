@@ -1,8 +1,8 @@
 -- =====================================================================
--- نزاهة — 011: تأكيد القفل عند المسح + إطفاء الشاشة عادي
---  1) بعد ما الدكتور يمسح الطالب، بيشوف جنب اسمه إذا جواله انقفل فعلاً (locked_now).
---  2) إطفاء الشاشة بزر الباور صار عادي على الآيفون كمان («الشاشة مطفأة» بالأخضر).
---     إعادة تشغيل الآيفون وقت الامتحان بيكشفها التطبيق أول ما ينفتح (boot_unlocked → أحمر).
+-- 011: lock confirmation at check-in; screen-off is normal
+--  1. After scanning, the proctor sees whether the phone actually locked (locked_now).
+--  2. Screen-off is green on iOS too; a reboot mid-exam is caught at next launch
+--     (boot_unlocked, red).
 -- =====================================================================
 
 create or replace function nazaha.student_status(ss nazaha.session_students, s nazaha.sessions)
@@ -52,7 +52,7 @@ begin
         'alert_at', ss.alert_at, 'battery', ss.last_battery, 'sweep', ss.sweep_result,
         'violation', ss.violation, 'excused', ss.excused,
         'last_seen', greatest(ss.last_heartbeat_at, ss.last_ble_at),
-        -- الجوال بلّغ آخر 30 ثانية إنه مقفول فعلاً (للتأكيد عند المسح)
+        -- Reported enforced-locked within the last 30 s.
         'locked_now', ss.locked and greatest(ss.last_heartbeat_at, ss.last_ble_at) > now() - interval '30 seconds',
         'medical_note', (select note from nazaha.medical_exceptions m
                          where m.account_id = a.id and (m.valid_until is null or m.valid_until >= current_date))

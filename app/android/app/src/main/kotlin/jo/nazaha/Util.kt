@@ -28,7 +28,7 @@ object Util {
     fun enforced(ctx: Context, store: LockStore): Boolean {
         if (!store.isActive()) return false
         if (accessibilityEnabled(ctx)) return true
-        // وضع المراقبة (بدون إمكانية الوصول): «تمام» طول ما نزاهة قدام الطالب أو الشاشة مطفية.
+        // Monitor mode: compliant while Nazaha is in front or the screen is off.
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
         return appVisible || !pm.isInteractive
     }

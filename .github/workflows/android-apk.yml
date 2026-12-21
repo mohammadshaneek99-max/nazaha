@@ -1,4 +1,4 @@
-# بناء ملف APK لأندرويد ونشره كرابط تحميل مباشر (GitHub Release: android-latest).
+# Builds the Android APK through Shorebird and publishes it as the android-latest release.
 name: Android APK
 
 on:

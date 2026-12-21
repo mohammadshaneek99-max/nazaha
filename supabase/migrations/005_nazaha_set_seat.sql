@@ -1,4 +1,4 @@
--- نزاهة — 005: تعديل رقم المقعد بعد المسح
+-- 005: correct a seat after check-in
 create or replace function public.nz_set_seat(p_token text, p_session_id uuid, p_account_id uuid, p_seat text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx; s nazaha.sessions;

@@ -1,4 +1,4 @@
--- 029: فهارس للمفاتيح الخارجية (أداء مع عشرات آلاف الطلاب، وحذف أسرع)
+-- 029: foreign-key indexes (scale to tens of thousands of students; faster cascades)
 create index if not exists auth_sessions_device_idx on nazaha.auth_sessions(device_id);
 create index if not exists events_actor_idx on nazaha.events(actor_id);
 create index if not exists exams_created_by_idx on nazaha.exams(created_by);

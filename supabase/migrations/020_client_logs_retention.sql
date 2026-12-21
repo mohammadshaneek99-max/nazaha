@@ -1,4 +1,4 @@
--- 020: سجل أخطاء الدخول بينمسح لحاله بعد 14 يوم (زي ما بتحكي سياسة الخصوصية).
+-- 020: 14-day retention for client logs, as stated in the privacy policy.
 create or replace function public.nz_client_log(p_kind text, p_detail jsonb default '{}'::jsonb)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
