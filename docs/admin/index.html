@@ -393,7 +393,7 @@ async function overview(){
 const STATUS = {locked:['الشاشة شغّالة','amber'],asleep:['الشاشة مطفأة','green'],asleep_check:['الشاشة مطفأة، تحقّق منه','amber'],ready:['تم المسح','green'],violation:['مخالفة مسجّلة','red'],
   exit_attempt:['طلع من التطبيق','red'],screen_opened:['فتح جواله','red'],not_locked:['خارج نزاهة','red'],offline:['انقطع الاتصال','red'],unlocked_boot:['اشتغل الجهاز بدون حجز','red'],
   device_detected:['تم رصد جهاز','red'],unexpected_shutdown:['أُطفئ بدون إذن','red'],power_requested:['يطلب إطفاء الجهاز','amber'],unseen:['جهازه ما ظهر قريب','amber'],
-  powered_off:['مطفأ بإذن',''],battery_dead:['نفدت البطارية',''],no_device:['بلا جهاز',''],finished:['انتهى','']};
+  powered_off:['مطفأ بإذن',''],exempt:['معفى — صاحب النظام',''],battery_dead:['نفدت البطارية',''],no_device:['بلا جهاز',''],finished:['انتهى','']};
 const chip = s => { const [t,c] = STATUS[s] || [s,'']; return `<span class="chip ${c}">${t}</span>`; };
 
 async function sessionDetail(id){
@@ -657,7 +657,7 @@ const orpc = (fn, args={}) => rpc(fn, {p_token: ownerToken, ...args});
 async function owner(){
   if (!ownerToken) return go('overview');
   try {
-    const r = await orpc('nz_owner_overview', {p_from:daysAgo(ownerDays), p_to:today()});
+    const [r, cfg] = await Promise.all([orpc('nz_owner_overview', {p_from:daysAgo(ownerDays), p_to:today()}), rpc('nz_app_config')]);
     const real = r.institutions.filter(i => i.code !== 'demo');
     const sum = k => real.reduce((a,i) => a + (i[k]||0), 0);
     const rows = r.institutions.map(i => {
@@ -683,11 +683,23 @@ async function owner(){
       <div class="range">${[[30,'شهر'],[120,'فصل'],[365,'سنة']].map(([d,l]) => `<button class="btn ${ownerDays===d?'':'ghost'} sm" onclick="ownerDays=${d};owner()">${l}</button>`).join('')}</div>
       <div class="kpis"><div class="kpi"><b>${real.length}</b><span>جامعة مشتركة</span></div>
         <div class="kpi"><b>${sum('active_students')}</b><span>طالب استخدمه بالفترة</span></div>
-        <div class="kpi"><b>${sum('sessions')}</b><span>جلسة امتحان</span></div></div>` + rows;
+        <div class="kpi"><b>${sum('sessions')}</b><span>جلسة امتحان</span></div></div>
+      <div class="kpi" style="margin-bottom:14px;text-align:start">
+        <b style="font-size:17px">تجربة</b>
+        <div class="muted" style="margin:4px 0 10px">جامعة تجريبية فيها بوتات، للعرض. ما بتلمس بيانات أي جامعة حقيقية.</div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <a class="btn ghost sm" href="./?demo" target="_blank" rel="noopener">افتح لوحة الجامعة التجريبية</a>
+          <label class="switch"><input type="checkbox" ${cfg.demo_button?'checked':''} onchange="ownerDemoButton(this.checked)"><span></span></label>
+          <span>زر التجربة بشاشة دخول التطبيق <span class="muted">(شغّله وقت مراجعة Apple أو عرض، وطفّيه بعدها)</span></span>
+        </div>
+      </div>` + rows;
   } catch(e) {
     if (e.message === 'NZ_FORBIDDEN') { ownerToken = null; sessionStorage.removeItem('nz_owner_token'); }
     $('#main').innerHTML = header('لوحة المالك') + `<div class="empty">${e.message==='NZ_FORBIDDEN'?'انتهت جلسة المالك. ادخل من جديد بحساب Microsoft.':errMsg(e)}</div>`;
   }
+}
+async function ownerDemoButton(on){
+  try { await orpc('nz_owner_set_demo_button', {p_enabled:on}); toast(on?'زر التجربة ظاهر بالتطبيق':'زر التجربة مخفي عن الكل'); } catch(e) { toast(errMsg(e)); owner(); }
 }
 async function ownerAdminActive(id, on){
   try { await orpc('nz_owner_set_admin_active', {p_account:id, p_active:on}); toast(on?'تم التفعيل':'تم الإيقاف'); } catch(e) { toast(errMsg(e)); owner(); }

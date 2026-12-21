@@ -40,7 +40,7 @@ class AppMenu extends StatelessWidget {
             future: SessionStore.instance.ownerToken,
             builder: (c, snap) => snap.data == null
                 ? const SizedBox.shrink()
-                : _item(context, Icons.admin_panel_settings_outlined, 'لوحة المالك', () => _push(context, const OwnerScreen())),
+                : _item(context, Icons.admin_panel_settings_outlined, 'لوحة الإدارة', () => _push(context, const OwnerScreen())),
           ),
           if (acc?.isStudent == true)
             _item(context, Icons.history_edu_outlined, 'سجل امتحاناتي والاعتراض', () => _push(context, const RecordScreen())),

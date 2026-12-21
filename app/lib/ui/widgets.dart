@@ -315,6 +315,8 @@ class StatusInfo {
         return const StatusInfo('جهازه ما ظهر قريب — تحقّق منه', Nz.amber);
       case 'powered_off':
         return const StatusInfo('مطفأ بإذن', Nz.gray);
+      case 'exempt':
+        return const StatusInfo('معفى — صاحب النظام', Nz.gray);
       case 'battery_dead':
         return const StatusInfo('نفدت البطارية', Nz.gray);
       case 'no_device':

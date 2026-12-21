@@ -29,8 +29,15 @@ class AppConfig {
 
   static bool microsoftEnabled = false;
 
-  /// بيطبّق إعدادات Microsoft اللي رجعت من السيرفر. بيتجاهل أي قيمة شكلها غلط.
+  /// زر «تجربة سريعة» بشاشة الدخول. صاحب النظام بيشغّله من لوحته (وقت مراجعة Apple أو عرض)
+  /// وبيطفيه بعدها، بدون نسخة جديدة. بنسخة demo ظاهر دايماً.
+  static bool demoButton = false;
+
+  static bool get showDemo => institution == 'demo' || demoButton;
+
+  /// بيطبّق الإعدادات اللي رجعت من السيرفر. بيتجاهل أي قيمة شكلها غلط.
   static void applyRemote(Map<String, dynamic> j) {
+    demoButton = j['demo_button'] == true;
     final m = j['microsoft'];
     if (m is! Map) return;
     final id = m['client_id'], t = m['tenant'];

@@ -84,7 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  /// تجربة بكبسة وحدة: بتظهر بس بنسخة الجامعة التجريبية (demo)
+  /// تجربة بكبسة وحدة: حساب بالجامعة التجريبية، منفصل تماماً عن الجامعة الحقيقية.
   Future<void> _demoLogin(String role) async {
     setState(() => _busy = true);
     try {
@@ -224,8 +224,8 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  /// تجربة بكبسة وحدة (نسخة demo): ظاهرة دايماً عشان مراجعي المتاجر والعرض.
-  List<Widget> _demo() => AppConfig.institution != 'demo'
+  /// تجربة بكبسة وحدة: بنسخة demo، أو لما صاحب النظام يشغّلها من لوحته.
+  List<Widget> _demo() => !AppConfig.showDemo
       ? const []
       : [
           const SizedBox(height: 14),

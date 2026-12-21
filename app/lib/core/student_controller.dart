@@ -141,7 +141,9 @@ class StudentController extends ChangeNotifier {
       final sess = session;
 
       if (sess != null) {
-        final active = sess.myState != 'no_device' && sess.myState != 'finished';
+        // صاحب النظام معفى (ظاهر للمراقب ومسجّل بالمحضر): ما بينقفل جواله
+        final exempt = sess.myStatus == 'exempt';
+        final active = !exempt && sess.myState != 'no_device' && sess.myState != 'finished';
         final running = active &&
             sess.status == 'running' &&
             sess.endsAt != null &&
@@ -171,10 +173,10 @@ class StudentController extends ChangeNotifier {
         }
         if (native.locked) LockBridge.instance.setRunning(running);
         // انتهى الامتحان، أو فكّ المراقب قفل هذا الطالب وحده
-        if ((sess.status == 'ended' || sess.myState == 'finished') && native.locked) {
+        if ((exempt || sess.status == 'ended' || sess.myState == 'finished') && native.locked) {
           await LockBridge.instance.stopLock();
           native = await LockBridge.instance.state();
-          if (_endNotified != sess.id) {
+          if (!exempt && _endNotified != sess.id) {
             _endNotified = sess.id;
             LockBridge.instance.notify(
               sess.status == 'ended' ? 'انتهى الامتحان' : 'المراقب أنهى امتحانك',

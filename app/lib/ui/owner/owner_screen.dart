@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../config.dart';
 import '../../core/api.dart';
+import '../../core/device_meta.dart';
+import '../../core/lock_bridge.dart';
+import '../../core/remote_config.dart';
 import '../../core/session_store.dart';
+import '../../main.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -18,6 +23,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
   Map<String, dynamic>? _data;
   Object? _error;
   int _days = 120;
+  bool _demoBusy = false;
 
   @override
   void initState() {
@@ -36,6 +42,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
       final from = to.subtract(Duration(days: _days));
       String d(DateTime x) => '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
       final r = await Api.instance.rpc('nz_owner_overview', {'p_token': t, 'p_from': d(from), 'p_to': d(to)});
+      await RemoteConfig.refresh();
       if (mounted) setState(() => _data = Map<String, dynamic>.from(r as Map));
     } catch (e) {
       if (!mounted) return;
@@ -54,6 +61,67 @@ class _OwnerScreenState extends State<OwnerScreen> {
       if (mounted) showError(context, e);
     }
   }
+
+  /// التجربة (الجامعة التجريبية والبوتات) لصاحب النظام بس، للعرض على الناس.
+  Future<void> _openDemo(String role) async {
+    final ok = await confirm(
+      context,
+      role == 'proctor' ? 'التجربة كمراقب' : 'التجربة كطالب',
+      'رح تفوت على الجامعة التجريبية (بيانات وهمية وبوتات)، وبتطلع من حسابك الحالي. '
+          'لما تخلص اطلع من القائمة وادخل من جديد بحساب Microsoft.',
+      ok: 'افتح التجربة',
+    );
+    if (!ok || !mounted) return;
+    setState(() => _demoBusy = true);
+    try {
+      final t = await _token();
+      final res = await Api.instance.rpc('nz_owner_demo_login', {'p_token': t, 'p_role': role, 'p_device': await deviceMeta()});
+      final s = await SessionStore.instance.saveLogin(Map<String, dynamic>.from(res as Map));
+      await LockBridge.instance.configure(s.token);
+      final next = await homeFor(s);
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => next), (_) => false);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _demoBusy = false);
+    }
+  }
+
+  Future<void> _setDemoButton(bool on) async {
+    await _call('nz_owner_set_demo_button', {'p_enabled': on},
+        on ? 'زر التجربة ظاهر هلأ بشاشة الدخول' : 'زر التجربة مخفي عن الكل');
+  }
+
+  Widget _demoCard() => NzCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('تجربة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          const Text('جامعة تجريبية فيها بوتات، للعرض. ما بتلمس بيانات أي جامعة حقيقية.',
+              style: TextStyle(color: Nz.muted, fontSize: 12.5)),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: SecondaryButton('كمراقب مع البوتات',
+                  icon: Icons.badge_outlined, onPressed: _demoBusy ? null : () => _openDemo('proctor')),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: SecondaryButton('كطالب',
+                  icon: Icons.school_outlined, onPressed: _demoBusy ? null : () => _openDemo('student')),
+            ),
+          ]),
+          const Divider(height: 24),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: AppConfig.demoButton,
+            onChanged: _setDemoButton,
+            title: const Text('زر التجربة بشاشة الدخول'),
+            subtitle: const Text('شغّله وقت مراجعة Apple أو عرض، وطفّيه بعدها. بيتطبّق فوراً على كل الأجهزة.',
+                style: TextStyle(fontSize: 12)),
+          ),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +162,8 @@ class _OwnerScreenState extends State<OwnerScreen> {
                     const Text('«طالب استخدمه» = طلاب دخلوا امتحان واحد على الأقل بالفترة. هاد الرقم اللي بتبني عليه فاتورة التأجير.',
                         style: TextStyle(color: Nz.muted, fontSize: 12)),
                     const SizedBox(height: 16),
+                    _demoCard(),
+                    const SizedBox(height: 12),
                     for (final i in list) _institutionCard(i),
                   ]),
                 ),
