@@ -124,6 +124,25 @@
   .rec .sign div{border-top:1px solid #000;padding-top:4px;text-align:center;font-size:10pt}
   .rec .foot{margin-top:16px;font-size:8.5pt;color:#555;text-align:center}
   .rec .red{font-weight:700}
+  .rec .verify{display:flex;gap:14px;align-items:center;border:1px solid #999;padding:8px 10px;margin-top:14px;font-size:9.5pt}
+  .rec .vq svg{width:86px;height:86px;display:block}
+  /* الاعتراضات */
+  .appeal{border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:14px;background:#fff}
+  .appeal .txt{background:var(--surface);border-radius:8px;padding:10px 12px;margin:10px 0;white-space:pre-wrap}
+  .appeal .ev{font-size:12.5px;color:var(--muted);margin:2px 0}
+  /* شاشة العمادة */
+  #wall{position:fixed;inset:0;z-index:50;background:#0B1530;color:#fff;padding:28px 36px;overflow:auto;display:none}
+  #wall.on{display:block}
+  #wall h1{font-size:30px;margin:0 0 4px} #wall .sub{color:#9FB0D6;margin-bottom:22px}
+  #wall .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+  #wall .tile{background:#14224A;border-radius:14px;padding:18px;border:2px solid transparent}
+  #wall .tile.red{border-color:#F04438;animation:wallPulse 1.6s ease-in-out infinite}
+  #wall .tile b{font-size:20px;display:block} #wall .tile .h{color:#9FB0D6;font-size:14px}
+  #wall .big{display:flex;gap:22px;margin-top:14px} #wall .big div{font-size:13px;color:#9FB0D6} #wall .big strong{display:block;font-size:28px;color:#fff}
+  #wall .big .r strong{color:#FF6B5E}
+  #wall .x{position:fixed;top:18px;left:22px;background:#fff2;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+  @keyframes wallPulse{50%{box-shadow:0 0 0 6px #F0443833}}
+  @media (prefers-reduced-motion:reduce){#wall .tile.red{animation:none}}
   @media (max-width:800px){aside{width:64px}.nav span,aside .brand span,aside .foot{display:none}main{padding:20px}.kpis,.kpis.six,.grid2{grid-template-columns:1fr}}
 </style>
 </head>
@@ -178,6 +197,7 @@
     <button class="nav" data-page="exams"><svg><use href="#i-cal"/></svg><span>الامتحانات</span></button>
     <button class="nav" data-page="students"><svg><use href="#i-cap"/></svg><span>الطلاب</span></button>
     <button class="nav" data-page="sessions"><svg><use href="#i-list"/></svg><span>الجلسات والمحاضر</span></button>
+    <button class="nav" data-page="appeals"><svg><use href="#i-log"/></svg><span>الاعتراضات <b id="apCount" class="chip red hidden" style="margin-inline-start:6px"></b></span></button>
     <button class="nav" data-page="reports"><svg><use href="#i-chart"/></svg><span>التقارير</span></button>
     <button class="nav" data-page="log"><svg><use href="#i-log"/></svg><span>السجل</span></button>
     <div class="foot"><div id="meName"></div><a href="#" id="logout" style="color:var(--muted)">تسجيل الخروج</a></div>
@@ -188,6 +208,7 @@
 <dialog id="dlg"><form method="dialog" class="dlg" id="dlgBody"></form></dialog>
 <div id="toast"></div>
 <div id="print"></div>
+<div id="wall"></div>
 
 <script>
 // ===================== الإعداد =====================
@@ -200,7 +221,7 @@ const ERR = {
   NZ_FORBIDDEN:'هذه اللوحة للمدير فقط', NZ_WEAK_PASSWORD:'كلمة المرور 8 أحرف على الأقل', NZ_NOT_FOUND:'غير موجود',
   NZ_BAD_DURATION:'المدة بين 5 و 480 دقيقة', NZ_SELF_LOCKOUT:'لا يمكنك إيقاف حسابك', NZ_NETWORK:'تعذّر الاتصال',
   NZ_OTP_REQUIRED:'أدخل رمز التحقق من تطبيق المصادقة', NZ_BAD_OTP:'رمز التحقق غير صحيح أو مستخدم من قبل',
-  NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)', NZ_DEMO_READONLY:'النسخة التجريبية للعرض فقط، ما بتقدر تعدّل فيها', NZ_FACULTY_REQUIRED:'اكتب الكلية لمسؤول الكلية', NZ_EMAIL_TAKEN:'هذا الإيميل مستخدم لحساب ثاني (طالب دخل امتحانات)', NZ_NOT_ADMIN:'هذا الحساب مش مدير بنزاهة. اطلب من الإدارة تضيفك', NZ_MS_TOKEN_INVALID:'ما قدرنا نتحقق من حساب Microsoft', NZ_MS_TENANT_UNKNOWN:'هذا الحساب مش من جامعة مشتركة بنزاهة', NZ_MS_FAILED:'ما زبط الدخول بحساب Microsoft', NZ_CODE_TAKEN:'هذا الرمز مستخدم لجامعة ثانية', NZ_BAD_INPUT:'تأكد من البيانات المدخلة',
+  NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)', NZ_DEMO_READONLY:'النسخة التجريبية للعرض فقط، ما بتقدر تعدّل فيها', NZ_FACULTY_REQUIRED:'اكتب الكلية لمسؤول الكلية', NZ_EMAIL_TAKEN:'هذا الإيميل مستخدم لحساب ثاني (طالب دخل امتحانات)', NZ_NOT_ADMIN:'هذا الحساب مش مدير بنزاهة. اطلب من الإدارة تضيفك', NZ_APPEAL_DECIDED:'هذا الاعتراض انحسم من قبل', NZ_TENANT_TAKEN:'معرّف Microsoft هذا مربوط بجامعة ثانية', NZ_SESSION_ENDED:'الجلسة منتهية', NZ_IN_OTHER_SESSION:'الطالب داخل امتحان ثاني جارٍ', NZ_MS_TOKEN_INVALID:'ما قدرنا نتحقق من حساب Microsoft', NZ_MS_TENANT_UNKNOWN:'هذا الحساب مش من جامعة مشتركة بنزاهة', NZ_MS_FAILED:'ما زبط الدخول بحساب Microsoft', NZ_CODE_TAKEN:'هذا الرمز مستخدم لجامعة ثانية', NZ_BAD_INPUT:'تأكد من البيانات المدخلة',
 };
 let token = sessionStorage.getItem('nz_admin_token');
 let ownerToken = sessionStorage.getItem('nz_owner_token');
@@ -227,6 +248,7 @@ async function rpc(fn, args={}) {
     const code = data?.message?.startsWith('NZ_') ? data.message : 'NZ_UNKNOWN';
     if (code === 'NZ_AUTH' || code === 'NZ_DEVICE_REVOKED') { logout(); }
     if (code === 'NZ_2FA_REQUIRED' && token) { setup2fa(); }
+    if (code === 'NZ_OTP_REQUIRED' && token) { askOtp(); }
     throw new Error(code);
   }
   // بعض الدوال ترجع {"error": "NZ_..."} بدل خطأ HTTP حتى تنحفظ المحاولة الفاشلة
@@ -283,7 +305,7 @@ document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () =>
 function go(p){
   page = p; clearInterval(timer);
   document.querySelectorAll('.nav').forEach(b => b.classList.toggle('active', b.dataset.page === p));
-  ({owner, overview, proctors, devices, exams, students, sessions, reports, log})[p]();
+  ({owner, overview, proctors, devices, exams, students, sessions, appeals, reports, log})[p]();
 }
 async function boot(){
   if (!token && ownerToken) {
@@ -297,8 +319,9 @@ async function boot(){
   document.querySelector('.nav[data-page=owner]').classList.toggle('hidden', !ownerToken);
   $('#meName').textContent = me?.account?.full_name || '';
   const isDean = me?.account?.role === 'dean';
-  document.querySelectorAll('.nav').forEach(b => b.classList.toggle('hidden', isDean && !['sessions','reports'].includes(b.dataset.page)));
-  if (isDean && !['sessions','reports'].includes(page)) page = 'reports';
+  document.querySelectorAll('.nav').forEach(b => b.classList.toggle('hidden', isDean && !['sessions','appeals','reports'].includes(b.dataset.page)));
+  refreshAppealCount();
+  if (isDean && !['sessions','appeals','reports'].includes(page)) page = 'reports';
   $('#demoBar').classList.toggle('hidden', !me?.demo);
   try {
     const st = await api('nz_admin_2fa_status');
@@ -354,7 +377,7 @@ async function overview(){
         <td>${s.red>0?`<span class="chip red">${s.red}</span>`:'<span class="chip green">0</span>'}</td>
         <td>${s.status==='running'?'<span class="chip green">جارٍ</span>':'<span class="chip">تحضير</span>'}</td>
         <td><button class="btn ghost sm" onclick="sessionDetail('${s.id}')">عرض</button></td></tr>`).join('');
-      $('#main').innerHTML = header('الامتحانات الجارية الآن', 'تتحدث تلقائياً كل 10 ثوانٍ') + `
+      $('#main').innerHTML = header('الامتحانات الجارية الآن', 'تتحدث تلقائياً كل 10 ثوانٍ', `<button class="btn" onclick="wall()">شاشة العمادة</button>`) + `
         <div class="kpis">
           <div class="kpi"><b>${r.running.length}</b><span>جلسة مفتوحة</span></div>
           <div class="kpi"><b>${r.running.reduce((a,s)=>a+s.students,0)}</b><span>طالب في القاعات</span></div>
@@ -610,6 +633,24 @@ async function msReturn(){
   return true;
 }
 
+
+// ===================== رمز التحقق بعد الدخول بحساب Microsoft =====================
+let otpOpen = false;
+function askOtp(){
+  if (otpOpen) return; otpOpen = true; clearInterval(timer);
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>رمز التحقق</h3><p class="muted" style="margin:0">اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة على جوالك.</p>
+    <input id="vOtp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+    <div class="err" id="vErr"></div>
+    <div class="actions"><button class="btn" id="vBtn">تأكيد</button><button class="btn ghost" id="vOut" formnovalidate>تسجيل الخروج</button></div>`;
+  $('#vBtn').onclick = async ev => { ev.preventDefault();
+    try { await api('nz_verify_otp', {p_code: $('#vOtp').value.trim()}); otpOpen = false; d.close(); go(page); }
+    catch(e) { $('#vErr').textContent = errMsg(e); } };
+  $('#vOut').onclick = ev => { ev.preventDefault(); otpOpen = false; d.close(); logout(); };
+  d.addEventListener('cancel', e => e.preventDefault(), {once:true});
+  d.showModal(); setTimeout(() => $('#vOtp')?.focus(), 50);
+}
+
 // ===================== لوحة المالك =====================
 let ownerDays = 120;
 const orpc = (fn, args={}) => rpc(fn, {p_token: ownerToken, ...args});
@@ -674,6 +715,77 @@ function ownerAddAdmin(i){
   ], async () => { await orpc('nz_owner_add_admin', {p_institution:i.id, p_full_name:$('#oAName').value, p_email:$('#oAMail').value}); toast('انضاف المدير'); });
 }
 
+
+// ===================== رمز التحقق على المحضر =====================
+const VERIFY_URL = 'mohammadshaneek99-max.github.io/nazaha/verify.html';
+function verifyQr(code){
+  if (!window.qrcode) return '';
+  const q = qrcode(0, 'M'); q.addData(`https://${VERIFY_URL}?c=${code}`); q.make();
+  return q.createSvgTag({cellSize:3, margin:0, scalable:true});
+}
+
+// ===================== الاعتراضات =====================
+let appealFilter = 'pending';
+async function refreshAppealCount(){
+  try { const n = (await api('nz_admin_appeals', {p_status:'pending'})).length;
+    const b = $('#apCount'); b.textContent = n; b.classList.toggle('hidden', !n); } catch {}
+}
+const EVA = {exit_attempt:'طلع من التطبيق', screen_opened:'فتح جواله', boot_unlocked:'شغّل جواله بدون حجز', sweep_detected:'رُصد جهاز قريب منه',
+  lock_failed:'فشل القفل', shutdown:'طفّى جواله', decision_violation:'سُجّلت مخالفة', decision_excuse:'قُبل عذر', decision_clear_violation:'أُلغيت المخالفة'};
+async function appeals(){
+  try {
+    const list = await api('nz_admin_appeals', {p_status:appealFilter});
+    refreshAppealCount();
+    const st = {pending:['بانتظار القرار','amber'], accepted:['مقبول: انشالت المخالفة','green'], rejected:['مرفوض','red']};
+    const cards = list.map(a => { const [t,c] = st[a.status];
+      return `<div class="appeal">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <b>${esc(a.student)}</b><span class="muted num">${esc(a.student_number||'')}</span>${a.faculty?`<span class="muted">· ${esc(a.faculty)}</span>`:''}
+          <span class="chip ${c}" style="margin-inline-start:auto">${t}</span></div>
+        <div class="muted" style="margin-top:4px">${esc(a.course_name||'')} · ${esc(a.hall_name||'')} · ${fmtTime(a.started_at)} · قدّمه ${fmtTime(a.created_at)}</div>
+        <div class="txt">${esc(a.text)}</div>
+        ${(a.events||[]).map(e => `<div class="ev">${fmtClock(e.at)} — ${esc(EVA[e.type]||e.type)}${e.actor && e.type.startsWith('decision')?` (${esc(e.actor)})`:''}</div>`).join('')}
+        ${a.status==='pending' ? `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <input id="n_${a.id}" placeholder="ملاحظة القرار (اختياري، بتوصل للطالب)" style="flex:1;min-width:220px">
+            <button class="btn" onclick="decideAppeal('${a.id}', true)">قبول وإلغاء المخالفة</button>
+            <button class="btn ghost" onclick="decideAppeal('${a.id}', false)">رفض</button></div>`
+          : `<div class="muted" style="margin-top:8px">القرار: ${esc(a.decided_by||'')} · ${fmtTime(a.decided_at)}${a.decision_note?` · «${esc(a.decision_note)}»`:''}</div>`}
+        <button class="btn ghost sm" style="margin-top:10px" onclick="printRecord('${a.session_id}')">محضر الجلسة</button>
+      </div>`; }).join('');
+    $('#main').innerHTML = header('اعتراضات الطلاب', 'الطالب بيعترض من التطبيق على مخالفة خلال 14 يوم من الامتحان، والقرار هون') +
+      `<div class="range">${[['pending','بانتظار القرار'],['all','الكل']].map(([k,l]) => `<button class="btn ${appealFilter===k?'':'ghost'} sm" onclick="appealFilter='${k}';appeals()">${l}</button>`).join('')}</div>` +
+      (cards || '<div class="empty">ما في اعتراضات هون</div>');
+  } catch(e) { $('#main').innerHTML = header('اعتراضات الطلاب') + `<div class="empty">${errMsg(e)}</div>`; }
+}
+async function decideAppeal(id, accept){
+  try { await api('nz_admin_decide_appeal', {p_appeal:id, p_accept:accept, p_note:$('#n_'+id)?.value || null});
+    toast(accept ? 'انقبل الاعتراض وانشالت المخالفة' : 'انرفض الاعتراض'); appeals(); }
+  catch(e) { toast(errMsg(e)); }
+}
+
+// ===================== شاشة العمادة (للعرض على شاشة كبيرة) =====================
+let wallTimer = null;
+async function wall(){
+  const w = $('#wall'); w.classList.add('on');
+  try { await document.documentElement.requestFullscreen?.(); } catch {}
+  const draw = async () => {
+    try {
+      const r = await api('nz_admin_overview');
+      const stu = r.running.reduce((a,s) => a + s.students, 0), red = r.running.reduce((a,s) => a + s.red, 0);
+      w.innerHTML = `<button class="x" onclick="wallOff()">إغلاق</button>
+        <h1>امتحانات الجامعة الآن</h1>
+        <div class="sub">${new Date().toLocaleTimeString('ar-JO',{hour:'numeric',minute:'2-digit',numberingSystem:'latn'})} · ${r.running.length} قاعة · ${stu} طالب · <span style="color:${red?'#FF6B5E':'#5BD38A'}">${red} تنبيه</span> · ${r.today.violations} مخالفة اليوم</div>
+        <div class="tiles">${r.running.map(s => `<div class="tile ${s.red?'red':''}">
+          <b>${esc(s.hall_name || 'قاعة')}</b><div class="h">${esc(s.course_name || '')} · ${esc(s.proctor || '')}</div>
+          <div class="big"><div><strong class="num">${s.students}</strong>طالب</div><div class="${s.red?'r':''}"><strong class="num">${s.red}</strong>تنبيه</div>
+          <div><strong>${s.status==='running'?'جارٍ':'تحضير'}</strong>الحالة</div></div></div>`).join('') || '<div class="sub">ما في امتحانات جارية الآن</div>'}</div>`;
+    } catch(e) { w.innerHTML = `<button class="x" onclick="wallOff()">إغلاق</button><h1>${errMsg(e)}</h1>`; }
+  };
+  await draw(); clearInterval(wallTimer); wallTimer = setInterval(draw, 10000);
+}
+function wallOff(){ clearInterval(wallTimer); $('#wall').classList.remove('on'); try { document.exitFullscreen?.(); } catch {} }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#wall').classList.contains('on')) wallOff(); });
+
 // ===================== الجلسات والمحاضر =====================
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const daysAgo = n => new Date(Date.now() - n*864e5 - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -732,6 +844,7 @@ async function printRecord(id){
     <table><thead><tr><th>الوقت</th><th>الحدث</th><th>الطالب</th><th>بواسطة</th></tr></thead><tbody>
     ${keyEv.map(e => `<tr><td class="num">${fmtClock(e.at)}</td><td class="${e.type==='decision_violation'?'red':''}">${esc(EV[e.type])}</td><td>${esc(e.student || '—')}${e.student_number?` <span class="num">(${esc(e.student_number)})</span>`:''}</td><td>${esc(e.actor || 'النظام')}</td></tr>`).join('') || '<tr><td colspan="4">لا توجد أحداث</td></tr>'}
     </tbody></table>
+    ${m.verify_code ? `<div class="verify"><div class="vq">${verifyQr(m.verify_code)}</div><div><b>للتحقق من صحة هذا المحضر</b><br>امسح الرمز أو ادخل على<br><span class="num" dir="ltr">${esc(VERIFY_URL)}</span><br>رمز التحقق: <b class="num" dir="ltr">${esc(m.verify_code.replace(/(.{4})(?=.)/g,'$1-'))}</b></div></div>` : ''}
     <div class="sign"><div>توقيع المراقب المسؤول</div><div>توقيع رئيس القسم</div><div>ختم الكلية</div></div>
     <div class="foot">هذا المحضر مُولَّد آلياً من سجل نظام «نزاهة» المحفوظ لدى الجامعة، وكل حدث فيه مسجّل بوقته الفعلي ولا يمكن تعديله.</div>
   </div>`;

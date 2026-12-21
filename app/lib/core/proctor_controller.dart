@@ -20,6 +20,7 @@ class HallStudent {
   final String? sweep;
   final bool violation;
   final String? medicalNote;
+  final bool hasMedical;
 
   /// الجوال بلّغ آخر 30 ثانية إنه مقفول فعلاً (للتأكيد بعد المسح).
   final bool lockedNow;
@@ -35,6 +36,7 @@ class HallStudent {
         sweep = j['sweep'] as String?,
         violation = j['violation'] == true,
         medicalNote = j['medical_note'] as String?,
+        hasMedical = j['has_medical'] == true || j['medical_note'] != null,
         lockedNow = j['locked_now'] == true;
 }
 

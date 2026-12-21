@@ -79,7 +79,7 @@ begin
         'ms_enabled', coalesce(array_length(i.ms_tenant_ids,1),0) > 0, 'auto_enroll', i.ms_auto_enroll,
         'students', (select count(*) from nazaha.accounts a where a.institution_id = i.id and a.role = 'student' and not a.is_demo and a.deleted_at is null),
         'proctors', (select count(*) from nazaha.accounts a where a.institution_id = i.id and a.role = 'proctor' and not a.is_demo and a.deleted_at is null),
-        'admins', (select coalesce(jsonb_agg(jsonb_build_object('full_name', a.full_name, 'email', a.email, 'role', a.role, 'active', a.active)), '[]'::jsonb)
+        'admins', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'full_name', a.full_name, 'email', a.email, 'role', a.role, 'active', a.active)), '[]'::jsonb)
                    from nazaha.accounts a where a.institution_id = i.id and a.role in ('admin','dean') and not a.is_demo and a.deleted_at is null),
         'sessions', (select count(*) from nazaha.sessions s where s.institution_id = i.id
                        and (s.created_at at time zone 'Asia/Amman')::date between v_from and v_to),

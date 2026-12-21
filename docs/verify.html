@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://bzzpanwrwcxgjtainpwn.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>نزاهة — التحقق من محضر امتحان</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#0E1B3D;--ink:#101828;--muted:#667085;--border:#E6E9F0;--surface:#F4F6FA;--green:#14A44D;--red:#D92D20}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;background:var(--surface);color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .card{background:#fff;border:1px solid var(--border);border-radius:16px;max-width:480px;width:100%;padding:28px;box-shadow:0 10px 30px #0e1b3d14}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--navy);font-size:18px}
+  h1{font-size:21px;margin:18px 0 6px}
+  p{color:var(--muted);margin:0 0 18px;line-height:1.7}
+  form{display:flex;gap:8px}
+  input{flex:1;font:inherit;font-size:17px;letter-spacing:2px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;direction:ltr;text-align:center;text-transform:uppercase}
+  input:focus{outline:2px solid var(--navy);outline-offset:1px}
+  button{font:inherit;font-weight:600;background:var(--navy);color:#fff;border:0;border-radius:10px;padding:0 18px;cursor:pointer}
+  .res{margin-top:20px;border-radius:12px;padding:16px;display:none}
+  .ok{display:block;background:#E7F6EE;border:1px solid #B7E4C7}
+  .bad{display:block;background:#FDECEA;border:1px solid #F5C2BC}
+  .res h2{font-size:17px;margin:0 0 10px}
+  .ok h2{color:var(--green)} .bad h2{color:var(--red)}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+  dt{color:var(--muted)} dd{margin:0;font-weight:600}
+  .num{font-variant-numeric:tabular-nums}
+  .note{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.7}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+    نزاهة
+  </div>
+  <h1>التحقق من محضر امتحان</h1>
+  <p>اكتب رمز التحقق المطبوع أسفل المحضر، أو امسح الرمز المربّع. الصفحة بتأكد إنه المحضر صادر من نظام نزاهة، وبتعرض أرقامه الحالية.</p>
+  <form id="f">
+    <input id="c" maxlength="14" placeholder="XXXX-XXXX-XXXX" autocomplete="off" aria-label="رمز التحقق">
+    <button>تحقّق</button>
+  </form>
+  <div id="r" class="res" role="status" aria-live="polite"></div>
+</main>
+<script>
+const URL_ = 'https://bzzpanwrwcxgjtainpwn.supabase.co', KEY = 'sb_publishable_K8YPHAg4TvQguB7V8s_tSg_DEQ5eZX0';
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const when = iso => iso ? new Date(iso).toLocaleString('ar-JO', {year:'numeric', month:'long', day:'numeric', hour:'numeric', minute:'2-digit', numberingSystem:'latn'}) : '—';
+const $ = s => document.querySelector(s);
+async function check(code){
+  const r = $('#r'); r.className = 'res'; r.innerHTML = '';
+  try {
+    const res = await fetch(`${URL_}/rest/v1/rpc/nz_verify_record`, {method:'POST',
+      headers:{apikey:KEY, 'Content-Type':'application/json'}, body:JSON.stringify({p_code:code})});
+    const d = await res.json();
+    if (!d || !d.valid) {
+      r.className = 'res bad';
+      r.innerHTML = '<h2>الرمز غير صحيح</h2><div>ما في محضر بهذا الرمز. تأكد من الرمز، وإذا المحضر مطبوع بدون رمز صحيح فهو مش صادر من نزاهة.</div>';
+      return;
+    }
+    r.className = 'res ok';
+    r.innerHTML = `<h2>محضر صحيح وصادر من نزاهة</h2><dl>
+      <dt>الجهة</dt><dd>${esc(d.institution)}</dd>
+      <dt>المادة</dt><dd>${esc(d.course_name || '—')}</dd>
+      <dt>القاعة</dt><dd>${esc(d.hall_name || '—')}</dd>
+      <dt>البداية</dt><dd>${when(d.started_at)}</dd>
+      <dt>النهاية</dt><dd>${when(d.ended_at)}</dd>
+      <dt>المراقب</dt><dd>${esc(d.proctor || '—')}</dd>
+      <dt>الطلاب</dt><dd class="num">${d.students}</dd>
+      <dt>المخالفات</dt><dd class="num">${d.violations}</dd>
+      <dt>الأعذار</dt><dd class="num">${d.excused}</dd>
+      <dt>الاعتراضات</dt><dd class="num">${d.appeals}</dd></dl>
+      <div class="note">قارن هاي الأرقام بالمحضر المطبوع. إذا اختلفت، يمكن صار تعديل بعد الطباعة (مثلاً قبول اعتراض) بتاريخ ${when(d.last_change)}، أو المحضر معدّل يدوياً. أسماء الطلاب ما بتظهر هون حفاظاً على خصوصيتهم.</div>`;
+  } catch {
+    r.className = 'res bad'; r.innerHTML = '<h2>تعذّر الاتصال</h2><div>تأكد من الإنترنت وحاول مرة ثانية.</div>';
+  }
+}
+$('#f').addEventListener('submit', e => { e.preventDefault(); check($('#c').value); });
+const q = new URLSearchParams(location.search).get('c');
+if (q) { $('#c').value = q.replace(/(.{4})(?=.)/g, '$1-'); check(q); }
+</script>
+</body>
+</html>

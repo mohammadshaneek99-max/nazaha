@@ -8,6 +8,7 @@ import '../widgets.dart';
 import '../auth/permissions_screen.dart';
 import 'legal_screen.dart';
 import '../owner/owner_screen.dart';
+import '../student/record_screen.dart';
 
 /// القائمة الجانبية (☰): الحساب، الخصوصية، الشروط، المساعدة، حذف الحساب، تسجيل الخروج.
 class AppMenu extends StatelessWidget {
@@ -41,6 +42,8 @@ class AppMenu extends StatelessWidget {
                 ? const SizedBox.shrink()
                 : _item(context, Icons.admin_panel_settings_outlined, 'لوحة المالك', () => _push(context, const OwnerScreen())),
           ),
+          if (acc?.isStudent == true)
+            _item(context, Icons.history_edu_outlined, 'سجل امتحاناتي والاعتراض', () => _push(context, const RecordScreen())),
           _item(context, Icons.account_circle_outlined, 'الحساب', () => _push(context, const AccountScreen())),
           if (acc?.isStudent == true && Theme.of(context).platform == TargetPlatform.android)
             _item(context, Icons.lock_outline, 'القفل الكامل (اختياري)', () => _push(context, const PermissionsScreen())),

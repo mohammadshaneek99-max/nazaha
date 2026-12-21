@@ -58,6 +58,14 @@ String errorText(String code, [String? detail]) {
       return 'غير موجود';
     case 'NZ_NOT_ENROLLED':
       return 'حسابك غير مسجّل في نزاهة. راجع عمادة القبول والتسجيل';
+    case 'NZ_APPEAL_EXISTS':
+      return 'قدّمت اعتراض على هذا الامتحان من قبل';
+    case 'NZ_APPEAL_CLOSED':
+      return 'انتهت مدة الاعتراض (14 يوم من الامتحان)';
+    case 'NZ_NO_VIOLATION':
+      return 'ما في مخالفة مسجّلة عليك بهذا الامتحان';
+    case 'NZ_EXAM_NOT_ENDED':
+      return 'بتقدر تعترض بعد ما يخلص الامتحان';
     case 'NZ_CODE_TAKEN':
       return 'هذا الرمز مستخدم لجامعة ثانية';
     case 'NZ_EMAIL_TAKEN':

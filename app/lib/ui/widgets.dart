@@ -330,19 +330,39 @@ class StatusInfo {
 
 /// الاستثناء الطبي معلومة حساسة: المراقب بيشوف إنه في استثناء، والتفاصيل ما بتظهر إلا إذا كبس.
 class MedicalNote extends StatefulWidget {
-  final String note;
-  const MedicalNote(this.note, {super.key});
+  /// النص جاهز (من شاشة المسح)، أو بينجاب بس لما المراقب يكبس (الجلسة الجارية: كل عرض بينسجّل).
+  final String? note;
+  final Future<String?> Function()? load;
+  const MedicalNote(this.note, {super.key}) : load = null;
+  const MedicalNote.lazy(this.load, {super.key}) : note = null;
   @override
   State<MedicalNote> createState() => _MedicalNoteState();
 }
 
 class _MedicalNoteState extends State<MedicalNote> {
   bool _open = false;
+  bool _busy = false;
+  String? _text;
+
+  Future<void> _toggle() async {
+    if (_open) return setState(() => _open = false);
+    if (_text == null && widget.note != null) _text = widget.note;
+    if (_text == null && widget.load != null) {
+      setState(() => _busy = true);
+      try {
+        _text = await widget.load!();
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() => _busy = false);
+    }
+    setState(() => _open = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: BorderRadius.circular(8),
-      onTap: () => setState(() => _open = !_open),
+      onTap: _busy ? null : _toggle,
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(border: Border.all(color: Nz.amber), borderRadius: BorderRadius.circular(8)),
@@ -350,7 +370,7 @@ class _MedicalNoteState extends State<MedicalNote> {
           const Icon(Icons.medical_information_outlined, color: Nz.amber, size: 20),
           const SizedBox(width: 8),
           Flexible(
-            child: Text(_open ? 'استثناء طبي: ${widget.note}' : 'عنده استثناء طبي · اكبس لعرض التفاصيل',
+            child: Text(_open ? 'استثناء طبي: ${_text ?? 'غير متوفر'}' : 'عنده استثناء طبي · اكبس لعرض التفاصيل',
                 style: const TextStyle(color: Nz.amber)),
           ),
         ]),

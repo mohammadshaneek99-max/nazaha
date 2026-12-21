@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/api.dart';
 import '../../core/proctor_controller.dart';
+import '../../core/session_store.dart';
 import '../../core/server_clock.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -60,9 +62,18 @@ class _LiveViewState extends State<LiveView> {
               const SizedBox(width: 8),
               Text(info.label, style: TextStyle(color: info.color, fontWeight: FontWeight.w600)),
             ]),
-            if (s.medicalNote != null) ...[
+            if (s.hasMedical) ...[
               const SizedBox(height: 10),
-              MedicalNote(s.medicalNote!),
+              s.medicalNote != null
+                  ? MedicalNote(s.medicalNote!)
+                  : MedicalNote.lazy(() async {
+                      final r = await Api.instance.rpc('nz_medical_note', {
+                        'p_token': SessionStore.instance.current?.token,
+                        'p_session_id': widget.controller.session?.id,
+                        'p_account_id': s.accountId,
+                      });
+                      return (r as Map)['note'] as String?;
+                    }),
             ],
             const SizedBox(height: 20),
             if (s.status != 'finished' && s.status != 'no_device') ...[

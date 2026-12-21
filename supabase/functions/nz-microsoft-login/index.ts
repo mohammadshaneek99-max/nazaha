@@ -48,6 +48,7 @@ Deno.serve(async (req) => {
   let email: string;
   let tid: string;
   let name: string | null;
+  let oid: string;
   try {
     const { payload } = await jwtVerify(body.id_token, JWKS, {
       audience: clientId,
@@ -59,6 +60,8 @@ Deno.serve(async (req) => {
     // المُصدر لازم يكون نفس مستأجر التوكن؛ القاعدة بتتأكد بعدها إنه مستأجر جامعة مسجّلة
     if (iss !== `https://login.microsoftonline.com/${tid}/v2.0`) throw new Error("issuer");
     name = typeof payload.name === "string" ? payload.name : null;
+    // oid: هوية الحساب الثابتة عند Microsoft (ما بتتغير لو تغيّر الإيميل). المالك مربوط فيها.
+    oid = String(payload.oid ?? "").toLowerCase();
     // preferred_username هو اسم الدخول بحساب الجامعة؛ حقل email ممكن المستخدم يغيّره فما منعتمد عليه
     email = String(payload.preferred_username ?? payload.upn ?? "").trim().toLowerCase();
     if (!email.includes("@")) throw new Error("email");
@@ -81,7 +84,7 @@ Deno.serve(async (req) => {
     return { ok: res.ok, data, err };
   };
   // صاحب النظام: جلسة مالك منفصلة (ما بتلمس حسابه كطالب)
-  const owner = await rpc("nz_owner_issue", { p_email: email, p_platform: platform, p_tenant: tid });
+  const owner = await rpc("nz_owner_issue", { p_email: email, p_platform: platform, p_tenant: tid, p_oid: oid });
   const ownerPart = owner.ok ? owner.data : null;
 
   if (body.mode === "panel") {
