@@ -195,7 +195,7 @@ const ERR = {
   NZ_FORBIDDEN:'هذه اللوحة للمدير فقط', NZ_WEAK_PASSWORD:'كلمة المرور 8 أحرف على الأقل', NZ_NOT_FOUND:'غير موجود',
   NZ_BAD_DURATION:'المدة بين 5 و 480 دقيقة', NZ_SELF_LOCKOUT:'لا يمكنك إيقاف حسابك', NZ_NETWORK:'تعذّر الاتصال',
   NZ_OTP_REQUIRED:'أدخل رمز التحقق من تطبيق المصادقة', NZ_BAD_OTP:'رمز التحقق غير صحيح أو مستخدم من قبل',
-  NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)', NZ_DEMO_READONLY:'النسخة التجريبية للعرض فقط، ما بتقدر تعدّل فيها', NZ_FACULTY_REQUIRED:'اكتب الكلية لمسؤول الكلية',
+  NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)', NZ_DEMO_READONLY:'النسخة التجريبية للعرض فقط، ما بتقدر تعدّل فيها', NZ_FACULTY_REQUIRED:'اكتب الكلية لمسؤول الكلية', NZ_EMAIL_TAKEN:'هذا الإيميل مستخدم لحساب ثاني (طالب دخل امتحانات)',
 };
 let token = sessionStorage.getItem('nz_admin_token');
 let me = JSON.parse(sessionStorage.getItem('nz_admin_me') || 'null');
@@ -389,7 +389,7 @@ async function toggleStaff(p, active){
 }
 function staffDialog(p){
   const d = $('#dlg'), b = $('#dlgBody');
-  b.innerHTML = `<h3>${p?'تعديل مراقب':'إضافة مراقب'}</h3><p class="muted" style="margin:0">يدخل المراقب بالبريد أو الرقم وكلمة المرور، أو بحساب الجامعة.</p>
+  b.innerHTML = `<h3>${p?'تعديل مراقب':'إضافة مراقب'}</h3><p class="muted" style="margin:0">يدخل المراقب بحساب Microsoft الجامعي بنفس هذا البريد، أو بالبريد وكلمة المرور. الدكتور لازم ينضاف هون قبل ما يدخل.</p>
     <label>الاسم</label><input id="sName" value="${esc(p?.full_name)}" required>
     <label>البريد الجامعي</label><input id="sEmail" type="email" dir="ltr" value="${esc(p?.email)}">
     <label>الرقم الوظيفي (اختياري)</label><input id="sNum" dir="ltr" value="${esc(p?.university_number)}">
