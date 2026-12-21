@@ -225,7 +225,19 @@ class _OwnerScreenState extends State<OwnerScreen> {
           const SizedBox(height: 4),
           Text('${i['code']}${i['email_domain'] != null ? ' · ${i['email_domain']}' : ''} · $last',
               style: const TextStyle(color: Nz.muted, fontSize: 12)),
-          const SizedBox(height: 12),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            value: i['security_test'] == true,
+            activeColor: Nz.red,
+            onChanged: (on) => _call('nz_owner_set_security_test', {'p_institution': i['id'], 'p_enabled': on},
+                on ? 'وضع الاختبار الأمني شغّال على ${i['name']}' : 'النظام صارم على ${i['name']}'),
+            title: const Text('وضع الاختبار الأمني'),
+            subtitle: Text(
+                i['security_test'] == true ? 'شغّال: لازم ينطفي قبل أي امتحان حقيقي' : 'مطفي: النظام صارم',
+                style: TextStyle(fontSize: 12, color: i['security_test'] == true ? Nz.red : Nz.muted)),
+          ),
+          const SizedBox(height: 4),
           Wrap(spacing: 16, runSpacing: 6, children: [
             _stat('طلاب مسجّلين', i['students']),
             _stat('استخدموه بالفترة', i['active_students']),

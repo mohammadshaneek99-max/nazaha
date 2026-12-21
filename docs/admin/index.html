@@ -378,6 +378,7 @@ async function overview(){
         <td>${s.status==='running'?'<span class="chip green">جارٍ</span>':'<span class="chip">تحضير</span>'}</td>
         <td><button class="btn ghost sm" onclick="sessionDetail('${s.id}')">عرض</button></td></tr>`).join('');
       $('#main').innerHTML = header('الامتحانات الجارية الآن', 'تتحدث تلقائياً كل 10 ثوانٍ', `<button class="btn" onclick="wall()">شاشة العمادة</button>`) + `
+        ${r.security_test ? '<div class="empty" style="border-color:var(--red);color:var(--red);margin-bottom:14px">وضع الاختبار الأمني مفعّل على هذه الجامعة. لا تُعقد امتحانات رسمية قبل إطفائه.</div>' : ''}
         <div class="kpis">
           <div class="kpi"><b>${r.running.length}</b><span>جلسة مفتوحة</span></div>
           <div class="kpi"><b>${r.running.reduce((a,s)=>a+s.students,0)}</b><span>طالب في القاعات</span></div>
@@ -671,6 +672,10 @@ async function owner(){
           ${i.code==='demo'?'<span class="chip amber">تجريبية</span>':''}${i.ms_enabled?'<span class="chip green">Microsoft</span>':''}
           <span class="muted" style="margin-inline-start:auto">${i.last_session_at?'آخر امتحان '+fmtTime(i.last_session_at):'ولا امتحان لهلأ'}</span>
         </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+          <label class="switch"><input type="checkbox" ${i.security_test?'checked':''} onchange="ownerSecurityTest('${i.id}', this.checked)"><span></span></label>
+          <span>وضع الاختبار الأمني ${i.security_test?'<span class="chip red">شغّال: لازم ينطفي قبل أي امتحان حقيقي</span>':'<span class="muted">مطفي: النظام صارم</span>'}</span>
+        </div>
         <div style="display:flex;gap:28px;flex-wrap:wrap;margin:12px 0">
           ${[['طلاب مسجّلين',i.students],['استخدموه بالفترة',i.active_students],['جلسات',i.sessions],['مخالفات',i.violations],['مراقبين',i.proctors]]
             .map(([l,v]) => `<div><b class="num" style="font-size:20px">${v}</b><div class="muted" style="font-size:12px">${l}</div></div>`).join('')}
@@ -697,6 +702,10 @@ async function owner(){
     if (e.message === 'NZ_FORBIDDEN') { ownerToken = null; sessionStorage.removeItem('nz_owner_token'); }
     $('#main').innerHTML = header('لوحة المالك') + `<div class="empty">${e.message==='NZ_FORBIDDEN'?'انتهت جلسة المالك. ادخل من جديد بحساب Microsoft.':errMsg(e)}</div>`;
   }
+}
+async function ownerSecurityTest(id, on){
+  try { await orpc('nz_owner_set_security_test', {p_institution:id, p_enabled:on}); toast(on?'وضع الاختبار الأمني شغّال':'النظام صارم'); } catch(e) { toast(errMsg(e)); }
+  owner();
 }
 async function ownerDemoButton(on){
   try { await orpc('nz_owner_set_demo_button', {p_enabled:on}); toast(on?'زر التجربة ظاهر بالتطبيق':'زر التجربة مخفي عن الكل'); } catch(e) { toast(errMsg(e)); owner(); }
