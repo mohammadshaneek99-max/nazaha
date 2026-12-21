@@ -1,0 +1,46 @@
+# Read-only: reports whether the Apple team has iPhones registered for development builds.
+# The repository is public, so only the count and models are printed, never names or UDIDs.
+
+name: iOS trial devices
+
+on:
+  push:
+    branches: [ios-trial]
+    paths: [.github/workflows/ios-trial-devices.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  devices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      ASC_KEY_ID: KJXCK3U6UK
+      ASC_ISSUER_ID: 2c94b229-afb9-49c2-a355-6c31edc36807
+    steps:
+      - run: pip install --quiet "pyjwt[crypto]==2.10.1" requests==2.32.3
+      - name: List registered iPhones
+        run: |
+          python3 - <<'PY'
+          import os, time, collections, jwt, requests
+          now = int(time.time())
+          token = jwt.encode(
+              {"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 300, "aud": "appstoreconnect-v1"},
+              os.environ["ASC_KEY_P8"], algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"]})
+          def get(path, **params):
+              r = requests.get(f"https://api.appstoreconnect.apple.com/v1/{path}", params=params,
+                               headers={"Authorization": f"Bearer {token}"}, timeout=30)
+              print(path, "HTTP", r.status_code)
+              return r.json().get("data", []) if r.ok else []
+          phones = [d["attributes"] for d in get("devices", limit=200)
+                    if d["attributes"].get("deviceClass") == "IPHONE"]
+          enabled = [d for d in phones if d["status"] == "ENABLED"]
+          print("iPhones:", len(phones), "enabled:", len(enabled))
+          print("models:", dict(collections.Counter(d.get("model") or "unknown" for d in enabled)))
+          for b in get("bundleIds", limit=200):
+              if b["attributes"]["identifier"].startswith("jo.nazaha"):
+                  caps = get(f"bundleIds/{b['id']}/bundleIdCapabilities")
+                  print(b["attributes"]["identifier"], [c["attributes"]["capabilityType"] for c in caps])
+          PY
