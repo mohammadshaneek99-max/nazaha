@@ -37,7 +37,7 @@ class _SessionScreenState extends State<SessionScreen> {
   Future<void> _askBluetooth() async {
     try {
       if (Platform.isAndroid) {
-        await [Permission.bluetoothScan, Permission.bluetoothAdvertise, Permission.bluetoothConnect, Permission.camera].request();
+        await [Permission.bluetoothScan, Permission.bluetoothAdvertise, Permission.bluetoothConnect, Permission.camera, Permission.notification].request();
       } else {
         await [Permission.bluetooth, Permission.camera, Permission.notification].request();
       }

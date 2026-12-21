@@ -174,6 +174,18 @@ class StudentController extends ChangeNotifier {
         if ((sess.status == 'ended' || sess.myState == 'finished') && native.locked) {
           await LockBridge.instance.stopLock();
           native = await LockBridge.instance.state();
+          if (_endNotified != sess.id) {
+            _endNotified = sess.id;
+            LockBridge.instance.notify(
+              sess.status == 'ended' ? 'انتهى الامتحان' : 'المراقب أنهى امتحانك',
+              'بتقدر تستخدم جوالك هلأ. بالتوفيق!',
+            );
+          }
+        }
+        // المراقب وافق على طلب الإطفاء: نبلّغ الطالب حتى لو شاشته مطفأة
+        if (sess.powerApproved && !_powerNotified.contains(sess.id)) {
+          _powerNotified.add(sess.id);
+          LockBridge.instance.notify('المراقب وافق', 'بتقدر تطفي جوالك هلأ بدون ما ينحسب عليك');
         }
         await LockBridge.instance.setPowerApproved(sess.powerApproved);
         powerRequested = sess.myState == 'power_requested';
@@ -199,6 +211,9 @@ class StudentController extends ChangeNotifier {
       _tickBusy = false;
     }
   }
+
+  String? _endNotified;
+  final Set<String> _powerNotified = {};
 
   void _updatePhase() {
     if (native.locked) {

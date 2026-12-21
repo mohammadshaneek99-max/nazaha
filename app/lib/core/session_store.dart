@@ -130,7 +130,7 @@ class SessionStore {
     }
   }
 
-  // v2: شاشة الأذونات بتطلع مرة ثانية بعد تحديث القفل (ديسمبر 2026)
-  Future<bool> get permissionsDone async => (await _storage.read(key: 'nz_perms_done_v2')) == '1';
-  Future<void> setPermissionsDone() => _storage.write(key: 'nz_perms_done_v2', value: '1');
+  // v3: الأذونات بتنطلب مرة ثانية (أندرويد صار يطلب البلوتوث والإشعارات فعلاً، 21 ديسمبر 2026)
+  Future<bool> get permissionsDone async => (await _storage.read(key: 'nz_perms_done_v3')) == '1';
+  Future<void> setPermissionsDone() => _storage.write(key: 'nz_perms_done_v3', value: '1');
 }

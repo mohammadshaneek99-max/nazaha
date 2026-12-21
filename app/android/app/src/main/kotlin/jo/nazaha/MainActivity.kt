@@ -21,6 +21,7 @@ import org.json.JSONObject
 class MainActivity : FlutterActivity() {
     private lateinit var store: LockStore
     private var lastLeaveEvent = 0L
+    private var lastPermAsk = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,6 +107,23 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun request(kind: String) {
+        // أذونات النظام العادية (مربع سماح / رفض): البلوتوث لإشارة الطالب للمراقب، والإشعارات للجرس والتنبيهات
+        if (kind == "bluetooth" || kind == "notifications") {
+            // طلب واحد بكل الأذونات: أندرويد بيتجاهل طلب ثاني وهو لسه عارض الأول
+            val now = System.currentTimeMillis()
+            if (now - lastPermAsk < 3_000) return
+            lastPermAsk = now
+            val perms = mutableListOf<String>()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                perms += android.Manifest.permission.BLUETOOTH_ADVERTISE
+                perms += android.Manifest.permission.BLUETOOTH_SCAN
+                perms += android.Manifest.permission.BLUETOOTH_CONNECT
+            }
+            if (Build.VERSION.SDK_INT >= 33) perms += android.Manifest.permission.POST_NOTIFICATIONS
+            val missing = perms.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+            if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 4721)
+            return
+        }
         val pkg = Uri.parse("package:$packageName")
         val intent: Intent? = when (kind) {
             "accessibility" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)

@@ -18,7 +18,21 @@ import UserNotifications
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // الإشعارات بتطلع كبانر حتى والتطبيق مفتوح (المراقب عادة فاتحه قدامه)
+    UNUserNotificationCenter.current().delegate = self
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    if #available(iOS 14.0, *) {
+      completionHandler([.banner, .list])
+    } else {
+      completionHandler([.alert])
+    }
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -422,6 +436,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
+        c.threadIdentifier = "nazaha-alerts"
         // بدون صوت للإشعار نفسه: الجرس بيشتغل من التطبيق، فما بنسمع صوتين فوق بعض
         if #available(iOS 15.0, *) { c.interruptionLevel = .timeSensitive }
         UNUserNotificationCenter.current().add(

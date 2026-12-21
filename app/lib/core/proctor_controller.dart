@@ -92,25 +92,58 @@ class ProctorController extends ChangeNotifier {
     'power_requested': 'يطلب إطفاء جواله',
   };
   Set<String>? _alarmed; // null = أول تحميل، ما بنرن على اللي كان موجود قبل
+  final Map<String, DateTime> _lastAlarmAt = {}; // نفس الطالب بنفس الحالة: مرة كل دقيقتين بالأكثر
+  DateTime _lastRing = DateTime.fromMillisecondsSinceEpoch(0);
   bool _keepAlive = false;
+  String? _remindedFor; // جلسة اللي نبّهنا فيها «باقي 5 دقايق»
+  String? _endedFor; // جلسة اللي نبّهنا فيها «انتهى الوقت»
 
   void _checkAlarms() {
     final now = <String>{};
     final fresh = <HallStudent>[];
+    final t = DateTime.now();
     for (final st in students) {
       if (!_alarms.containsKey(st.status)) continue;
       final k = '${st.accountId}:${st.status}';
       now.add(k);
-      if (_alarmed != null && !_alarmed!.contains(k)) fresh.add(st);
+      if (_alarmed != null && !_alarmed!.contains(k)) {
+        // الإنترنت المتقطع بيقلّب الحالة: ما بنرن على نفس الإشي أكثر من مرة كل دقيقتين
+        final last = _lastAlarmAt[k];
+        if (last == null || t.difference(last) > const Duration(minutes: 2)) {
+          fresh.add(st);
+          _lastAlarmAt[k] = t;
+        }
+      }
     }
     _alarmed = now;
     if (fresh.isEmpty) return;
-    LockBridge.instance.ring();
+    if (t.difference(_lastRing) > const Duration(seconds: 5)) {
+      _lastRing = t;
+      LockBridge.instance.ring();
+    }
     for (final st in fresh.take(3)) {
       LockBridge.instance.notify(
         '${st.fullName} ${_alarms[st.status]}',
         [if (st.seat != null) 'المقعد ${st.seat}', session?.title ?? ''].where((e) => e.isNotEmpty).join(' · '),
       );
+    }
+    if (fresh.length > 3) {
+      LockBridge.instance.notify('و${fresh.length - 3} طلاب كمان عندهم تنبيه', 'افتح نزاهة وشوف القائمة');
+    }
+  }
+
+  /// تذكير المراقب: باقي 5 دقايق، وانتهى الوقت (بدون جرس، إشعار بس).
+  void _checkTime() {
+    final s = session;
+    if (s == null || s.status != 'running' || s.endsAt == null) return;
+    final left = s.endsAt!.difference(ServerClock.now());
+    if (left <= const Duration(minutes: 5) && left > const Duration(minutes: 4) && _remindedFor != s.id) {
+      _remindedFor = s.id;
+      LockBridge.instance.notify('باقي 5 دقايق على نهاية الامتحان', s.title);
+    }
+    if (left <= Duration.zero && _endedFor != s.id) {
+      _endedFor = s.id;
+      LockBridge.instance.notify('انتهى وقت الامتحان', '${s.title} · جوالات الطلاب بتنفتح لحالها');
     }
   }
 
@@ -173,6 +206,7 @@ class ProctorController extends ChangeNotifier {
         LockBridge.instance.keepAlive(running);
       }
       if (session?.status != 'ended') _checkAlarms();
+      _checkTime();
       await _advertise();
     } on ApiError catch (e) {
       online = !e.network;
