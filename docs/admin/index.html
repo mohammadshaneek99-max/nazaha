@@ -146,6 +146,9 @@
   .kpis.four{grid-template-columns:repeat(4,1fr)}
   .kpi.alert b{color:var(--red)}
   .kpi .delta{font-size:12px;color:var(--muted);margin-top:2px}
+  .kpi.primary{border-width:2px}
+  .kpi.primary b{font-size:32px}
+  h2.sec{font-size:15px;font-weight:700;margin:24px 0 12px}
   /* Live session cards */
   .live{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:26px}
   .lc{border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:.12s;background:#fff;text-align:right}
@@ -245,6 +248,7 @@
     <button class="nav" data-page="sessions"><svg><use href="#i-list"/></svg><span>الجلسات والمحاضر</span></button>
     <button class="nav" data-page="appeals"><svg><use href="#i-log"/></svg><span>الاعتراضات <b id="apCount" class="chip red hidden" style="margin-inline-start:6px"></b></span></button>
     <button class="nav" data-page="reports"><svg><use href="#i-chart"/></svg><span>التقارير</span></button>
+    <button class="nav" data-page="billing"><svg><use href="#i-chart"/></svg><span>الفواتير والدفعات</span></button>
     <button class="nav" data-page="log"><svg><use href="#i-log"/></svg><span>السجل</span></button>
     <div class="foot"><div id="meName"></div><a href="#" id="logout" style="color:var(--muted)">تسجيل الخروج</a></div>
   </aside>
@@ -351,13 +355,13 @@ document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () =>
 function go(p){
   page = p; clearInterval(timer);
   document.querySelectorAll('.nav').forEach(b => b.classList.toggle('active', b.dataset.page === p));
-  ({owner, overview, proctors, devices, exams, students, sessions, appeals, reports, log})[p]();
+  ({owner, overview, proctors, devices, exams, students, sessions, appeals, reports, billing, log})[p]();
 }
 async function boot(){
   if (!token && ownerToken) {
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
     $('#meName').textContent = me?.owner?.full_name || 'صاحب النظام';
-    document.querySelectorAll('.nav').forEach(b => b.classList.toggle('hidden', b.dataset.page !== 'owner'));
+    document.querySelectorAll('.nav').forEach(b => b.classList.toggle('hidden', !['owner','billing'].includes(b.dataset.page)));
     return go('owner');
   }
   if (!token) { $('#login').classList.remove('hidden'); return; }
@@ -929,6 +933,140 @@ function ownerAddAdmin(i){
     {id:'oAName', label:'الاسم', ph:'د. فلان'},
     {id:'oAMail', label:'الإيميل الجامعي', ph:'name@' + (i.dom || 'uni.edu.jo'), ltr:true, note:'بيدخل هاي اللوحة بحساب Microsoft بنفس الإيميل، وأول مرة بيفعّل التحقق بخطوتين.'},
   ], async () => { await orpc('nz_owner_add_admin', {p_institution:i.id, p_full_name:$('#oAName').value, p_email:$('#oAMail').value}); toast('انضاف المدير'); });
+}
+
+
+// ===================== Billing & payments =====================
+const money = (n, c) => (Number(n)||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ' + (c || 'JOD');
+const BILL_ST = {due:['مستحقة','amber'], submitted:['بانتظار التأكيد','navy'], paid:['مدفوعة','green'], void:['ملغاة','']};
+
+function billing(){ ownerToken ? ownerBilling() : adminBilling(); }
+
+// University admin: own invoices and how to pay.
+async function adminBilling(){
+  try {
+    const r = await api('nz_admin_invoices');
+    const inv = r.invoices || [];
+    const pay = r.bank ? `<div class="kpi" style="text-align:start;margin:14px 0">
+        <div class="muted" style="font-size:12px;margin-bottom:4px">طريقة الدفع</div>
+        <div style="white-space:pre-wrap">${esc(r.bank)}</div>
+        <div class="muted" style="font-size:12px;margin-top:8px">بعد التحويل اضغط «دفعت» جنب الفاتورة وحط رقم الحوالة، وصاحب النظام بيأكّدها.</div></div>` : '';
+    const rows = inv.map(v => { const [t,c] = BILL_ST[v.status] || ['',''];
+      return `<tr>
+        <td class="num">${v.period_from} — ${v.period_to}</td>
+        <td class="num">${v.basis_count}</td>
+        <td class="num"><b>${money(v.amount, v.currency)}</b></td>
+        <td><span class="chip ${c}">${t}</span></td>
+        <td>${v.status==='due' && r.can_pay ? `<button class="btn sm" onclick="submitPay('${v.id}','${esc(money(v.amount,v.currency))}')">دفعت</button>`
+          : v.status==='submitted' ? `<span class="muted num">حوالة: ${esc(v.submit_ref||'—')}</span>`
+          : v.status==='paid' ? `<span class="muted">${fmtTime(v.paid_at)}</span>` : ''}</td></tr>`; }).join('');
+    $('#main').innerHTML = header('الفواتير والدفعات', 'اشتراك جامعتك بنزاهة') + `
+      <div class="kpi primary" style="text-align:start;margin-bottom:6px">
+        <div class="muted" style="font-size:13px">المبلغ المستحق عليك</div>
+        <b class="num" style="font-size:34px">${money(r.due_total, r.currency)}</b></div>
+      ${Number(r.due_total) > 0 ? pay : ''}
+      ${inv.length ? `<table><thead><tr><th>الفترة</th><th>طلاب</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+        : '<div class="empty">ما في فواتير بعد.</div>'}`;
+  } catch(e){ $('#main').innerHTML = header('الفواتير والدفعات') + `<div class="empty">${errMsg(e)}</div>`; }
+}
+
+function submitPay(id, amt){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>تأكيد الدفع</h3><p class="muted" style="margin:0">المبلغ ${esc(amt)}. حط رقم الحوالة ليتأكد صاحب النظام.</p>
+    <label>رقم الحوالة / المرجع</label><input id="pRef" dir="ltr" placeholder="رقم إيصال البنك">
+    <label>ملاحظة (اختياري)</label><input id="pNote" placeholder="تاريخ التحويل أو أي تفصيل">
+    <div class="err" id="pErr"></div>
+    <div class="actions"><button class="btn" id="pSave">أرسلت الحوالة</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#pSave').onclick = async ev => { ev.preventDefault();
+    try { await api('nz_admin_submit_payment', {p_invoice:id, p_ref:$('#pRef').value, p_note:$('#pNote').value});
+      d.close(); toast('تم — بانتظار تأكيد صاحب النظام'); adminBilling(); }
+    catch(e){ $('#pErr').textContent = errMsg(e); } };
+  d.showModal();
+}
+
+// Owner: pricing, invoices and confirmations across all universities.
+async function ownerBilling(){
+  if (!ownerToken) return go('overview');
+  try {
+    const r = await orpc('nz_owner_billing');
+    const insts = r.institutions || [], inv = r.invoices || [];
+    const dueAll = insts.reduce((a,i)=>a+Number(i.due_total||0),0);
+    const paidAll = insts.reduce((a,i)=>a+Number(i.paid_total||0),0);
+    const pending = inv.filter(v=>v.status==='submitted').length;
+    const priceTxt = i => i.model==='flat' ? `مبلغ ثابت ${money(i.flat,i.currency)}` : `${money(i.rate,i.currency)} لكل طالب فعّال`;
+    const instCards = insts.map(i => `<div class="kpi" style="text-align:start;margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <b style="font-size:16px">${esc(i.name)}</b><span class="muted">${priceTxt(i)}</span>
+          <span class="muted" style="margin-inline-start:auto">مستحق ${money(i.due_total,i.currency)} · محصّل ${money(i.paid_total,i.currency)}</span></div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn ghost sm" onclick='billPrice(${esc(JSON.stringify({id:i.id,name:i.name,model:i.model,rate:i.rate,flat:i.flat,currency:i.currency,bank:i.bank||""}))})'>التسعير</button>
+          <button class="btn sm" onclick='billIssue("${i.id}","${esc(i.name)}")'>إصدار فاتورة</button></div></div>`).join('');
+    const rows = inv.map(v => { const [t,c] = BILL_ST[v.status] || ['',''];
+      return `<tr><td>${esc(v.institution)}</td><td class="num">${v.period_from} — ${v.period_to}</td><td class="num">${v.basis_count}</td>
+        <td class="num"><b>${money(v.amount,v.currency)}</b></td><td><span class="chip ${c}">${t}</span>${v.submit_ref?`<div class="muted num" style="font-size:11px">حوالة: ${esc(v.submit_ref)}</div>`:''}</td>
+        <td>${v.status!=='paid' && v.status!=='void' ? `<button class="btn sm" onclick="billConfirm('${v.id}')">تأكيد الدفع</button> <button class="btn ghost sm" onclick="billVoid('${v.id}')">إلغاء</button>`
+          : v.status==='paid' ? `<span class="muted">${fmtTime(v.paid_at)}</span>` : ''}</td></tr>`; }).join('');
+    $('#main').innerHTML = header('الفوترة والدفعات', 'اشتراكات الجامعات بنزاهة') + `
+      <div class="kpis four"><div class="kpi primary"><b class="num">${money(dueAll,'JOD')}</b><span>مستحق على الجامعات</span></div>
+        <div class="kpi"><b class="num">${money(paidAll,'JOD')}</b><span>محصّل</span></div>
+        <div class="kpi"><b>${insts.length}</b><span>جامعة</span></div>
+        <div class="kpi"><b>${pending}</b><span>بانتظار تأكيدك</span></div></div>
+      <h2 class="sec">الجامعات والتسعير</h2>${instCards || '<div class="empty">ما في جامعات.</div>'}
+      <h2 class="sec">كل الفواتير</h2>
+      ${inv.length ? `<table><thead><tr><th>الجامعة</th><th>الفترة</th><th>طلاب</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">ما أصدرت فواتير بعد.</div>'}`;
+  } catch(e){ $('#main').innerHTML = header('الفوترة والدفعات') + `<div class="empty">${errMsg(e)}</div>`; }
+}
+
+function billPrice(i){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>تسعير ${esc(i.name)}</h3>
+    <label>طريقة الحساب</label><select id="bModel"><option value="per_active" ${i.model!=='flat'?'selected':''}>لكل طالب فعّال</option><option value="flat" ${i.model==='flat'?'selected':''}>مبلغ ثابت للفاتورة</option></select>
+    <div id="bRateW" class="${i.model==='flat'?'hidden':''}"><label>السعر لكل طالب</label><input id="bRate" type="number" step="0.01" dir="ltr" value="${i.rate||0}"></div>
+    <div id="bFlatW" class="${i.model==='flat'?'':'hidden'}"><label>المبلغ الثابت</label><input id="bFlat" type="number" step="0.01" dir="ltr" value="${i.flat||0}"></div>
+    <label>العملة</label><input id="bCur" dir="ltr" value="${esc(i.currency||'JOD')}" style="max-width:120px">
+    <label>تفاصيل التحويل (بتظهر للجامعة)</label><textarea id="bBank" rows="3" style="width:100%;font:inherit" placeholder="اسم البنك، اسم الحساب، IBAN">${esc(i.bank||'')}</textarea>
+    <div class="err" id="bErr"></div>
+    <div class="actions"><button class="btn" id="bSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#bModel').onchange = () => { const f = $('#bModel').value==='flat'; $('#bRateW').classList.toggle('hidden',f); $('#bFlatW').classList.toggle('hidden',!f); };
+  $('#bSave').onclick = async ev => { ev.preventDefault();
+    try { await orpc('nz_owner_set_billing', {p_institution:i.id, p_model:$('#bModel').value,
+      p_rate:Number($('#bRate').value||0), p_flat:Number($('#bFlat').value||0), p_currency:$('#bCur').value, p_bank:$('#bBank').value});
+      d.close(); toast('تم حفظ التسعير'); ownerBilling(); }
+    catch(e){ $('#bErr').textContent = errMsg(e); } };
+  d.showModal();
+}
+
+function billIssue(id, name){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>إصدار فاتورة — ${esc(name)}</h3><p class="muted" style="margin:0">المبلغ بيتحسب من عدد الطلاب اللي قدّموا امتحان بالفترة.</p>
+    <label>من</label><input id="iFrom" type="date" dir="ltr" value="${daysAgo(30)}">
+    <label>إلى</label><input id="iTo" type="date" dir="ltr" value="${today()}">
+    <div class="err" id="iErr"></div>
+    <div class="actions"><button class="btn" id="iSave">إصدار</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#iSave').onclick = async ev => { ev.preventDefault();
+    try { const res = await orpc('nz_owner_issue_invoice', {p_institution:id, p_from:$('#iFrom').value, p_to:$('#iTo').value});
+      d.close(); toast(`صدرت فاتورة ${money(res.amount,res.currency)} (${res.basis_count} طالب)`); ownerBilling(); }
+    catch(e){ $('#iErr').textContent = errMsg(e); } };
+  d.showModal();
+}
+
+function billConfirm(id){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>تأكيد استلام الدفع</h3><p class="muted" style="margin:0">بتأكد إنك استلمت المبلغ. هاد بيعلّم الفاتورة مدفوعة.</p>
+    <label>الطريقة</label><input id="cMethod" value="تحويل بنكي">
+    <label>رقم الحوالة / المرجع (اختياري)</label><input id="cRef" dir="ltr">
+    <div class="err" id="cErr"></div>
+    <div class="actions"><button class="btn" id="cSave">تأكيد الاستلام</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#cSave').onclick = async ev => { ev.preventDefault();
+    try { await orpc('nz_owner_confirm_payment', {p_invoice:id, p_method:$('#cMethod').value, p_ref:$('#cRef').value});
+      d.close(); toast('تم تأكيد الدفع'); ownerBilling(); }
+    catch(e){ $('#cErr').textContent = errMsg(e); } };
+  d.showModal();
+}
+async function billVoid(id){
+  if (!confirm('إلغاء هاي الفاتورة؟')) return;
+  try { await orpc('nz_owner_void_invoice', {p_invoice:id}); toast('أُلغيت'); ownerBilling(); }
+  catch(e){ toast(errMsg(e)); }
 }
 
 
