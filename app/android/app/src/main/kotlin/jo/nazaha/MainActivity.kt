@@ -98,7 +98,7 @@ class MainActivity : FlutterActivity() {
         )
     }
 
-    /** نزاهة هو «تطبيق فحص المكالمات» (لرفض المكالمات وقت الامتحان). قبل Android 10 ما في هالخيار. */
+    /** Nazaha as the call-screening app, to reject calls during the exam. Not available before Android 10. */
     private fun callScreeningHeld(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
         val rm = getSystemService(RoleManager::class.java) ?: return true
@@ -166,7 +166,7 @@ class MainActivity : FlutterActivity() {
         applyLockWindow()
     }
 
-    /** أثناء القفل: يظهر التطبيق فوق شاشة القفل، ويُثبَّت (Screen pinning) كطبقة إضافية. */
+    /** During the lock: show the app above the keyguard and pin it (screen pinning) as an extra layer. */
     private fun applyLockWindow() {
         val active = store.isActive()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {

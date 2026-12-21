@@ -38,7 +38,7 @@ class BootReceiver : BroadcastReceiver() {
     }
 }
 
-/** لحظة الإطفاء: تُسجّل مع نسبة البطارية وهل كان بإذن المراقب. */
+/** The moment of shutdown: recorded with the battery level and whether the proctor had approved it. */
 class ShutdownReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action !in SHUTDOWN_ACTIONS) return
@@ -52,7 +52,7 @@ class ShutdownReceiver : BroadcastReceiver() {
     }
 }
 
-/** مسؤول الجهاز: يمنع حذف التطبيق ما دام مفعّلاً. */
+/** Device admin: blocks uninstalling the app while it is active. */
 class NazahaAdminReceiver : DeviceAdminReceiver() {
     override fun onDisableRequested(context: Context, intent: Intent): CharSequence {
         val store = LockStore(context)

@@ -11,7 +11,7 @@ import android.media.MediaPlayer
 import android.app.Notification
 import java.io.File
 
-/** الجرس والإشعارات على الأندرويد: نفس سلوك الآيفون (الجرس على قناة المنبّه فبيرن حتى على الصامت). */
+/** Alarm and notifications on Android, matching the iOS behaviour: the alarm uses the alarm channel so it rings even on silent. */
 object Alerts {
     private const val CHANNEL = "nazaha_alerts"
     private var player: MediaPlayer? = null
@@ -24,7 +24,7 @@ object Alerts {
     fun setRunning(c: Context, v: Boolean) = prefs(c).edit().putBoolean("running", v).apply()
     fun running(c: Context): Boolean = prefs(c).getBoolean("running", false)
 
-    /** جرس الطالب: بس إذا الامتحان بلّش فعلاً، ومرة كل 10 ثواني بالأكثر. */
+    /** The student's alarm: only once the exam has actually started, and at most once every 10 seconds. */
     fun studentLeft(c: Context) {
         if (!running(c) || !LockStore(c).isActive()) return
         ring(c, "student_bell")

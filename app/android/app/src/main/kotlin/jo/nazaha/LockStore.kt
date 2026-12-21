@@ -62,7 +62,7 @@ class LockStore(context: Context) {
         get() = prefs.getString("token", null)
         set(v) = prefs.edit().putString("token", v).apply()
 
-    /** القفل فعّال: مفعّل ولم ينتهِ وقته. */
+    /** The lock is active: switched on and its time has not run out. */
     fun isActive(): Boolean = locked && System.currentTimeMillis() < endsAtMs
 
     fun startLock(endsAt: Long, t: String, session: String?, code: Int, id: Int) {

@@ -24,7 +24,7 @@ object Util {
             .any { it.resolveInfo.serviceInfo.packageName == ctx.packageName }
     }
 
-    /** القفل مطبّق فعلاً: الامتحان جارٍ على الجهاز وخدمة الحارس شغّالة. بدونها الطالب يقدر يطلع من التطبيق. */
+    /** The lock is actually enforced: an exam is active and the guard service is running. Without it the student could leave the app. */
     fun enforced(ctx: Context, store: LockStore): Boolean {
         if (!store.isActive()) return false
         if (accessibilityEnabled(ctx)) return true
@@ -33,7 +33,7 @@ object Util {
         return appVisible || !pm.isInteractive
     }
 
-    /** شاشة نزاهة ظاهرة قدام الطالب؟ (بيحدّثها MainActivity) */
+    /** Whether the Nazaha screen is in front of the student (kept up to date by MainActivity). */
     @Volatile var appVisible: Boolean = false
 
     fun bringToFront(ctx: Context) {
