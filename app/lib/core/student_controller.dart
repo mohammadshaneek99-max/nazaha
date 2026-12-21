@@ -138,9 +138,7 @@ class StudentController extends ChangeNotifier {
       final sess = session;
 
       if (sess != null) {
-        // Platform owners are exempt; the exemption is visible to proctors and recorded.
-        final exempt = sess.myStatus == 'exempt';
-        final active = !exempt && sess.myState != 'no_device' && sess.myState != 'finished';
+        final active = sess.myState != 'no_device' && sess.myState != 'finished';
         final running = active &&
             sess.status == 'running' &&
             sess.endsAt != null &&
@@ -169,10 +167,10 @@ class StudentController extends ChangeNotifier {
           native = await LockBridge.instance.state();
         }
         if (native.locked) unawaited(LockBridge.instance.setRunning(running));
-        if ((exempt || sess.status == 'ended' || sess.myState == 'finished') && native.locked) {
+        if ((sess.status == 'ended' || sess.myState == 'finished') && native.locked) {
           await LockBridge.instance.stopLock();
           native = await LockBridge.instance.state();
-          if (!exempt && _endNotified != sess.id) {
+          if (_endNotified != sess.id) {
             _endNotified = sess.id;
             unawaited(LockBridge.instance.notify(
               sess.status == 'ended' ? 'انتهى الامتحان' : 'المراقب أنهى امتحانك',

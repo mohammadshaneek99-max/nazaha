@@ -33,7 +33,6 @@ class StatusInfo {
     'device_detected': StatusInfo('تم رصد جهاز', Nz.red, red: true),
     'unexpected_shutdown': StatusInfo('أُطفئ بدون إذن', Nz.red, red: true),
     'powered_off': StatusInfo('مطفأ بإذن', Nz.gray),
-    'exempt': StatusInfo('معفى — صاحب النظام', Nz.gray),
     'battery_dead': StatusInfo('نفدت البطارية', Nz.gray),
     'no_device': StatusInfo('بلا جهاز', Nz.gray),
     'finished': StatusInfo('انتهى', Nz.gray),
