@@ -568,7 +568,7 @@ async function studentProfile(id){
   const devRows = dev.map(d => `<tr><td>${esc(devTxt(d))}</td><td class="muted num">${esc(d.app_version||'—')}</td>
     <td class="muted">${fmtTime(d.created_at)}</td><td class="muted">${fmtTime(d.last_seen_at)}</td>
     <td>${d.revoked_at?'<span class="chip red">موقوف</span>':'<span class="chip green">فعّال</span>'}</td></tr>`).join('');
-  const evRows = ev.slice(0,40).map(e => { const lvl=(EVFEED[e.type]||[])[1]||(e.type.startsWith('decision')?'navy':'');
+  const evRows = ev.filter(e => e.type!=='heartbeat').slice(0,40).map(e => { const lvl=(EVFEED[e.type]||[])[1]||(e.type.startsWith('decision')?'navy':'');
     return `<div class="e ${lvl}"><span class="ct">${fmtFull(e.at)}</span>${esc(EV[e.type]||e.type)}${e.course_name?` <span class="muted">· ${esc(e.course_name)}</span>`:''}${e.actor?` <span class="muted">(${esc(e.actor)})</span>`:''}</div>`; }).join('');
   const apCards = ap.map(x => { const stt={pending:['بانتظار القرار','amber'],accepted:['مقبول','green'],rejected:['مرفوض','red']}[x.status]||[x.status,''];
     return `<div class="appeal"><div style="display:flex;gap:8px;align-items:center"><b>${esc(x.course_name||'')}</b><span class="chip ${stt[1]}" style="margin-inline-start:auto">${stt[0]}</span></div>
@@ -1126,7 +1126,9 @@ function exportReport(){
 // ===================== Audit log =====================
 const EV = {decision_release:'إخراج طالب من الامتحان',decision_violation:'مخالفة مسجّلة',decision_excuse:'قبول عذر',decision_reactivate:'إعادة تفعيل',decision_approve_power:'موافقة على الإطفاء',
   decision_deny_power:'رفض الإطفاء',decision_clear_violation:'إلغاء مخالفة',exit_attempt:'خروج من التطبيق',screen_opened:'فتح الجوال وقت الامتحان',boot_unlocked:'تشغيل بدون حجز',lock_failed:'فشل القفل',
-  shutdown:'إطفاء الجهاز',sweep_detected:'رصد جهاز',no_device:'بلا جهاز',session_started:'بدء امتحان',session_ended:'إنهاء امتحان',power_request:'طلب إطفاء',appeal_submitted:'اعتراض من الطالب',appeal_accepted:'قبول الاعتراض وإلغاء المخالفة',appeal_rejected:'رفض الاعتراض',medical_viewed:'عرض الملاحظة الطبية'};
+  shutdown:'إطفاء الجهاز',sweep_detected:'رصد جهاز',sweep_clear:'فحص الجهاز: سليم',sweep_skipped:'تخطّى فحص الجهاز',no_device:'بلا جهاز',session_started:'بدء امتحان',session_ended:'إنهاء امتحان',power_request:'طلب إطفاء',
+  power_approved:'وافق المراقب على الإطفاء',powered_off:'أطفأ جواله بإذن',checked_in:'تم مسحه ودخل القاعة',lock_started:'بدأ القفل',lock_ended:'انتهى القفل',relock:'أُعيد قفله',screen_on:'أضاء الشاشة',screen_off:'أطفأ الشاشة',heartbeat:'نبضة',
+  appeal_submitted:'اعتراض من الطالب',appeal_accepted:'قبول الاعتراض وإلغاء المخالفة',appeal_rejected:'رفض الاعتراض',medical_viewed:'عرض الملاحظة الطبية'};
 async function log(only=false){
   try {
     const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:300});
