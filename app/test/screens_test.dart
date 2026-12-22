@@ -75,6 +75,13 @@ Future<void> _shot(WidgetTester tester, Widget home, String name) async {
   await tester.pumpWidget(const SizedBox());
 }
 
+class _FoundStudent extends ProctorController {
+  _FoundStudent() : super('s1');
+  @override
+  Future<Map<String, dynamic>> findStudent(String number) async =>
+      {'full_name': 'سارة الطالبة', 'university_number': number, 'faculty': 'كلية الهندسة'};
+}
+
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -232,6 +239,20 @@ void main() {
   testWidgets('no device', (t) async {
     SessionStore.instance.current = _session('proctor');
     await _shot(t, NoDeviceScreen(controller: ProctorController('s1')), '12_no_device');
+  });
+
+  testWidgets('no device, student found', (t) async {
+    SessionStore.instance.current = _session('proctor');
+    t.view.physicalSize = const Size(1179, 2556);
+    t.view.devicePixelRatio = 3;
+    await t.pumpWidget(_app(NoDeviceScreen(controller: _FoundStudent())));
+    await t.enterText(find.byType(TextField), '2022118');
+    await t.tap(find.text('ابحث'));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('طابقت وجهه واسمه مع هويته'));
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/13_no_device_found.png'));
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('device finder', (t) async {

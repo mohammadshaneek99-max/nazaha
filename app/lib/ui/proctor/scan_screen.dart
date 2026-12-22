@@ -168,7 +168,12 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(children: [
             const Spacer(),
-            const Icon(Icons.check_circle_outline, size: 72, color: Nz.green),
+            // Green only once the face is confirmed: a scanned code alone proves nothing.
+            Icon(
+              _identityOk ? Icons.check_circle_outline : Icons.badge_outlined,
+              size: 72,
+              color: _identityOk ? Nz.green : Nz.amber,
+            ),
             const SizedBox(height: 16),
             Text(s['full_name'] as String, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),

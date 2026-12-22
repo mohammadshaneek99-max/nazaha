@@ -11,7 +11,10 @@
 alter table nazaha.session_students
   add column identity_checked_at timestamptz,
   add column identity_checked_by uuid references nazaha.accounts(id),
-  add column new_phone boolean not null default false;
+  add column new_phone boolean not null default false,
+  add column identity_tracked boolean not null default false;
+-- Exams held before this change report the identity as unknown, not as unconfirmed.
+alter table nazaha.session_students alter column identity_tracked set default true;
 create index session_students_identity_by_idx on nazaha.session_students (identity_checked_by);
 
 alter table nazaha.session_students drop constraint session_students_alert_check;
@@ -150,10 +153,10 @@ begin
   for r in select * from (values
     ('public.nz_session_state(text,uuid)'::regprocedure,
      $a$'violation', ss.violation,$a$,
-     $b$'identity_ok', ss.identity_checked_at is not null, 'new_phone', ss.new_phone, 'violation', ss.violation,$b$),
+     $b$'identity_ok', case when ss.identity_tracked then ss.identity_checked_at is not null end, 'new_phone', ss.new_phone, 'violation', ss.violation,$b$),
     ('public.nz_admin_session_detail(text,uuid)'::regprocedure,
      $a$'violation', x.violation,$a$,
-     $b$'identity_ok', x.identity_checked_at is not null, 'new_phone', x.new_phone, 'violation', x.violation,$b$),
+     $b$'identity_ok', case when x.identity_tracked then x.identity_checked_at is not null end, 'new_phone', x.new_phone, 'violation', x.violation,$b$),
     ('nazaha.status_rank(text)'::regprocedure,
      $a$'device_detected',$a$, $b$'device_detected','identity_mismatch',$b$),
     ('public.nz_admin_report(text,date,date)'::regprocedure,

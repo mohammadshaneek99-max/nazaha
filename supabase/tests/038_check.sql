@@ -96,6 +96,9 @@ begin
     -- I7: the university sees both facts; the report still runs
     r := public.nz_admin_session_detail(ta, v_sess);
     if not (r->'students'->0 ? 'identity_ok') or not (r->'students'->0 ? 'new_phone') then raise exception 'I7 FAIL %', r->'students'->0; end if;
+    -- I8: a row from before this change is unknown, not unconfirmed
+    update nazaha.session_students set identity_tracked = false where session_id = v_sess;
+    if public.nz_admin_session_detail(ta, v_sess)->'students'->0->>'identity_ok' is not null then raise exception 'I8 FAIL'; end if;
     perform public.nz_admin_report(ta, current_date - 1, current_date + 1);
     -- C7: no new code in the middle of an exam; afterwards it signs the student out
     begin perform public.nz_admin_issue_codes(ta, acc); raise exception 'C7 FAIL';

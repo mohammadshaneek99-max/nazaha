@@ -1203,7 +1203,8 @@ async function sessions(){
   } catch(e) { $('#main').innerHTML = header('الجلسات والمحاضر') + rangeBar('sessions') + `<div class="empty">${errMsg(e)}</div>`; }
 }
 
-const FINAL = s => s.violation ? ['مخالفة','red'] : s.excused ? ['عذر مقبول',''] : s.status === 'no_device' ? ['بلا جهاز',''] : ['سليم',''];
+const FINAL = s => s.violation ? ['مخالفة','red'] : s.excused ? ['عذر مقبول',''] : s.status === 'no_device' ? ['بلا جهاز','']
+  : s.status === 'identity_mismatch' ? ['هوية غير مطابقة','red'] : s.identity_ok === false ? ['بدون مخالفة',''] : ['سليم',''];
 const fmtFull = iso => iso ? new Date(iso).toLocaleString('ar-JO', {year:'numeric', month:'2-digit', day:'2-digit', hour:'numeric', minute:'2-digit', numberingSystem:'latn'}) : '—';
 const fmtClock = iso => iso ? new Date(iso).toLocaleTimeString('ar-JO', {hour:'numeric', minute:'2-digit', second:'2-digit', numberingSystem:'latn'}) : '—';
 async function printRecord(id){
