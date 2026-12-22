@@ -16,7 +16,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 60
     env:
       HAS_SIGNING: ${{ secrets.IOS_P12_BASE64 != '' }}
@@ -30,6 +30,11 @@ jobs:
         with:
           channel: stable
           cache: true
+
+      - name: أحدث Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_2[6-9]*.app | sort -V | tail -1)"
+          xcodebuild -version
 
       - name: توليد ملفات المنصات وإعدادها
         run: |
