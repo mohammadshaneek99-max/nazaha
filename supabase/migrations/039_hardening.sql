@@ -326,13 +326,18 @@ select nazaha._patch('public.nz_admin_session_detail(text,uuid)'::regprocedure,
   $a$'violation', x.violation,$a$, $b$'open_alert', x.alert, 'violation', x.violation,$b$);
 
 -- Joining a hall through its exam leaves a trace, like joining by code.
-select nazaha._patch('public.nz_session_open(text,uuid,text,text,integer)'::regprocedure,
-  $a$        on conflict do nothing;$a$,
-  $b$        on conflict do nothing;
+do $patch$
+declare d text; n text;
+begin
+  d := pg_get_functiondef('public.nz_session_open(text,uuid,text,text,integer)'::regprocedure);
+  n := regexp_replace(d, '(values \(v_id, c\.account_id\)\s+on conflict do nothing;)', '\1
       if found then
         insert into nazaha.events(session_id, actor_id, type, detail, source)
-        values (v_id, c.account_id, 'proctor_joined', jsonb_build_object('via', 'exam'), 'proctor');
-      end if;$b$);
+        values (v_id, c.account_id, ''proctor_joined'', jsonb_build_object(''via'', ''exam''), ''proctor'');
+      end if;');
+  if n = d then raise exception 'patch did not apply to nz_session_open'; end if;
+  execute n;
+end $patch$;
 
 -- ================================================================ accounts
 
