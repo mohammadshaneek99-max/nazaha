@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:nazaha/config.dart';
 import 'package:nazaha/core/device_radar.dart';
 import 'package:nazaha/core/lock_bridge.dart';
 import 'package:nazaha/core/proctor_controller.dart';
@@ -101,7 +102,18 @@ void main() {
     await _loadFont('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
   });
 
-  testWidgets('login', (t) => _shot(t, const LoginScreen(), '1_login'));
+  testWidgets('login', (t) async {
+    AppConfig.microsoftEnabled = true;
+    addTearDown(() => AppConfig.microsoftEnabled = false);
+    await _shot(t, const LoginScreen(), '1_login');
+  });
+
+  testWidgets('login by address', (t) async {
+    addTearDown(t.view.reset);
+    await _shot(t, const LoginScreen(), '1b_login_address');
+    t.view.viewInsets = const FakeViewPadding(bottom: 1010);
+    await _shot(t, const LoginScreen(), '1c_login_keyboard');
+  });
 
   testWidgets('student', (t) async {
     SessionStore.instance.current = _session('student');

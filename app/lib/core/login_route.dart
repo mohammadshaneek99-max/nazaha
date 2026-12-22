@@ -12,6 +12,10 @@ class LoginRoute {
 
   const LoginRoute({required this.institution, this.name, required this.method, required this.tenant});
 
+  /// Straight to Microsoft without typing an address first.
+  factory LoginRoute.microsoft() =>
+      LoginRoute(institution: AppConfig.institution, method: LoginMethod.microsoft, tenant: AppConfig.msTenant);
+
   /// Number-and-password sign-in; without a [name] it is the university this build was made for.
   factory LoginRoute.byNumber({String institution = AppConfig.institution, String? name}) =>
       LoginRoute(institution: institution, name: name, method: LoginMethod.password, tenant: AppConfig.msTenant);

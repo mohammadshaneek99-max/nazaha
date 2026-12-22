@@ -30,7 +30,7 @@ jobs:
       - name: Analyze
         run: flutter analyze lib test
       - name: Unit tests
-        run: flutter test test/device_radar_test.dart test/status_info_test.dart test/config_test.dart test/login_route_test.dart test/checkin_test.dart test/event_queue_test.dart
+        run: flutter test test/device_radar_test.dart test/status_info_test.dart test/config_test.dart test/login_route_test.dart test/checkin_test.dart test/event_queue_test.dart test/login_screen_test.dart
       - name: Render
         continue-on-error: true
         run: flutter test --update-goldens test/screens_test.dart
