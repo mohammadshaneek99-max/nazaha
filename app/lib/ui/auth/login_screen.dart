@@ -261,8 +261,11 @@ class _LoginScreenState extends State<LoginScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: Nz.navy,
-        body: LayoutBuilder(
+        // Shows only behind the keyboard's rounded corners, where the panel should seem to go on.
+        backgroundColor: MediaQuery.viewInsetsOf(context).bottom > 0 ? Colors.white : Nz.navy,
+        body: ColoredBox(
+          color: Nz.navy,
+          child: LayoutBuilder(
           builder: (context, box) {
             final top = MediaQuery.paddingOf(context).top;
             return Column(children: [
@@ -273,6 +276,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ]);
           },
+          ),
         ),
       ),
     );
