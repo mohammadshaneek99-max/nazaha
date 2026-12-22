@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nazaha/config.dart';
 import 'package:nazaha/ui/auth/login_screen.dart';
+import 'package:nazaha/ui/widgets.dart';
 
 void main() {
   Future<void> open(WidgetTester t) async {
@@ -32,6 +33,26 @@ void main() {
     await open(t);
     expect(find.text('الدخول بحساب مايكروسوفت'), findsNothing);
     expect(find.byType(TextField), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 20));
+  });
+
+  testWidgets('the logo stays above the form with the keyboard open and when dragged', (t) async {
+    await open(t);
+    double logo() => t.getRect(find.byType(NzLogo)).bottom;
+    double form() => t.getRect(find.text('تسجيل الدخول')).top;
+    expect(logo(), lessThan(form()));
+    final before = logo();
+    final g = await t.startGesture(const Offset(180, 200));
+    await g.moveBy(const Offset(0, 200));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(logo(), before);
+    await g.up();
+    t.view.viewInsets = const FakeViewPadding(bottom: 1000);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(logo(), lessThan(form()));
+    expect(t.getRect(find.byType(TextField)).bottom, lessThan((2556 - 1000) / 3));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 20));
   });

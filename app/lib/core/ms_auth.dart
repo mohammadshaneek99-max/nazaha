@@ -41,7 +41,8 @@ class MsAuth {
       'state': state,
       'code_challenge': challenge,
       'code_challenge_method': 'S256',
-      if (email.isNotEmpty) 'login_hint': email,
+      // Without a typed address let the student pick: the phone may remember somebody else's account.
+      if (email.isNotEmpty) 'login_hint': email else 'prompt': 'select_account',
     });
 
     String? cb;

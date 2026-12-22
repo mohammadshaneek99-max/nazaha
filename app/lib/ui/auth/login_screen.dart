@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_appauth/flutter_appauth.dart';
 
 import '../../config.dart';
@@ -213,6 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
             issuer: 'https://login.microsoftonline.com/${route.tenant}/v2.0',
             scopes: const ['openid', 'profile', 'email'],
             loginHint: email.isEmpty ? null : email,
+            promptValues: email.isEmpty ? const ['select_account'] : null,
           ),
         ).timeout(const Duration(minutes: 5));
         idToken = result.idToken;
@@ -252,59 +254,54 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _hidePw = true;
 
+  /// The logo stays on its blue and never scrolls: the header takes whatever the form leaves free, so
+  /// opening the keyboard shrinks it instead of pushing it over the form.
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(children: [
-        const Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Nz.navy, Nz.navySoft, Nz.surface, Nz.surface],
-                stops: [0, 0.30, 0.30, 1],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Nz.navy,
+        body: LayoutBuilder(
+          builder: (context, box) {
+            final top = MediaQuery.paddingOf(context).top;
+            return Column(children: [
+              const Expanded(child: _Header()),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: box.maxHeight - top - _Header.minHeight),
+                child: FadeSlideIn(delayMs: 100, child: _panel()),
               ),
-            ),
-          ),
+            ]);
+          },
         ),
-        SafeArea(
-          child: LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: box.maxHeight),
-                child: Column(children: [
-                  const SizedBox(height: 28),
-                  const FadeSlideIn(child: NzLogo(size: 104, glow: true)),
-                  const SizedBox(height: 16),
-                  const FadeSlideIn(
-                    delayMs: 60,
-                    child: Text('نزاهة', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
-                  ),
-                  const SizedBox(height: 2),
-                  const FadeSlideIn(
-                    delayMs: 90,
-                    child: Text('امتحانات بلا غش', style: TextStyle(color: Color(0xFFB9C3DC), fontSize: 15)),
-                  ),
-                  const SizedBox(height: 28),
-                  FadeSlideIn(delayMs: 140, child: _card()),
-                  const SizedBox(height: 20),
-                  TextButton(
-                    onPressed: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => const LegalScreen(kind: LegalKind.privacy))),
-                    child: const Text('بدخولك بتوافق على سياسة الخصوصية', style: TextStyle(color: Nz.muted, fontSize: 12.5)),
-                  ),
-                  const SizedBox(height: 16),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      ]),
+      ),
     );
   }
+
+  Widget _panel() => DecoratedBox(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(24, 28, 24, 12 + MediaQuery.paddingOf(context).bottom),
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              ..._fields(),
+              const SizedBox(height: 4),
+              TextButton(
+                onPressed: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const LegalScreen(kind: LegalKind.privacy))),
+                child: const Text('بدخولك بتوافق على سياسة الخصوصية', style: TextStyle(color: Nz.muted, fontSize: 12.5)),
+              ),
+            ]),
+          ),
+        ),
+      );
 
   /// Demo accounts live in a separate institution and never touch real data.
   List<Widget> _demo() => !AppConfig.showDemo
@@ -328,14 +325,11 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 8),
         ];
 
-  Widget _card() {
-    return NzCard(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('تسجيل الدخول', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 4),
-        Text(_form?.name ?? 'ادخل بحسابك الجامعي', style: const TextStyle(color: Nz.muted)),
-        const SizedBox(height: 20),
+  List<Widget> _fields() => [
+        const Text('تسجيل الدخول', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 2),
+        Text(_form?.name ?? 'ادخل بحسابك الجامعي', style: const TextStyle(color: Nz.muted, fontSize: 15)),
+        const SizedBox(height: 24),
         if (_form != null) ...[
           TextField(
             controller: _id,
@@ -375,7 +369,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ] else if (AppConfig.microsoftEnabled && !_otherWay) ...[
           PrimaryButton(
             'الدخول بحساب مايكروسوفت',
-            icon: Icons.login_rounded,
+            icon: Icons.window_outlined,
             busy: _busy,
             onPressed: () => _microsoftLogin(LoginRoute.microsoft()),
           ),
@@ -413,7 +407,57 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ..._demo(),
         ],
-      ]),
-    );
-  }
+      ];
+}
+
+/// Logo and name on blue. Beside each other when the keyboard leaves little room.
+class _Header extends StatelessWidget {
+  static const minHeight = 84.0;
+
+  const _Header();
+
+  static const _name = TextStyle(fontWeight: FontWeight.w800, color: Colors.white, height: 1.25);
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+        child: Stack(fit: StackFit.expand, children: [
+          // The shield from the logo, large and faint.
+          const Positioned(
+            top: -70,
+            left: -110,
+            child: Icon(Icons.shield_outlined, size: 460, color: Color(0xFF16254B)),
+          ),
+          SafeArea(
+            bottom: false,
+            child: LayoutBuilder(
+              builder: (context, box) => Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: box.maxHeight < 230
+                      ? Row(
+                          key: const ValueKey('compact'),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const NzLogo(size: 48),
+                            const SizedBox(width: 14),
+                            Text('نزاهة', style: _name.copyWith(fontSize: 24)),
+                          ],
+                        )
+                      : Column(
+                          key: const ValueKey('full'),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const NzLogo(size: 112),
+                            const SizedBox(height: 18),
+                            Text('نزاهة', style: _name.copyWith(fontSize: 34)),
+                            const SizedBox(height: 2),
+                            const Text('امتحانات بلا غش', style: TextStyle(color: Color(0xFFB9C3DC), fontSize: 16)),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      );
 }

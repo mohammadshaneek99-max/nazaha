@@ -108,7 +108,12 @@ void main() {
     await _shot(t, const LoginScreen(), '1_login');
   });
 
-  testWidgets('login by address', (t) => _shot(t, const LoginScreen(), '1b_login_address'));
+  testWidgets('login by address', (t) async {
+    addTearDown(t.view.reset);
+    await _shot(t, const LoginScreen(), '1b_login_address');
+    t.view.viewInsets = const FakeViewPadding(bottom: 1010);
+    await _shot(t, const LoginScreen(), '1c_login_keyboard');
+  });
 
   testWidgets('student', (t) async {
     SessionStore.instance.current = _session('student');
