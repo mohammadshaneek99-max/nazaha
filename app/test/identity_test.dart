@@ -25,7 +25,7 @@ class _FakeController extends ProctorController {
 }
 
 const _student = {
-  'account_id': 'a1', 'full_name': 'محمد الطالب', 'university_number': '2021453', 'identity_ok': false, 'new_phone': false,
+  'account_id': 'a1', 'full_name': 'محمد الطالب', 'university_number': '2021453', 'identity_ok': false,
 };
 
 Future<void> _open(WidgetTester t, Widget screen) async {
