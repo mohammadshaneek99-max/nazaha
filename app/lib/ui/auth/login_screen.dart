@@ -29,6 +29,9 @@ class _LoginScreenState extends State<LoginScreen> {
   LoginRoute? _form;
   bool _busy = false;
 
+  /// The address step, for universities the Microsoft button does not cover.
+  bool _otherWay = false;
+
   @override
   void initState() {
     super.initState();
@@ -195,7 +198,8 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Future<void> _microsoftLogin(LoginRoute route, String email) async {
+  Future<void> _microsoftLogin(LoginRoute route, [String email = '']) async {
+    if (!_busy) setState(() => _busy = true);
     _log('ms_start', {'via': Platform.isIOS ? 'native' : 'appauth'});
     try {
       String? idToken;
@@ -208,7 +212,7 @@ class _LoginScreenState extends State<LoginScreen> {
             AppConfig.msRedirect,
             issuer: 'https://login.microsoftonline.com/${route.tenant}/v2.0',
             scopes: const ['openid', 'profile', 'email'],
-            loginHint: email,
+            loginHint: email.isEmpty ? null : email,
           ),
         ).timeout(const Duration(minutes: 5));
         idToken = result.idToken;
@@ -368,6 +372,19 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: _busy ? null : () => setState(() => _form = null),
             child: const Text('الدخول بالبريد الجامعي', style: TextStyle(color: Nz.muted)),
           ),
+        ] else if (AppConfig.microsoftEnabled && !_otherWay) ...[
+          PrimaryButton(
+            'الدخول بحساب مايكروسوفت',
+            icon: Icons.login_rounded,
+            busy: _busy,
+            onPressed: () => _microsoftLogin(LoginRoute.microsoft()),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: _busy ? null : () => setState(() => _otherWay = true),
+            child: const Text('طريقة ثانية للدخول', style: TextStyle(color: Nz.muted)),
+          ),
+          ..._demo(),
         ] else ...[
           TextField(
             controller: _email,
@@ -389,6 +406,11 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: _busy ? null : _byNumber,
             child: const Text('الدخول بالرقم الجامعي', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
           ),
+          if (AppConfig.microsoftEnabled)
+            TextButton(
+              onPressed: _busy ? null : () => setState(() => _otherWay = false),
+              child: const Text('رجوع لحساب مايكروسوفت', style: TextStyle(color: Nz.muted)),
+            ),
           ..._demo(),
         ],
       ]),
