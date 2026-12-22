@@ -35,12 +35,48 @@ void main() {
 
   test('sorted strongest first, stale devices drop out', () {
     for (var i = 0; i < 2; i++) {
-      r.feed(id: 'far', name: '', rssi: -85, manufacturerData: Uint8List(0));
+      r.feed(id: 'far', name: '', rssi: -76, manufacturerData: Uint8List(0));
       r.feed(id: 'near', name: 'Galaxy Buds2', rssi: -50, manufacturerData: Uint8List(0));
     }
     expect(r.visible().map((d) => d.id), ['near', 'far']);
     expect(r.visible().first.kind, 'سماعة أذن');
     now = now.add(const Duration(seconds: 13));
+    expect(r.visible(), isEmpty);
+  });
+
+  void hear(String id, int rssi) {
+    for (var i = 0; i < 2; i++) {
+      r.feed(id: id, name: '', rssi: rssi, manufacturerData: Uint8List(0));
+    }
+  }
+
+  test('range decides which devices are listed', () {
+    hear('desk', -60);
+    hear('hall', -78);
+    hear('next-room', -88);
+    List<String> ids() => r.visible().map((d) => d.id).toList();
+    expect(r.range, RadarRange.hall);
+    expect(ids(), ['desk', 'hall']);
+    r.range = RadarRange.near;
+    expect(ids(), ['desk']);
+    r.range = RadarRange.wide;
+    expect(ids(), ['desk', 'hall', 'next-room']);
+  });
+
+  test('a device at the edge does not flicker, and leaves once clearly out', () {
+    hear('edge', -79);
+    r.feed(id: 'edge', name: '', rssi: -84, manufacturerData: Uint8List(0));
+    expect(r.visible(), hasLength(1));
+    for (var i = 0; i < 6; i++) {
+      hear('edge', -90);
+    }
+    expect(r.visible(), isEmpty);
+  });
+
+  test('saving the empty hall also hides devices beyond the range', () {
+    hear('next-room', -88);
+    expect(r.ignoreCurrent(), 1);
+    r.range = RadarRange.wide;
     expect(r.visible(), isEmpty);
   });
 

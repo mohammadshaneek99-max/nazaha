@@ -6,6 +6,20 @@ import 'package:flutter/foundation.dart';
 ///  - Powered-off devices or devices with Bluetooth off are invisible here; the sweep covers part of that.
 ///  - Phones rotate their address, so one device can appear twice within ~15 min.
 ///  - A locked student phone can emit non-Nazaha advertisements too: the list guides a search, it is not a verdict.
+/// How far the hall scan reaches, as the weakest signal it lists.
+/// Signal strength is the only distance clue a phone gives, so metres are approximate:
+/// a concrete wall or floor costs about as much signal as many metres of open air,
+/// which is what keeps other rooms and storeys out of the list.
+enum RadarRange {
+  near('قريب مني', -70),
+  hall('القاعة', -80),
+  wide('أبعد إشي', -92);
+
+  const RadarRange(this.label, this.minRssi);
+  final String label;
+  final int minRssi;
+}
+
 class RadarDevice {
   final String id;
   String name;
@@ -14,6 +28,7 @@ class RadarDevice {
   double rssi; // smoothed
   int best;
   int hits = 0;
+  bool inRange = false;
   DateTime lastSeen;
 
   RadarDevice({
@@ -55,7 +70,24 @@ class DeviceRadar extends ChangeNotifier {
   String _session = '';
   Set<String> get _ignored => _ignoredBySession.putIfAbsent(_session, () => <String>{});
 
-  static const int minRssi = -92; // weaker is usually outside the hall
+  /// Kept while the app runs, so the proctor sets it once per hall.
+  static RadarRange _range = RadarRange.hall;
+  RadarRange get range => _range;
+  set range(RadarRange value) {
+    _range = value;
+    for (final d in _all.values) {
+      d.inRange = d.rssi >= value.minRssi;
+    }
+    notifyListeners();
+  }
+
+  // A listed device must fade this much below the limit to leave, so it does not flicker at the edge.
+  static const int _exitMargin = 4;
+
+  void _updateRange(RadarDevice d) {
+    d.inRange = d.rssi >= (d.inRange ? _range.minRssi - _exitMargin : _range.minRssi);
+  }
+
   static const Duration stale = Duration(seconds: 12);
   static const String unknownKind = 'جهاز غير معروف';
   static const int minHits = 2; // filters one-off noise
@@ -72,7 +104,7 @@ class DeviceRadar extends ChangeNotifier {
     required Uint8List manufacturerData,
     bool isNazaha = false,
   }) {
-    if (isNazaha || rssi < minRssi || rssi >= 0) return;
+    if (isNazaha || rssi >= 0) return;
     final now = _now();
     final d = _all[id];
     if (d == null) {
@@ -99,6 +131,7 @@ class DeviceRadar extends ChangeNotifier {
           ..suspicious = c.$2;
       }
     }
+    _updateRange(_all[id]!);
     notifyListeners();
   }
 
@@ -106,19 +139,21 @@ class DeviceRadar extends ChangeNotifier {
 
   bool isFresh(RadarDevice d) => _now().difference(d.lastSeen) <= stale;
 
-  List<RadarDevice> visible() {
+  /// Heard recently and not ignored, at any distance.
+  Iterable<RadarDevice> _present() {
     final now = _now();
     _all.removeWhere((_, d) => now.difference(d.lastSeen) > const Duration(minutes: 2));
-    final list = _all.values
-        .where((d) => d.hits >= minHits && now.difference(d.lastSeen) <= stale && !_ignored.contains(d.id))
-        .toList()
-      ..sort((a, b) => b.rssi.compareTo(a.rssi));
-    return list;
+    return _all.values
+        .where((d) => d.hits >= minHits && now.difference(d.lastSeen) <= stale && !_ignored.contains(d.id));
   }
 
-  /// "Hall is empty": ignore everything visible right now.
+  List<RadarDevice> visible() =>
+      _present().where((d) => d.inRange).toList()..sort((a, b) => b.rssi.compareTo(a.rssi));
+
+  /// "Hall is empty": ignore everything heard right now, including devices beyond the range,
+  /// so they stay hidden if the range is widened or the proctor walks closer.
   int ignoreCurrent() {
-    final v = visible();
+    final v = _present().toList();
     _ignored.addAll(v.map((d) => d.id));
     notifyListeners();
     return v.length;
@@ -135,7 +170,10 @@ class DeviceRadar extends ChangeNotifier {
   }
 
   @visibleForTesting
-  static void resetAll() => _ignoredBySession.clear();
+  static void resetAll() {
+    _ignoredBySession.clear();
+    _range = RadarRange.hall;
+  }
 
   /// Best-effort device type from name and manufacturer data.
   /// Labels name the device only, never the detection method.

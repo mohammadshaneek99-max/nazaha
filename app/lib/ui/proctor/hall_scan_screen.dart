@@ -127,8 +127,16 @@ class _HallScanScreenState extends State<HallScanScreen> {
               ),
             ]),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
+          SegmentedButton<RadarRange>(
+            showSelectedIcon: false,
+            segments: [for (final r in RadarRange.values) ButtonSegment(value: r, label: Text(r.label))],
+            selected: {_radar.range},
+            onSelectionChanged: (s) => setState(() => _radar.range = s.first),
+          ),
+          const SizedBox(height: 12),
           const _Tip(
+            'المسافة تقريبية. '
             'اختار جهاز وامشِ بين المقاعد: كل ما تقرّب منه بتقوى الإشارة. '
             'القائمة دليل للتفتيش مش حكم: جوال الطالب اللي على نزاهة نفسه ممكن يطلع فيها، وفي جوالات بتكون شغّالة وما بتطلع.',
           ),
