@@ -1,9 +1,12 @@
-# Manual TestFlight upload; also records the Shorebird release that patches build on.
+# Uploads to TestFlight on every change to the app on main, or by hand; also records the Shorebird release that patches build on.
 # Built without the lock entitlements until Apple grants them.
 # Requires the ASC_KEY_P8 (App Store Connect API key) and SHOREBIRD_TOKEN repository secrets.
 name: TestFlight
 
 on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/testflight.yml', '.github/actions/**']
   workflow_dispatch:
     inputs:
       runner:
@@ -25,7 +28,7 @@ env:
 
 jobs:
   upload:
-    runs-on: ${{ inputs.runner }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 60
     defaults:
       run:
