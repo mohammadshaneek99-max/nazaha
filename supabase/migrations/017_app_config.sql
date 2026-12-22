@@ -1,6 +1,5 @@
--- 017: server-driven app config, so features can be toggled without a release.
--- The Microsoft button appears only when enabled = true, i.e. after the redirect URI
--- (jo.nazaha://auth) is registered and sign-in has been verified end to end.
+-- 017: app config, to toggle features without a release
+-- Enable Microsoft only after the redirect URI jo.nazaha://auth is registered.
 
 create table if not exists nazaha.app_config (
   key text primary key,

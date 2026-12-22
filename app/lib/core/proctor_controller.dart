@@ -19,9 +19,10 @@ class HallStudent {
   final int bleId;
   final String status;
   final int? battery;
-  final String? sweep;
   final bool violation;
-  final String? medicalNote;
+
+  /// The alert nobody has decided on. After the end [status] is `finished` for everyone.
+  final String? openAlert;
   final bool hasMedical;
 
   /// Signed in on another phone shortly before check-in.
@@ -38,10 +39,9 @@ class HallStudent {
         bleId = (j['ble_id'] as num?)?.toInt() ?? 0,
         status = j['status'] as String,
         battery = (j['battery'] as num?)?.toInt(),
-        sweep = j['sweep'] as String?,
         violation = j['violation'] == true,
-        medicalNote = j['medical_note'] as String?,
-        hasMedical = j['has_medical'] == true || j['medical_note'] != null,
+        openAlert = j['open_alert'] as String?,
+        hasMedical = j['has_medical'] == true,
         newPhone = j['new_phone'] == true,
         lockedNow = j['locked_now'] == true;
 }
@@ -82,7 +82,7 @@ class ProctorController extends ChangeNotifier {
   int redCount = 0;
   bool online = true;
 
-  /// Who is near this phone, by name, from the students' own beacons.
+  /// Who is near this phone, from the students' own beacons.
   final HallPresence presence = HallPresence();
   String? lastError;
 
@@ -116,37 +116,54 @@ class ProctorController extends ChangeNotifier {
     'asleep_check': 'جواله ساكت من فترة',
   };
 
+  /// These flip back and forth on a bad connection or at the student's will: announced at most every 2 min.
+  static const _flips = {'offline', 'not_locked', 'asleep_check', 'power_requested'};
+
   static bool isCheck(String status) => _checks.containsKey(status);
+
   Set<String>? _alarmed; // null until first load: existing alerts do not ring
-  final Map<String, DateTime> _lastAlarmAt = {};
+  final Map<String, DateTime> _lastAlarmAt = {}; // by "account:status"
   DateTime _lastRing = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _lastNetworkNotice = DateTime.fromMillisecondsSinceEpoch(0);
   bool _keepAlive = false;
-  String? _remindedFor;
-  String? _endedFor;
+  DateTime? _remindedFor; // end times, so an extension is announced again
+  DateTime? _endedFor;
 
   void _checkAlarms() {
     final now = <String>{};
     final fresh = <HallStudent>[];
     final t = DateTime.now();
+    final recent = <String, int>{}; // status -> students announced in the last 15 s
     for (final st in students) {
       if (!_alarms.containsKey(st.status) && !_checks.containsKey(st.status)) continue;
       final k = '${st.accountId}:${st.status}';
-      now.add(k);
+      final last = _lastAlarmAt[k];
       if (_alarmed != null && !_alarmed!.contains(k)) {
-        // Flaky connections flip statuses back and forth; ring at most every 2 min per student and status.
-        final last = _lastAlarmAt[k];
-        if (last == null || t.difference(last) > const Duration(minutes: 2)) {
-          fresh.add(st);
-          _lastAlarmAt[k] = t;
-        }
+        // Left out of [now], so it is announced later if it lasts.
+        if (last != null && _flips.contains(st.status) && t.difference(last) < const Duration(minutes: 2)) continue;
+        fresh.add(st);
+        _lastAlarmAt[k] = t;
       }
+      now.add(k);
+      final at = _lastAlarmAt[k];
+      if (at != null && t.difference(at) < const Duration(seconds: 15)) recent[st.status] = (recent[st.status] ?? 0) + 1;
     }
     _alarmed = now;
     if (fresh.isEmpty) return;
-    // When many phones go quiet together it is the hall's Wi-Fi, not the students.
-    final quiet = fresh.where((s) => s.status == 'asleep_check').length;
-    if (quiet > 3) fresh.removeWhere((s) => s.status == 'asleep_check');
-    if (fresh.any((s) => _alarms.containsKey(s.status)) && t.difference(_lastRing) > const Duration(seconds: 5)) {
+
+    // Many phones going quiet together is the hall's network, not the students.
+    if ((recent['asleep_check'] ?? 0) > 3) fresh.removeWhere((s) => s.status == 'asleep_check');
+    var networkDown = false;
+    if ((recent['offline'] ?? 0) > 3) {
+      fresh.removeWhere((s) => s.status == 'offline');
+      networkDown = t.difference(_lastNetworkNotice) > const Duration(minutes: 1);
+    }
+    if (networkDown) {
+      _lastNetworkNotice = t;
+      LockBridge.instance.notify('أكثر من جوال انقطع اتصاله سوا', 'ممكن المشكلة من نت القاعة. راقب الطلاب بنفسك لحد ما يرجع.');
+    }
+    final ring = networkDown || fresh.any((s) => _alarms.containsKey(s.status));
+    if (ring && t.difference(_lastRing) > const Duration(seconds: 5)) {
       _lastRing = t;
       LockBridge.instance.ring();
     }
@@ -157,21 +174,24 @@ class ProctorController extends ChangeNotifier {
       );
     }
     if (fresh.length > 3) {
-      LockBridge.instance.notify('و${fresh.length - 3} طلاب كمان عندهم تنبيه', 'افتح نزاهة وشوف القائمة');
+      LockBridge.instance.notify('وكمان ${fresh.length - 3} من الطلاب عندهم تنبيه', 'افتح نزاهة وشوف القائمة');
     }
   }
 
-  /// Five-minute and time-up reminders: notification only, no alarm.
-  void _checkTime() {
+  /// Five-minute and time-up reminders: notification only, no alarm. Time-up arrives as "ended", and
+  /// ending by hand moves the end time, so the session known [before] the poll decides.
+  void _checkTime(HallSession? before) {
     final s = session;
-    if (s == null || s.status != 'running' || s.endsAt == null) return;
-    final left = s.endsAt!.difference(ServerClock.now());
-    if (left <= const Duration(minutes: 5) && left > const Duration(minutes: 4) && _remindedFor != s.id) {
-      _remindedFor = s.id;
+    if (s == null || before == null || before.status != 'running') return;
+    final end = s.status == 'running' ? s.endsAt : before.endsAt;
+    if (end == null) return;
+    final left = end.difference(ServerClock.now());
+    if (s.status == 'running' && left <= const Duration(minutes: 5) && left > const Duration(minutes: 4) && _remindedFor != end) {
+      _remindedFor = end;
       LockBridge.instance.notify('باقي 5 دقايق على نهاية الامتحان', s.title);
     }
-    if (left <= Duration.zero && _endedFor != s.id) {
-      _endedFor = s.id;
+    if (left <= Duration.zero && _endedFor != end) {
+      _endedFor = end;
       LockBridge.instance.notify('انتهى وقت الامتحان', '${s.title} · جوالات الطلاب بتنفتح لحالها');
     }
   }
@@ -179,7 +199,9 @@ class ProctorController extends ChangeNotifier {
   Timer? _poll;
   Timer? _bleFlush;
   final Map<int, Map<String, int>> _seen = {}; // bleId -> {battery, flags}
-  bool _busy = false;
+  Future<void>? _inFlight;
+  bool _broadcasting = false;
+  bool _disposed = false;
 
   String get _token => SessionStore.instance.current!.token;
 
@@ -192,12 +214,12 @@ class ProctorController extends ChangeNotifier {
     resumeBeaconScan();
   }
 
-  /// The sweep screen pauses this and restarts it when it closes.
+  /// The sweep and detector screens take over the scan and call this when they close.
   void resumeBeaconScan() {
-    BleService.instance.startScan(onBeacon: handleBeacon);
+    // Signing out can dispose this controller before the screen on top of it.
+    if (!_disposed) BleService.instance.startScan(onBeacon: handleBeacon);
   }
 
-  /// The device detector forwards beacons here so heartbeats keep flowing while it is open.
   void handleBeacon(NzBeacon b) {
     if (b.kind == 1 && session != null && b.code == session!.bleCode && b.bleId > 0) {
       _seen[b.bleId] = {'bat': b.battery, 'f': b.flags};
@@ -207,6 +229,7 @@ class ProctorController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _poll?.cancel();
     _bleFlush?.cancel();
     BleService.instance.stopScan();
@@ -216,15 +239,26 @@ class ProctorController extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<void> refresh() async {
-    if (_busy) return;
-    _busy = true;
+  Future<void> refresh() {
+    if (_disposed || authLost) return Future.value();
+    return _inFlight ??= _load().whenComplete(() => _inFlight = null);
+  }
+
+  /// After a change: a poll already under way may still carry the old state.
+  Future<void> _reload() async {
+    await _inFlight;
+    await refresh();
+  }
+
+  Future<void> _load() async {
+    final before = session;
     try {
       final t0 = DateTime.now();
       final r = Map<String, dynamic>.from(await Api.instance.rpc('nz_session_state', {
         'p_token': _token,
         'p_session_id': sessionId,
       }) as Map);
+      if (_disposed) return;
       ServerClock.sync(r['server_now'], rtt: DateTime.now().difference(t0));
       session = HallSession.fromJson(Map<String, dynamic>.from(r['session'] as Map));
       students = (r['students'] as List).map((e) => HallStudent.fromJson(Map<String, dynamic>.from(e as Map))).toList();
@@ -232,31 +266,33 @@ class ProctorController extends ChangeNotifier {
       online = true;
       updatedAt = DateTime.now();
       lastError = null;
-      final running = session?.status == 'running';
+      final running = session!.status == 'running';
       if (running != _keepAlive) {
         _keepAlive = running;
         unawaited(LockBridge.instance.keepAlive(running));
       }
-      if (session?.status != 'ended') _checkAlarms();
-      _checkTime();
-      await _advertise();
+      if (session!.status != 'ended') _checkAlarms();
     } on ApiError catch (e) {
+      if (_disposed) return;
       online = !e.network;
       lastError = e.message;
       if (e.isAuth) authLost = true;
-      // Offline: keep advertising the last known state so student phones stay locked.
-      await _advertise();
-    } finally {
-      _busy = false;
-      notifyListeners();
     }
+    _checkTime(before);
+    // Offline too: the last known state keeps student phones locked. Not awaited, because the start
+    // can wait on a system prompt and the alarms must keep running.
+    unawaited(_advertise());
+    notifyListeners();
   }
 
   Future<void> _advertise() async {
     final s = session;
-    if (s == null) return;
+    if (s == null || _broadcasting) return;
+    _broadcasting = true;
     final st = switch (s.status) { 'preparing' => 1, 'running' => 2, _ => 3 };
     await BleService.instance.advertiseProctor(code: s.bleCode, status: st, endsAt: s.endsAt);
+    _broadcasting = false;
+    if (_disposed) await BleService.instance.stopAdvertising(); // left while it was starting
   }
 
   Future<void> _flushBle() async {
@@ -270,7 +306,7 @@ class ProctorController extends ChangeNotifier {
 
   Future<Map<String, dynamic>> checkin(String qr) async {
     final r = await Api.instance.rpc('nz_checkin', {'p_token': _token, 'p_session_id': sessionId, 'p_qr': qr, 'p_seat': null});
-    unawaited(refresh());
+    unawaited(_reload());
     return Map<String, dynamic>.from(r as Map);
   }
 
@@ -278,7 +314,7 @@ class ProctorController extends ChangeNotifier {
     final r = await Api.instance.rpc('nz_checkin_manual', {
       'p_token': _token, 'p_session_id': sessionId, 'p_number': number, 'p_code': code, 'p_seat': null,
     });
-    unawaited(refresh());
+    unawaited(_reload());
     return Map<String, dynamic>.from(r as Map);
   }
 
@@ -294,7 +330,7 @@ class ProctorController extends ChangeNotifier {
     await Api.instance.rpc('nz_mark_no_device', {
       'p_token': _token, 'p_session_id': sessionId, 'p_number': number, 'p_seat': null, 'p_reason': reason,
     });
-    await refresh();
+    await _reload();
   }
 
   Future<void> setSeat(String accountId, String seat) => Api.instance.rpc('nz_set_seat', {
@@ -307,28 +343,28 @@ class ProctorController extends ChangeNotifier {
       'p_token': _token, 'p_session_id': sessionId, 'p_account_id': accountId,
       'p_result': result, 'p_detail': detail,
     });
-    unawaited(refresh());
+    unawaited(_reload());
   }
 
   Future<void> startExam() async {
     await Api.instance.rpc('nz_session_start', {'p_token': _token, 'p_session_id': sessionId});
-    await refresh();
+    await _reload();
   }
 
   Future<void> extend(int minutes) async {
     await Api.instance.rpc('nz_session_extend', {'p_token': _token, 'p_session_id': sessionId, 'p_minutes': minutes});
-    await refresh();
+    await _reload();
   }
 
   Future<void> endExam() async {
     await Api.instance.rpc('nz_session_end', {'p_token': _token, 'p_session_id': sessionId});
-    await refresh();
+    await _reload();
   }
 
   Future<void> decide(String accountId, String decision) async {
     await Api.instance.rpc('nz_decide', {
       'p_token': _token, 'p_session_id': sessionId, 'p_account_id': accountId, 'p_decision': decision,
     });
-    await refresh();
+    await _reload();
   }
 }

@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/api.dart';
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// Checks a queue of students in without a single tap: the camera stays open and the name of the
-/// last student appears under it.
+/// Checks a queue of students in without a tap: the camera stays open and the last name shows under it.
 class ScanScreen extends StatefulWidget {
   final ProctorController controller;
   const ScanScreen({super.key, required this.controller});
@@ -20,11 +20,11 @@ class ScanScreen extends StatefulWidget {
 
 class _ScanScreenState extends State<ScanScreen> {
   final _cam = MobileScannerController(
-    // Repeats are filtered by ScanGate. The camera's own filter would also swallow the next student
-    // when his code is first seen while the previous one is still being sent.
+    // Not noDuplicates: a code first seen while another is being sent would never be reported again.
     detectionSpeed: DetectionSpeed.normal,
     detectionTimeoutMs: 300,
-    formats: const [BarcodeFormat.qrCode]);
+    formats: const [BarcodeFormat.qrCode],
+  );
   final _gate = ScanGate();
   Map<String, dynamic>? _last;
   String? _error;
@@ -37,8 +37,13 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Future<void> _onDetect(BarcodeCapture cap) async {
-    final raw = cap.barcodes.map((b) => b.rawValue).whereType<String>().firstWhere((v) => v.startsWith('NZ1.'), orElse: () => '');
-    if (raw.isEmpty || !_gate.enter(raw)) return;
+    // Two phones can be in the picture: the first may be the student who was just checked in.
+    final raw = cap.barcodes
+        .map((b) => b.rawValue)
+        .whereType<String>()
+        .where((v) => v.startsWith('NZ1.') && _gate.enter(v))
+        .firstOrNull;
+    if (raw == null) return;
     setState(() => _sending = true);
     try {
       final r = await widget.controller.checkin(raw);
@@ -47,55 +52,91 @@ class _ScanScreenState extends State<ScanScreen> {
         setState(() {
           _last = r;
           _error = null;
+          _sending = false;
         });
       }
       _gate.leave(done: true);
     } catch (e) {
       // Replaces the previous student's green mark, so nobody walks in under it.
       unawaited(HapticFeedback.vibrate());
-      if (mounted) setState(() => _error = e is ApiError ? e.message : 'ما زبط المسح، جرّب مرة ثانية');
+      if (mounted) {
+        setState(() {
+          _error = e is ApiError ? e.message : 'ما زبط المسح، جرّب مرة ثانية';
+          _sending = false;
+        });
+      }
       await Future<void>.delayed(const Duration(milliseconds: 800));
       _gate.leave(done: false);
-    } finally {
-      if (mounted) setState(() => _sending = false);
     }
   }
 
   @override
   Widget build(BuildContext context) => ScanLayout(
         controller: widget.controller,
-        camera: MobileScanner(controller: _cam, onDetect: _onDetect),
+        camera: MobileScanner(
+          controller: _cam,
+          onDetect: _onDetect,
+          errorBuilder: (_, e, __) => _CameraError(
+            denied: e.errorCode == MobileScannerErrorCode.permissionDenied,
+            onRetry: _cam.start,
+          ),
+        ),
         last: _last,
         error: _error,
         sending: _sending,
       );
 }
 
-/// Decides which codes reach the server. The code on a phone changes every few seconds, so the
-/// phone itself is remembered: a student who lingers in front of the camera is checked in once.
+class _CameraError extends StatelessWidget {
+  final bool denied;
+  final VoidCallback onRetry;
+  const _CameraError({required this.denied, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: Colors.black,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(
+                denied ? 'نزاهة ما معه إذن الكاميرا. فعّله من إعدادات الجوال، وبعدها اضغط «جرّب مرة ثانية».' : 'ما قدرنا نفتح الكاميرا',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white),
+              ),
+              if (denied) const TextButton(onPressed: openAppSettings, child: Text('افتح الإعدادات', style: TextStyle(color: Colors.white))),
+              TextButton(onPressed: onRetry, child: const Text('جرّب مرة ثانية', style: TextStyle(color: Colors.white))),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Decides which codes reach the server. Codes rotate, so the phone itself is remembered:
+/// a student who lingers in front of the camera is checked in once.
 class ScanGate {
-  static const _repeat = Duration(seconds: 15);
+  static const _afterDone = Duration(seconds: 15);
+  // Long enough to read why it failed before the same phone is tried again.
+  static const _afterFailure = Duration(seconds: 3);
 
   final DateTime Function() _now;
   ScanGate({DateTime Function()? clock}) : _now = clock ?? DateTime.now;
 
-  final Map<String, DateTime> _done = {};
+  final Map<String, DateTime> _pausedUntil = {};
   String? _current;
 
   /// [raw] is `NZ1.<device>.<step>.<signature>`.
   bool enter(String raw) {
     if (_current != null) return false;
-    final parts = raw.split('.');
-    final device = parts.length > 1 ? parts[1] : raw;
-    final at = _done[device];
-    if (at != null && _now().difference(at) < _repeat) return false;
+    final device = raw.split('.')[1];
+    final until = _pausedUntil[device];
+    if (until != null && _now().isBefore(until)) return false;
     _current = device;
     return true;
   }
 
   void leave({required bool done}) {
-    final device = _current;
-    if (done && device != null) _done[device] = _now();
+    _pausedUntil[_current!] = _now().add(done ? _afterDone : _afterFailure);
     _current = null;
   }
 }
@@ -115,9 +156,31 @@ class ScanLayout extends StatelessWidget {
     this.sending = false,
   });
 
+  Widget _status() {
+    if (sending) {
+      return const Text('جارٍ التسجيل… خلّيه واقف',
+          textAlign: TextAlign.center, style: TextStyle(color: Nz.muted, fontWeight: FontWeight.w600));
+    }
+    if (error != null) {
+      return Row(children: [
+        const Icon(Icons.cancel_rounded, size: 40, color: Nz.red),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('ما انمسح', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Nz.red)),
+            Text(error!, style: const TextStyle(color: Nz.muted, fontSize: 13.5)),
+          ]),
+        ),
+      ]);
+    }
+    if (last == null) {
+      return const Text('وجّه الكاميرا على كود الطالب', textAlign: TextAlign.center, style: TextStyle(color: Nz.muted));
+    }
+    return ScanResult(key: ValueKey(last!['account_id']), controller: controller, student: last!);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final l = last;
     return Scaffold(
       appBar: AppBar(
         title: AnimatedBuilder(animation: controller, builder: (_, __) => Text('تم المسح: ${controller.students.length}')),
@@ -126,10 +189,12 @@ class ScanLayout extends StatelessWidget {
         Expanded(
           child: Stack(fit: StackFit.expand, children: [
             camera,
-            Center(
-              child: Container(
-                width: 240, height: 240,
-                decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 2), borderRadius: BorderRadius.circular(16)),
+            IgnorePointer(
+              child: Center(
+                child: Container(
+                  width: 240, height: 240,
+                  decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 2), borderRadius: BorderRadius.circular(16)),
+                ),
               ),
             ),
           ]),
@@ -138,24 +203,12 @@ class ScanLayout extends StatelessWidget {
           color: Colors.white,
           width: double.infinity,
           padding: const EdgeInsets.all(20),
+          // Keeps the camera from resizing with every student.
+          constraints: const BoxConstraints(minHeight: 116),
+          alignment: Alignment.center,
           child: SafeArea(
             top: false,
-            child: sending
-                ? const Text('جارٍ التسجيل… خلّيه واقف', textAlign: TextAlign.center, style: TextStyle(color: Nz.muted, fontWeight: FontWeight.w600))
-                : error != null
-                ? Row(children: [
-                    const Icon(Icons.cancel_rounded, size: 40, color: Nz.red),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('ما انمسح', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Nz.red)),
-                        Text(error!, style: const TextStyle(color: Nz.muted, fontSize: 13.5)),
-                      ]),
-                    ),
-                  ])
-                : l == null
-                ? const Text('وجّه الكاميرا على كود الطالب', textAlign: TextAlign.center, style: TextStyle(color: Nz.muted))
-                : ScanResult(key: ValueKey(l['account_id']), controller: controller, student: l),
+            child: _status(),
           ),
         ),
       ]),
@@ -169,11 +222,13 @@ class ScanResult extends StatelessWidget {
   final Map<String, dynamic> student;
   const ScanResult({super.key, required this.controller, required this.student});
 
-  HallStudent? get _live {
-    for (final s in controller.students) {
-      if (s.accountId == student['account_id']) return s;
-    }
-    return null;
+  /// Whether the phone itself entered exam mode, taken from the polled hall list.
+  (String, Color) _phone() {
+    final s = controller.students.where((s) => s.accountId == student['account_id']).firstOrNull;
+    if (s == null) return ('بانتظار جواله…', Nz.muted);
+    if (s.lockedNow) return ('جواله داخل نزاهة', Nz.green);
+    final info = StatusInfo.of(s.status);
+    return info.red ? (info.label, Nz.red) : ('بانتظار جواله…', Nz.muted);
   }
 
   @override
@@ -190,17 +245,11 @@ class ScanResult extends StatelessWidget {
               [student['university_number'], student['faculty']].whereType<String>().join(' · '),
               style: const TextStyle(color: Nz.muted, fontSize: 13.5),
             ),
-            // Confirms that the phone itself entered exam mode (the hall list is polled).
             AnimatedBuilder(
               animation: controller,
               builder: (_, __) {
-                final s = _live;
-                final locked = s?.lockedNow == true;
-                final red = s != null && StatusInfo.of(s.status).red;
-                return Text(
-                  locked ? 'جواله داخل نزاهة' : red ? StatusInfo.of(s.status).label : 'بانتظار جواله…',
-                  style: TextStyle(color: locked ? Nz.green : red ? Nz.red : Nz.muted, fontSize: 13.5, fontWeight: FontWeight.w600),
-                );
+                final (text, color) = _phone();
+                return Text(text, style: TextStyle(color: color, fontSize: 13.5, fontWeight: FontWeight.w600));
               },
             ),
           ]),
@@ -228,7 +277,7 @@ class NewPhoneNotice extends StatelessWidget {
       ]);
 }
 
-/// Same result after typing the six-digit code instead of scanning.
+/// The same result after the six-digit code was typed instead of scanned.
 Future<void> showScanResult(BuildContext context, ProctorController controller, Map<String, dynamic> student) =>
     showModalBottomSheet<void>(
       context: context,

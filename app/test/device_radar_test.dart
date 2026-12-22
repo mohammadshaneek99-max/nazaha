@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nazaha/core/ble.dart';
 import 'package:nazaha/core/device_kind.dart';
@@ -245,6 +246,23 @@ void main() {
     expect(DeviceKind.icon('سماعة'), 'speaker');
   });
 
+  DiscoveredDevice advert(List<Uuid> services) => DiscoveredDevice(
+        id: 'x', name: '', serviceData: const {}, manufacturerData: Uint8List(0), rssi: -60, serviceUuids: services);
+
+  test('service numbers are read in both the iOS and the Android form', () {
+    expect(shortServices(advert([Uuid([0xFE, 0x2C])])), {0xFE2C});
+    expect(shortServices(advert([Uuid.parse('0000fe2c-0000-1000-8000-00805f9b34fb')])), {0xFE2C});
+    expect(shortServices(advert([Uuid.parse(NzBeacon.studentUuid(code: 7, bleId: 3, battery: 50, flags: 1))])), isEmpty);
+  });
+
+  test('a beacon reads back what was packed', () {
+    final student = NzBeacon.parse(advert([Uuid.parse(NzBeacon.studentUuid(code: 0xABCD, bleId: 300, battery: 77, flags: 3))]))!;
+    expect((student.kind, student.code, student.bleId, student.battery, student.flags), (1, 0xABCD, 300, 77, 3));
+    final end = DateTime.fromMillisecondsSinceEpoch(1797930000000);
+    final proctor = NzBeacon.parse(advert([Uuid.parse(NzBeacon.proctorUuid(code: 65535, status: 2, endsAt: end))]))!;
+    expect((proctor.kind, proctor.code, proctor.status, proctor.endsAt), (2, 65535, 2, end));
+  });
+
   test('classify', () {
     expect(DeviceKind.of('', apple(0x07)).$1, 'سماعة آبل (AirPods)');
     expect(DeviceKind.of('', Uint8List.fromList([0x75, 0x00])).$1, 'جوال سامسونج');
@@ -254,6 +272,7 @@ void main() {
     expect(DeviceKind.of("Mohammad's MacBook Pro", Uint8List(0)).$1, 'لابتوب / كمبيوتر');
     expect(DeviceKind.of('Galaxy Tab S9', Uint8List(0)).$1, 'تابلت');
     expect(DeviceKind.of('iPhone', Uint8List(0)).$1, 'آيفون');
+    expect(DeviceKind.of("Bandar's iPhone", Uint8List(0)).$1, 'آيفون');
     expect(DeviceKind.of('JBL Flip 6', Uint8List(0)).$1, 'سماعة');
     expect(DeviceKind.of('Redmi Note 13', Uint8List(0)).$1, 'جوال');
     expect(DeviceKind.of('Samsung TV', Uint8List(0)), ('شاشة / بروجكتر', false));

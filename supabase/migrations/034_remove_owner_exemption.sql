@@ -1,10 +1,5 @@
--- 034: remove the platform-owner exemption from exam enforcement.
---
--- The owner's student account is now treated like any other: it locks, it is
--- monitored, and it never shows a special status. The platform_owners table and
--- the owner console stay unchanged — ownership still grants the dashboard, just
--- no exemption inside an exam. Reverses the student_status change and the
--- owner_exempt trigger from migration 032; keeps the 033 security-test branch.
+-- 034: remove the platform-owner exemption (032)
+-- The owner's student account locks and is monitored like any other. Ownership only grants the console.
 
 drop trigger if exists owner_exempt_logged on nazaha.session_students;
 drop function if exists nazaha.log_owner_exempt();
@@ -47,10 +42,9 @@ begin
   return 'locked';
 end $$;
 
--- is_platform_owner is no longer used by enforcement; keep it, it is harmless and
--- callable only by privileged roles.
+-- is_platform_owner stays but nothing uses it.
 
--- Self-check: the owner account now enforces like any student.
+-- Self-check: raises CHECK_OK on success, so every row it writes is rolled back.
 do $$
 declare v_inst uuid; v_acc uuid; v_sess uuid; v_st text; v_tp text; r jsonb;
 begin
@@ -59,7 +53,6 @@ begin
     insert into nazaha.accounts(institution_id, role, university_number, full_name, email)
     values (v_inst, 'student', '00034001', 'فحص', 'zz-owner-check34@std.hu.edu.jo') returning id into v_acc;
     insert into nazaha.platform_owners(email, full_name) values ('zz-owner-check34@std.hu.edu.jo', 'فحص');
-    -- a platform owner is no longer exempt inside an exam
     if not nazaha.is_platform_owner(v_acc) then raise exception 'owner check broken'; end if;
     v_tp := public.nz_demo_login('proctor', '{}')->>'token';
     r := public.nz_session_open(v_tp, null, 'فحص 34', 'قاعة 34', 60);
@@ -69,7 +62,6 @@ begin
     perform public.nz_session_start(v_tp, v_sess);
     select nazaha.student_status(x, s) into v_st from nazaha.session_students x, nazaha.sessions s
     where x.session_id = v_sess and s.id = v_sess;
-    -- must NOT be exempt; the pending alert must surface
     if v_st = 'exempt' then raise exception 'still exempt'; end if;
     if v_st <> 'exit_attempt' then raise exception 'expected exit_attempt, got %', v_st; end if;
     raise exception 'CHECK_OK';

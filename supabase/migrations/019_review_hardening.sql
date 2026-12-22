@@ -1,9 +1,5 @@
--- 019: findings from the full review of 2026-12-18
---  * Length limits on all client-supplied text, enforced by triggers so no function
---    can forget them.
---  * At most 10 open sessions per proctor.
---  * Join-code guessing is rate limited.
---  * Account deletion is refused while checked in to a preparing or running session.
+-- 019: text length limits, 10 open sessions per proctor, rate-limited join codes
+-- Length limits are triggers so that no function can forget them.
 
 create or replace function nazaha.tg_clip_event() returns trigger language plpgsql set search_path = '' as $$
 begin

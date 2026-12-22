@@ -2,10 +2,8 @@ import 'dart:math' as math;
 
 enum Trend { closer, away, still }
 
-/// Turns raw Bluetooth readings into something a proctor can trust.
-///
-/// A single reading swings by 10 dB or more when somebody walks past, so decisions use the median
-/// of the last few seconds, and only after several readings agree.
+/// Smooths the readings of one device. A single reading swings by 10 dB or more when somebody walks
+/// past, so decisions use the median of the last few seconds, and only after several readings.
 class SignalTrack {
   static const Duration window = Duration(seconds: 6);
   static const Duration _gap = Duration(seconds: 5);

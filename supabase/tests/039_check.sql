@@ -1,4 +1,4 @@
--- Replays the attacks and hall mishaps found in the review of 2026-12-22. Everything is rolled back.
+-- Warnings, event ids, power-off approval, hall changes and sign-in limits. Everything is rolled back.
 do $t$
 declare
   i uuid; ta text; ta2 text; tp text; tq text; ts text; tu text; r jsonb; s1 uuid; s2 uuid; st uuid; su uuid; d1 uuid; d2 uuid; x nazaha.session_students; v text;
@@ -74,6 +74,7 @@ begin
     if x.alert is not null or x.state <> 'powered_off' then raise exception 'P1b FAIL %', x.alert; end if;
     perform public.nz_student_event(tu, 'boot_locked');
     -- P2: the phone cannot approve its own reboot
+    update nazaha.events set at = at - interval '10 minutes' where account_id = su and type = 'boot_locked';
     perform public.nz_student_event(tu, 'boot_locked', '{"approved":true}');
     if (select alert from nazaha.session_students where session_id = s1 and account_id = su) is distinct from 'unexpected_shutdown' then raise exception 'P2 FAIL'; end if;
     perform public.nz_decide(tp, s1, su, 'reactivate');

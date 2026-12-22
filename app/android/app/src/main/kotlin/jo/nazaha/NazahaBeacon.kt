@@ -17,7 +17,9 @@ import java.util.UUID
  */
 class NazahaBeacon(private val ctx: Context) {
     private var current: String? = null
-    private val callback = object : AdvertiseCallback() {}
+    private val callback = object : AdvertiseCallback() {
+        override fun onStartFailure(errorCode: Int) { current = null }
+    }
 
     @SuppressLint("MissingPermission")
     fun advertise(code: Int, bleId: Int, battery: Int, flags: Int) {
@@ -29,10 +31,14 @@ class NazahaBeacon(private val ctx: Context) {
         val bb = ByteBuffer.wrap(bytes)
         val uuid = UUID(bb.long, bb.long)
         val key = uuid.toString()
-        if (key == current) return
         try {
-            val adv = (ctx.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter?.bluetoothLeAdvertiser ?: return
-            if (current != null) adv.stopAdvertising(callback)
+            val adv = (ctx.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter?.bluetoothLeAdvertiser
+            if (adv == null) { // Bluetooth is off: advertising has to start again once it is back
+                current = null
+                return
+            }
+            if (key == current) return
+            adv.stopAdvertising(callback)
             val settings = AdvertiseSettings.Builder()
                 .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
                 .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)

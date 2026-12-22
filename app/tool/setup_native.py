@@ -9,7 +9,6 @@
 import os
 import plistlib
 import re
-import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEME = "jo.nazaha"
@@ -63,12 +62,12 @@ def android():
     if "appAuthRedirectScheme" not in s2:
         line = (f'        manifestPlaceholders["appAuthRedirectScheme"] = "{SCHEME}"\n' if is_kts
                 else f"        manifestPlaceholders += [appAuthRedirectScheme: '{SCHEME}']\n")
-        s2 = re.sub(r"(defaultConfig\s*\{\s*\n)", r"\1" + line.replace("\\", "\\\\"), s2, count=1)
+        s2 = re.sub(r"(defaultConfig\s*\{\s*\n)", r"\1" + line, s2, count=1)
     if s2 != s:
         write(path, s2)
     ok.append("أندرويد: minSdk 26 + appAuthRedirectScheme")
 
-    # flutter create may generate a duplicate MainActivity under another package path.
+    # flutter create adds its own MainActivity under another package path.
     kroot = p("android", "app", "src", "main", "kotlin")
     ours = os.path.join(kroot, "jo", "nazaha", "MainActivity.kt")
     for d, _, files in os.walk(kroot):
@@ -80,6 +79,30 @@ def android():
 
 
 # ---------------- iOS ----------------
+def add_privacy_manifest(s):
+    """Apple reads PrivacyInfo.xcprivacy from the app bundle, so it goes next to Assets.xcassets."""
+    if "PrivacyInfo.xcprivacy" in s:
+        return s
+    ref, build = "4E5A000000000000000000A1", "4E5A000000000000000000A2"
+    edits = [
+        ("/* Begin PBXBuildFile section */\n",
+         f"\t\t{build} /* PrivacyInfo.xcprivacy in Resources */ = {{isa = PBXBuildFile; fileRef = {ref} /* PrivacyInfo.xcprivacy */; }};\n"),
+        ("/* Begin PBXFileReference section */\n",
+         f"\t\t{ref} /* PrivacyInfo.xcprivacy */ = {{isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = \"<group>\"; }};\n"),
+    ]
+    for anchor, line in edits:
+        if s.count(anchor) != 1:
+            raise SystemExit(f"project.pbxproj: لم أجد {anchor.strip()}")
+        s = s.replace(anchor, anchor + line)
+    s, group = re.subn(r"(\t\t\t\t[0-9A-F]{24} /\* Assets\.xcassets \*/,\n)",
+                       rf"\1\t\t\t\t{ref} /* PrivacyInfo.xcprivacy */,\n", s, count=1)
+    s, phase = re.subn(r"(\t\t\t\t[0-9A-F]{24} /\* Assets\.xcassets in Resources \*/,\n)",
+                       rf"\1\t\t\t\t{build} /* PrivacyInfo.xcprivacy in Resources */,\n", s, count=1)
+    if (group, phase) != (1, 1):
+        raise SystemExit("project.pbxproj: لم أجد Assets.xcassets")
+    return s
+
+
 def ios():
     plist_path = p("ios", "Runner", "Info.plist")
     if not os.path.exists(plist_path):
@@ -92,6 +115,7 @@ def ios():
     pl["CFBundleLocalizations"] = ["ar"]
     pl["NSBluetoothAlwaysUsageDescription"] = "يتواصل نزاهة مع جهاز المراقب بالبلوتوث أثناء الامتحان حتى بدون إنترنت، ويكشف الأجهزة القريبة عند الفحص."
     pl["NSCameraUsageDescription"] = "يستخدم المراقب الكاميرا لمسح رمز QR الخاص بالطالب."
+    pl["NSMotionUsageDescription"] = "يستخدم نزاهة حساس الحركة وقت الامتحان لينبّه المراقب إذا انرفع الجوال، ولمعايرة كاشف الأجهزة."
     modes = set(pl.get("UIBackgroundModes", []))
     modes.update(["bluetooth-peripheral", "bluetooth-central", "audio"])
     pl["UIBackgroundModes"] = sorted(modes)
@@ -100,7 +124,7 @@ def ios():
         types.append({"CFBundleURLName": "nazaha-auth", "CFBundleURLSchemes": [SCHEME]})
     pl["CFBundleURLTypes"] = types
     pl["UISupportedInterfaceOrientations"] = ["UIInterfaceOrientationPortrait"]
-    # HTTPS only, which is exempt encryption; avoids the export-compliance prompt on every build.
+    # HTTPS only: exempt, so App Store Connect does not ask on every build.
     pl["ITSAppUsesNonExemptEncryption"] = False
     with open(plist_path, "wb") as f:
         plistlib.dump(pl, f)
@@ -112,7 +136,7 @@ def ios():
         s2 = re.sub(r"^#?\s*platform :ios, '[\d.]+'", "platform :ios, '16.0'", s, flags=re.M)
         if "platform :ios" not in s2:
             s2 = "platform :ios, '16.0'\n" + s2
-        # permission_handler on iOS denies any permission whose macro is not enabled explicitly.
+        # permission_handler denies any permission whose macro is not enabled explicitly.
         if "PERMISSION_BLUETOOTH=1" not in s2 and "flutter_additional_ios_build_settings(target)" in s2:
             s2 = s2.replace(
                 "flutter_additional_ios_build_settings(target)",
@@ -138,6 +162,7 @@ def ios():
                 f"PRODUCT_BUNDLE_IDENTIFIER = {SCHEME};",
                 f"CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = {SCHEME};",
             )
+        s = add_privacy_manifest(s)
         write(pbx, s)
         ok.append("آيفون: الهدف 16.0 + Runner.entitlements")
     warn.append("آيفون: أضف في Xcode هدف «Device Activity Monitor Extension» باسم NazahaMonitor واستبدل ملفه بـ ios/NazahaMonitor/NazahaMonitor.swift (انظر docs/SETUP.md)")
@@ -150,4 +175,3 @@ if __name__ == "__main__":
         print("✓", m)
     for m in warn:
         print("!", m)
-    sys.exit(0)

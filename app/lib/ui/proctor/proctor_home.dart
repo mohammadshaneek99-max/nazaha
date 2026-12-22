@@ -21,7 +21,11 @@ class _ProctorHomeState extends State<ProctorHome> {
   List<Map<String, dynamic>> _exams = [];
   List<Map<String, dynamic>> _sessions = [];
   bool _loading = true;
+  bool _failed = false;
   bool _busy = false;
+
+  // Kept: this screen is still on show for a moment after sign-out has cleared the store.
+  final _account = SessionStore.instance.current!.account;
 
   String get _token => SessionStore.instance.current!.token;
 
@@ -36,65 +40,82 @@ class _ProctorHomeState extends State<ProctorHome> {
       final r = Map<String, dynamic>.from(await Api.instance.rpc('nz_proctor_home', {'p_token': _token}) as Map);
       _exams = (r['exams'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
       _sessions = (r['sessions'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-    } on ApiError catch (e) {
-      if (e.isAuth) {
+      _failed = false;
+    } catch (e) {
+      if (e is ApiError && e.isAuth) {
         await signOutToLogin();
         return;
       }
+      _failed = true;
       if (mounted) showError(context, e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  bool get _isDemo => SessionStore.instance.current?.account.institutionCode == 'demo';
+  bool get _isDemo => _account.institutionCode == 'demo';
 
-  Future<void> _open({String? examId, String? course, String? hall, int? duration, int bots = 0}) async {
+  Future<void> _show(String id) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: id)));
+    if (mounted) unawaited(_load());
+  }
+
+  /// Shows the session whose id [request] returns. [notFound] replaces the generic text for a missing one.
+  Future<void> _enter(Future<String> Function() request, {String? notFound}) async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
-      final r = await Api.instance.rpc('nz_session_open', {
-        'p_token': _token,
-        'p_exam_id': examId,
-        'p_course': course,
-        'p_hall': hall,
-        'p_duration_min': duration,
-      });
-      final id = (r as Map)['id'] as String;
-      if (bots > 0) {
-        // Demo sessions open pre-filled so a walkthrough starts immediately.
-        try {
-          await Api.instance.rpc('nz_demo_add_bots', {'p_token': _token, 'p_session_id': id, 'p_count': bots});
-        } catch (_) {}
-      }
-      if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: id)));
-      unawaited(_load());
+      final id = await request();
+      if (mounted) await _show(id);
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (!mounted) return;
+      if (notFound != null && e is ApiError && e.code == 'NZ_NOT_FOUND') {
+        showInfo(context, notFound);
+      } else {
+        showError(context, e);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  Future<void> _open({String? examId, String? course, String? hall, int? duration, int bots = 0}) => _enter(() async {
+        final r = await Api.instance.rpc('nz_session_open', {
+          'p_token': _token,
+          'p_exam_id': examId,
+          'p_course': course,
+          'p_hall': hall,
+          'p_duration_min': duration,
+        });
+        final id = (r as Map)['id'] as String;
+        if (bots > 0) {
+          // The session opens even if the simulated students could not be added.
+          try {
+            await Api.instance.rpc('nz_demo_add_bots', {'p_token': _token, 'p_session_id': id, 'p_count': bots});
+          } catch (_) {}
+        }
+        return id;
+      });
+
   Future<void> _newSession() async {
-    final course = TextEditingController();
-    final hall = TextEditingController();
-    int duration = 60;
-    int bots = _isDemo ? 40 : 0;
+    var course = '';
+    var hall = '';
+    var duration = 60;
+    var bots = _isDemo ? 40 : 0;
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => Padding(
+        builder: (c, set) => SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.of(c).viewInsets.bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('جلسة جديدة', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             const Text('اسم المادة والقاعة اختياريان', style: TextStyle(color: Nz.muted)),
             const SizedBox(height: 16),
-            TextField(controller: course, decoration: const InputDecoration(labelText: 'المادة (اختياري)')),
+            TextField(onChanged: (v) => course = v, decoration: const InputDecoration(labelText: 'المادة (اختياري)')),
             const SizedBox(height: 12),
-            TextField(controller: hall, decoration: const InputDecoration(labelText: 'القاعة (اختياري)')),
+            TextField(onChanged: (v) => hall = v, decoration: const InputDecoration(labelText: 'القاعة (اختياري)')),
             const SizedBox(height: 16),
             const Text('مدة الامتحان', style: TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
@@ -133,20 +154,18 @@ class _ProctorHomeState extends State<ProctorHome> {
         ),
       ),
     );
-    if (ok == true) unawaited(_open(course: course.text, hall: hall.text, duration: duration, bots: bots));
+    if (ok == true && mounted) await _open(course: course, hall: hall, duration: duration, bots: bots);
   }
 
-  bool _joining = false;
-
   Future<void> _join() async {
-    if (_joining) return;
-    final code = TextEditingController();
+    var code = '';
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('انضمام لجلسة'),
         content: TextField(
-          controller: code,
+          onChanged: (v) => code = v,
+          autofocus: true,
           keyboardType: TextInputType.number,
           maxLength: 6,
           decoration: const InputDecoration(labelText: 'رمز الجلسة (6 أرقام)'),
@@ -157,28 +176,26 @@ class _ProctorHomeState extends State<ProctorHome> {
         ],
       ),
     );
-    if (ok != true) return;
-    _joining = true;
-    try {
-      final r = await Api.instance.rpc('nz_session_join', {'p_token': _token, 'p_join_code': code.text.trim()});
-      if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: (r as Map)['id'] as String)));
-      unawaited(_load());
-    } catch (e) {
-      if (mounted) showError(context, e);
-    } finally {
-      _joining = false;
-    }
+    if (ok != true || !mounted) return;
+    await _enter(notFound: 'ما في جلسة مفتوحة بهالرمز. تأكد من الأرقام.', () async {
+      final r = await Api.instance.rpc('nz_session_join', {'p_token': _token, 'p_join_code': code.trim()});
+      return (r as Map)['id'] as String;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final acc = SessionStore.instance.current!.account;
     final fmt = DateFormat('h:mm a', 'ar');
     final today = DateFormat('EEEE، d/M', 'ar').format(DateTime.now());
     return Scaffold(
       appBar: AppBar(title: const NzBrand(), automaticallyImplyLeading: false, actions: [
-        Builder(builder: (c) => IconButton(icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(c).openEndDrawer())),
+        Builder(
+          builder: (c) => IconButton(
+            tooltip: 'القائمة',
+            icon: const Icon(Icons.menu_rounded),
+            onPressed: () => Scaffold.of(c).openEndDrawer(),
+          ),
+        ),
         const SizedBox(width: 4),
       ]),
       endDrawer: const AppMenu(),
@@ -190,7 +207,7 @@ class _ProctorHomeState extends State<ProctorHome> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(today, style: const TextStyle(color: Nz.muted, fontSize: 13.5)),
                 const SizedBox(height: 2),
-                Text('أهلاً ${acc.fullName}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                Text('أهلاً ${_account.fullName}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
               ]),
             ),
             const SizedBox(height: 18),
@@ -212,7 +229,7 @@ class _ProctorHomeState extends State<ProctorHome> {
                     icon: Icons.group_add_outlined,
                     title: 'انضمام برمز',
                     subtitle: 'شارك زميلك المراقبة',
-                    onTap: _join,
+                    onTap: _busy ? null : _join,
                   ),
                 ),
               ]),
@@ -220,6 +237,19 @@ class _ProctorHomeState extends State<ProctorHome> {
             const SizedBox(height: 26),
             if (_loading)
               const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: CircularProgressIndicator()))
+            else if (_failed && _sessions.isEmpty && _exams.isEmpty)
+              NzCard(
+                child: Column(children: [
+                  const Text('ما قدرنا نجيب جلساتك وامتحاناتك', textAlign: TextAlign.center, style: TextStyle(color: Nz.muted)),
+                  TextButton(
+                    onPressed: () {
+                      setState(() => _loading = true);
+                      _load();
+                    },
+                    child: const Text('جرّب مرة ثانية'),
+                  ),
+                ]),
+              )
             else ...[
               if (_sessions.isNotEmpty) ...[
                 const _Section('جلسات مفتوحة'),
@@ -229,10 +259,7 @@ class _ProctorHomeState extends State<ProctorHome> {
                     subtitle: s['status'] == 'running' ? 'جارٍ الآن' : 'قيد التحضير',
                     accent: s['status'] == 'running' ? Nz.green : Nz.navy,
                     icon: s['status'] == 'running' ? Icons.timer_outlined : Icons.how_to_reg_outlined,
-                    onTap: () async {
-                      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: s['id'] as String)));
-                      unawaited(_load());
-                    },
+                    onTap: () => _show(s['id'] as String),
                   ),
                 const SizedBox(height: 18),
               ],
@@ -291,7 +318,7 @@ class _Action extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       child: Container(
-        height: 132,
+        height: 72 + MediaQuery.textScalerOf(context).scale(60), // 132 at the normal text size
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           gradient: dark ? const LinearGradient(colors: [Nz.navy, Nz.navySoft], begin: Alignment.topRight, end: Alignment.bottomLeft) : null,
@@ -310,7 +337,8 @@ class _Action extends StatelessWidget {
             child: Icon(icon, color: dark ? Colors.white : Nz.navy),
           ),
           const Spacer(),
-          Text(title, style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(color: dark ? const Color(0xFFB9C3DC) : Nz.muted, fontSize: 12.5)),

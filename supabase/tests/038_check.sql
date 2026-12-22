@@ -1,5 +1,4 @@
--- New-phone flag and one-time codes. Everything is rolled back; CHECK_OK is swallowed.
--- Run on a database that has all migrations. Builds its own university, so it needs no existing data.
+-- New-phone flag and one-time activation codes. Everything is rolled back.
 do $t$
 declare
   i uuid; i2 uuid; ta text; tp text; tb text; r jsonb; st jsonb; v_sess uuid; v_code text; v_code2 text;

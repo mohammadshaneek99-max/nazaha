@@ -1,7 +1,5 @@
 -- 026: staff emails are never auto-enrolled as students
--- Previously any institution account became a student, which then blocked adding it as a proctor.
--- Now only student-looking emails auto-enrol; staff get NZ_STAFF_NOT_ADDED.
--- A mistakenly created student account with no sessions is converted when added as staff.
+-- Staff get NZ_STAFF_NOT_ADDED: an auto-created student account blocked adding them as proctors.
 
 create or replace function nazaha._patch(p_fn regprocedure, p_from text, p_to text) returns void
 language plpgsql set search_path to '' as $$

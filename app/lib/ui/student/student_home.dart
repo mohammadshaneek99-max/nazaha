@@ -24,17 +24,20 @@ class StudentHome extends StatefulWidget {
 class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   late final StudentController _c = StudentController(onSignedOut: signOutToLogin);
   late final QrToken _qr;
+
+  /// Kept here because the store is emptied while this screen is still on its way out.
+  late final Account _account;
   Timer? _ui;
   bool _showManual = false;
 
-  /// Until Apple grants the Assessment Mode entitlement, iOS relies on Guided Access.
-  /// The QR is withheld until it is on, so no student reaches the proctor able to leave the app.
+  /// iOS Guided Access; only the student can end it.
   bool _guided = false;
-  bool _checkingGuided = false;
 
-  /// Without a passcode iOS cannot tell a dark screen from leaving the app, and an honest student would
-  /// be reported. The QR waits until one is set.
+  /// Without a passcode iOS cannot tell a dark screen from leaving the app, and an honest student
+  /// would be reported, so no code is shown until one is set.
   bool _passcode = true;
+  bool _checkingDevice = false;
+  bool _wasLocked = false;
 
   /// First launch only: plain system prompts, no custom permissions screen.
   Future<void> _askSystemPermissions() async {
@@ -47,9 +50,9 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  Future<void> _checkGuided() async {
-    if (_checkingGuided) return;
-    _checkingGuided = true;
+  Future<void> _checkDevice() async {
+    if (_checkingDevice) return;
+    _checkingDevice = true;
     try {
       final on = await LockBridge.instance.guidedAccessOn();
       final pass = await LockBridge.instance.hasPasscode();
@@ -60,7 +63,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
         });
       }
     } finally {
-      _checkingGuided = false;
+      _checkingDevice = false;
     }
   }
 
@@ -68,14 +71,15 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     final s = SessionStore.instance.current!;
+    _account = s.account;
     _qr = QrToken(s.deviceId, s.qrSecret);
     WidgetsBinding.instance.addObserver(this);
     _c.addListener(_onChange);
     _c.start();
     _askSystemPermissions();
-    _checkGuided();
+    _checkDevice();
     _ui = Timer.periodic(const Duration(seconds: 1), (_) {
-      _checkGuided();
+      _checkDevice();
       if (mounted) setState(() {});
     });
   }
@@ -99,7 +103,12 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   }
 
   void _onChange() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final locked = _c.phase == StudentPhase.locked;
+    // The lock can arrive while the student is on another page, such as their record.
+    if (locked && !_wasLocked) Navigator.of(context).popUntil((r) => r.isFirst);
+    _wasLocked = locked;
+    setState(() {});
   }
 
   @override
@@ -107,7 +116,6 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     if (_c.phase == StudentPhase.locked) {
       return LockedScreen(controller: _c);
     }
-    final acc = SessionStore.instance.current!.account;
     final sess = _c.session;
     final checked = _c.phase == StudentPhase.checkedIn;
 
@@ -116,12 +124,13 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
       status = StatusPill('تم المسح${sess.seat != null ? ' · المقعد ${sess.seat}' : ''} — بانتظار بدء الامتحان',
           color: Nz.green, icon: Icons.check_circle_rounded);
     } else if (_c.phase == StudentPhase.ended) {
-      // Guided Access can only be ended by the student.
       status = _guided && Theme.of(context).platform == TargetPlatform.iOS
           ? const StatusPill('خلص الامتحان. للخروج: اكبس الزر الجانبي 3 مرات ثم «إنهاء»', color: Nz.green, icon: Icons.task_alt_rounded)
           : const StatusPill('خلص الامتحان، بالتوفيق', color: Nz.muted, icon: Icons.task_alt_rounded);
+    } else if (!_passcode) {
+      status = const SizedBox.shrink();
     } else if (!_c.online) {
-      status = const StatusPill('بلا إنترنت — المراقبة شغالة بالبلوتوث', color: Nz.amber, icon: Icons.wifi_off_rounded);
+      status = const StatusPill('بلا إنترنت، والرمز بيشتغل عادي', color: Nz.amber, icon: Icons.wifi_off_rounded);
     } else if (!ServerClock.synced) {
       status = const StatusPill('جارٍ مزامنة الوقت…', color: Nz.muted, icon: Icons.schedule_rounded);
     } else {
@@ -130,7 +139,13 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
 
     return Scaffold(
       appBar: AppBar(title: const NzBrand(), automaticallyImplyLeading: false, actions: [
-        Builder(builder: (c) => IconButton(icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(c).openEndDrawer())),
+        Builder(
+          builder: (c) => IconButton(
+            tooltip: 'القائمة',
+            icon: const Icon(Icons.menu_rounded),
+            onPressed: () => Scaffold.of(c).openEndDrawer(),
+          ),
+        ),
         const SizedBox(width: 4),
       ]),
       endDrawer: const AppMenu(),
@@ -143,65 +158,77 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
                 padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
                 borderColor: checked ? Nz.green : null,
                 child: Column(children: [
-                  Text(acc.fullName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                  Text(_account.fullName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
-                  Text(acc.number ?? '', textAlign: TextAlign.center,
+                  Text(_account.number ?? '', textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 15, color: Nz.muted, letterSpacing: 1.5, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 18),
-                  GestureDetector(
-                    onLongPress: () => setState(() => _showManual = !_showManual),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 250),
-                      child: !_passcode ? const _PasscodeNeeded() : QrImageView(
-                        key: ValueKey(_qr.qrPayload()),
-                        data: _qr.qrPayload(),
-                        size: 236,
-                        gapless: true,
-                        padding: EdgeInsets.zero,
-                        errorCorrectionLevel: QrErrorCorrectLevel.M,
-                        eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Nz.navy),
-                        dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Nz.navy),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    SizedBox(
-                      width: 16, height: 16,
-                      child: CircularProgressIndicator(
-                        value: _qr.secondsLeft / QrToken.stepSeconds, strokeWidth: 2.4,
-                        color: Nz.green, backgroundColor: Nz.border, strokeCap: StrokeCap.round),
-                    ),
-                    const SizedBox(width: 8),
-                    const Text('الرمز بيتجدد تلقائياً', style: TextStyle(color: Nz.muted, fontSize: 13)),
-                  ]),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOut,
-                    child: _showManual
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 18),
-                            child: Column(children: [
-                              const Text('الرمز اليدوي', style: TextStyle(color: Nz.muted, fontSize: 13)),
-                              Text(_qr.manualCode(),
-                                  style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 8, color: Nz.navy)),
-                            ]),
-                          )
-                        : const SizedBox(width: double.infinity),
-                  ),
+                  if (_passcode) ..._code() else const _PasscodeNeeded(),
                 ]),
               ),
             ),
             const SizedBox(height: 18),
             FadeSlideIn(delayMs: 80, child: Center(child: AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: status))),
-            const SizedBox(height: 14),
-            const Text('اضغط مطوّلاً على الرمز لإظهار الرمز اليدوي', textAlign: TextAlign.center,
-                style: TextStyle(color: Nz.gray, fontSize: 12.5)),
+            if (_passcode) ...const [
+              SizedBox(height: 14),
+              Text('اضغط مطوّلاً على الرمز لإظهار الرمز اليدوي',
+                  textAlign: TextAlign.center, style: TextStyle(color: Nz.muted, fontSize: 12.5)),
+            ],
           ]),
         ),
       ),
     );
   }
+
+  List<Widget> _code() => [
+        GestureDetector(
+          onLongPress: () => setState(() => _showManual = !_showManual),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: QrImageView(
+              key: ValueKey(_qr.qrPayload()),
+              data: _qr.qrPayload(),
+              size: 236,
+              gapless: true,
+              padding: EdgeInsets.zero,
+              semanticsLabel: 'رمز QR للمراقب',
+              errorCorrectionLevel: QrErrorCorrectLevel.M,
+              eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Nz.navy),
+              dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Nz.navy),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(
+              value: _qr.secondsLeft / QrToken.stepSeconds,
+              strokeWidth: 2.4,
+              color: Nz.green,
+              backgroundColor: Nz.border,
+              strokeCap: StrokeCap.round,
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Text('الرمز بيتجدد تلقائياً', style: TextStyle(color: Nz.muted, fontSize: 13)),
+        ]),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          child: _showManual
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: Column(children: [
+                    const Text('الرمز اليدوي', style: TextStyle(color: Nz.muted, fontSize: 13)),
+                    Text(_qr.manualCode(),
+                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 8, color: Nz.navy)),
+                  ]),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ];
 }
 
 class _PasscodeNeeded extends StatelessWidget {

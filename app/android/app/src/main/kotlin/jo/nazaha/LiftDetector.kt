@@ -1,15 +1,11 @@
 package jo.nazaha
 
-import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.sqrt
 
 /**
- * Tells a phone picked up from the desk apart from one lying on it. The lock-screen camera opens
- * without unlocking the phone, so the hand that lifts it is the only sign there is.
- *
- * Judges only a phone that was lying flat first: one in a pocket never counts. Bumping the desk
- * does not count either, because the tilt has to last. Same logic as LiftDetector in AppDelegate.swift.
+ * Notices a phone picked up from the desk. Only one that was lying flat first counts, and the tilt
+ * has to last, so pockets and bumps are ignored. Keep in step with LiftDetector in AppDelegate.swift.
  */
 class LiftDetector {
     companion object {
@@ -61,7 +57,7 @@ class LiftDetector {
 
     private fun angle(a: DoubleArray, b: DoubleArray): Double {
         val n = sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) * sqrt(b[0] * b[0] + b[1] * b[1] + b[2] * b[2])
-        if (abs(n) < 1e-6) return 0.0
+        if (n < 1e-6) return 0.0
         return Math.toDegrees(acos(((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / n).coerceIn(-1.0, 1.0)))
     }
 }

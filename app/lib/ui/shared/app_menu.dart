@@ -35,26 +35,29 @@ class AppMenu extends StatelessWidget {
             ]),
           ),
           const Divider(),
-          FutureBuilder<String?>(
-            future: SessionStore.instance.ownerToken,
-            builder: (c, snap) => snap.data == null
-                ? const SizedBox.shrink()
-                : _item(context, Icons.admin_panel_settings_outlined, 'لوحة الإدارة', () => _push(context, const OwnerScreen())),
+          Expanded(
+            child: ListView(padding: EdgeInsets.zero, children: [
+              FutureBuilder<String?>(
+                future: SessionStore.instance.ownerToken,
+                builder: (c, snap) => snap.data == null
+                    ? const SizedBox.shrink()
+                    : _item(context, Icons.admin_panel_settings_outlined, 'لوحة المالك', () => _push(context, const OwnerScreen())),
+              ),
+              if (acc?.isStudent == true)
+                _item(context, Icons.history_edu_outlined, 'سجل امتحاناتي والاعتراض', () => _push(context, const RecordScreen())),
+              _item(context, Icons.account_circle_outlined, 'الحساب', () => _push(context, const AccountScreen())),
+              if (acc?.isStudent == true && Theme.of(context).platform == TargetPlatform.android)
+                _item(context, Icons.lock_outline, 'القفل الكامل (اختياري)', () => _push(context, const PermissionsScreen())),
+              _item(context, Icons.privacy_tip_outlined, 'سياسة الخصوصية', () => _push(context, const LegalScreen(kind: LegalKind.privacy))),
+              _item(context, Icons.description_outlined, 'شروط الاستخدام', () => _push(context, const LegalScreen(kind: LegalKind.terms))),
+              _item(context, Icons.help_outline, 'المساعدة', () => _push(context, const LegalScreen(kind: LegalKind.help))),
+              _item(context, Icons.delete_outline, 'حذف الحساب', () => _delete(context), color: Nz.red),
+              _item(context, Icons.logout, 'تسجيل الخروج', () => _logout(context)),
+            ]),
           ),
-          if (acc?.isStudent == true)
-            _item(context, Icons.history_edu_outlined, 'سجل امتحاناتي والاعتراض', () => _push(context, const RecordScreen())),
-          _item(context, Icons.account_circle_outlined, 'الحساب', () => _push(context, const AccountScreen())),
-          if (acc?.isStudent == true && Theme.of(context).platform == TargetPlatform.android)
-            _item(context, Icons.lock_outline, 'القفل الكامل (اختياري)', () => _push(context, const PermissionsScreen())),
-          _item(context, Icons.privacy_tip_outlined, 'سياسة الخصوصية', () => _push(context, const LegalScreen(kind: LegalKind.privacy))),
-          _item(context, Icons.description_outlined, 'شروط الاستخدام', () => _push(context, const LegalScreen(kind: LegalKind.terms))),
-          _item(context, Icons.help_outline, 'المساعدة', () => _push(context, const LegalScreen(kind: LegalKind.help))),
-          _item(context, Icons.delete_outline, 'حذف الحساب', () => _delete(context), color: Nz.red),
-          _item(context, Icons.logout, 'تسجيل الخروج', () => _logout(context)),
-          const Spacer(),
           Padding(
             padding: const EdgeInsets.all(20),
-            child: Text('نزاهة · ${acc?.institutionName ?? ''}', style: const TextStyle(color: Nz.gray, fontSize: 12)),
+            child: Text('نزاهة · ${acc?.institutionName ?? ''}', style: const TextStyle(color: Nz.muted, fontSize: 12)),
           ),
         ]),
       ),
@@ -103,7 +106,10 @@ class AppMenu extends StatelessWidget {
       await Api.instance.rpc('nz_delete_account', {'p_token': SessionStore.instance.current!.token});
       await signOutToLogin();
     } catch (e) {
-      if (context.mounted) showError(context, e);
+      if (!context.mounted) return;
+      showError(context, e);
+      // The open menu would cover the message.
+      Navigator.of(context).pop();
     }
   }
 }
@@ -117,7 +123,15 @@ class AccountScreen extends StatefulWidget {
 class _AccountScreenState extends State<AccountScreen> {
   final _old = TextEditingController();
   final _new = TextEditingController();
+  final _account = SessionStore.instance.current!.account;
   bool _busy = false;
+
+  @override
+  void dispose() {
+    _old.dispose();
+    _new.dispose();
+    super.dispose();
+  }
 
   Future<void> _change() async {
     setState(() => _busy = true);
@@ -139,7 +153,6 @@ class _AccountScreenState extends State<AccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final a = SessionStore.instance.current!.account;
     Widget row(String k, String? v) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(children: [
@@ -150,15 +163,18 @@ class _AccountScreenState extends State<AccountScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('الحساب')),
       body: ListView(padding: const EdgeInsets.all(24), children: [
-        row('الاسم', a.fullName),
+        row('الاسم', _account.fullName),
         const Divider(),
-        row('الرقم الجامعي', a.number),
+        row('الرقم الجامعي', _account.number),
         const Divider(),
-        row('الكلية', a.faculty),
+        row('الكلية', _account.faculty),
         const Divider(),
-        row('الجامعة', a.institutionName),
+        row('الجامعة', _account.institutionName),
         const SizedBox(height: 32),
-        const Text('تغيير كلمة المرور', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        const Text('تغيير كلمة مرور نزاهة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        const SizedBox(height: 4),
+        const Text('لمن بيدخل بالرقم الجامعي. إذا بتدخل بحساب مايكروسوفت، كلمة مرورك بتتغيّر من الجامعة.',
+            style: TextStyle(color: Nz.muted, fontSize: 13, height: 1.5)),
         const SizedBox(height: 12),
         TextField(controller: _old, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور الحالية')),
         const SizedBox(height: 12),

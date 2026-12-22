@@ -1,12 +1,5 @@
--- =====================================================================
 -- 010: lock from check-in, and shutdown detection
---  1. Phones lock at check-in, before the exam starts. A device still reporting
---     unlocked one minute after check-in shows red `not_locked`; exit and
---     shutdown events count from check-in as well.
---  2. iOS gives no shutdown callback, so a dark iPhone screen shows amber
---     `asleep_check` rather than green.
---  3. A device that comes back mid-exam without approval shows red `unexpected_shutdown`.
--- =====================================================================
+-- iOS has no shutdown callback, so a dark iPhone screen shows amber `asleep_check`.
 
 create or replace function nazaha.student_status(ss nazaha.session_students, s nazaha.sessions)
 returns text language plpgsql stable set search_path = '' as $$
@@ -29,7 +22,6 @@ begin
     return 'ready';
   end if;
 
-  -- running
   if not v_fresh then
     if ss.last_status = 'screen_off' then
       if ss.excused is not true

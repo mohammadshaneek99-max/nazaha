@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,21 +27,25 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  /// Set once the student needs the number-and-password form; null shows the address step.
+  final _email = TextEditingController();
+  final _id = TextEditingController();
+  final _pw = TextEditingController();
+  Timer? _retry;
+  int _tries = 0;
+
+  /// The number-and-password form is open for this university.
   LoginRoute? _form;
-  bool _busy = false;
 
   /// The address step, for universities the Microsoft button does not cover.
   bool _otherWay = false;
+  bool _busy = false;
+  bool _hidePw = true;
 
   @override
   void initState() {
     super.initState();
     _loadConfig();
   }
-
-  Timer? _retry;
-  int _tries = 0;
 
   @override
   void dispose() {
@@ -51,17 +56,17 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  /// Retried a few times: on a weak connection the demo buttons and sign-in settings would otherwise never load.
+  /// Retried: on a weak connection the demo buttons and sign-in settings would otherwise never load.
   Future<void> _loadConfig() async {
+    final hadMicrosoft = AppConfig.microsoftEnabled;
     final ok = await RemoteConfig.refresh();
     if (!mounted) return;
-    setState(() {});
+    setState(() {
+      // The address field must not vanish under a student who is typing in it.
+      if (!hadMicrosoft && _email.text.isNotEmpty) _otherWay = true;
+    });
     if (!ok && ++_tries < 6) _retry = Timer(const Duration(seconds: 3), _loadConfig);
   }
-
-  final _email = TextEditingController();
-  final _id = TextEditingController();
-  final _pw = TextEditingController();
 
   Future<void> _done(Map<String, dynamic> res) async {
     final s = await SessionStore.instance.saveLogin(res);
@@ -80,31 +85,23 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
-    LoginRoute route;
     try {
-      route = await LoginRoute.of(email);
+      final route = await LoginRoute.of(email);
+      if (!mounted) return;
+      if (route.method == LoginMethod.microsoft && AppConfig.microsoftEnabled) {
+        await _microsoftLogin(route, email);
+      } else {
+        setState(() {
+          _form = route;
+          _id.text = email;
+        });
+      }
     } on UniversityNotJoined catch (e) {
-      if (mounted) {
-        showInfo(context, e.message);
-        setState(() => _busy = false);
-      }
-      return;
-    } on ApiError catch (e) {
-      if (mounted) {
-        showError(context, e);
-        setState(() => _busy = false);
-      }
-      return;
-    }
-    if (!mounted) return;
-    if (route.method == LoginMethod.microsoft && AppConfig.microsoftEnabled) {
-      await _microsoftLogin(route, email);
-    } else {
-      setState(() {
-        _busy = false;
-        _form = route;
-        _id.text = email;
-      });
+      if (mounted) showInfo(context, e.message);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -112,10 +109,12 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _byNumber() async {
     final all = AppConfig.universities;
     if (all.length < 2) {
-      setState(() => _form = LoginRoute.byNumber(name: all.isEmpty ? null : all.first.name));
+      setState(() => _form = all.isEmpty
+          ? LoginRoute.byNumber()
+          : LoginRoute.byNumber(institution: all.first.code, name: all.first.name));
       return;
     }
-    final picked = await showModalBottomSheet<({String code, String name})>(
+    final picked = await showModalBottomSheet<({String code, String name, bool microsoft})>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -138,21 +137,26 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _passwordLogin() async {
-    final route = _form ?? LoginRoute.byNumber();
-    if (_id.text.trim().isEmpty || _pw.text.isEmpty) return;
+    final route = _form;
+    // The keyboard's "done" key can still fire while a sign-in is running.
+    if (route == null || _busy) return;
+    if (_identifier.isEmpty || _pw.text.isEmpty) {
+      showInfo(context, 'اكتب رقمك الجامعي وكلمة المرور');
+      return;
+    }
     setState(() => _busy = true);
     try {
       final res = await Api.instance.rpc('nz_login', {
         'p_institution': route.institution,
-        'p_identifier': _id.text.trim(),
+        'p_identifier': _identifier,
         'p_password': _pw.text,
         'p_device': await deviceMeta(),
       });
       await _done(Map<String, dynamic>.from(res as Map));
-    } on ApiError catch (e) {
+    } catch (e) {
       if (!mounted) return;
-      if (e.code == 'NZ_NEEDS_ACTIVATION') {
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => ActivateScreen(number: _number, institution: route.institution)));
+      if (e is ApiError && e.code == 'NZ_NEEDS_ACTIVATION') {
+        _activate(route);
       } else {
         showError(context, e);
       }
@@ -161,12 +165,29 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Activation takes the student number only, never an address.
+  void _activate(LoginRoute route) {
+    if (AppConfig.microsoftEnabled && AppConfig.universities.any((u) => u.code == route.institution && u.microsoft)) {
+      showInfo(context, 'طلاب جامعتك بيدخلوا بحساب مايكروسوفت، بدون تفعيل');
+      setState(() {
+        _form = null;
+        _otherWay = false;
+      });
+      return;
+    }
+    final number = RegExp(r'^\d+$').hasMatch(_identifier) ? _identifier : null;
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => ActivateScreen(number: number, institution: route.institution)));
+  }
+
+  String get _identifier => latinDigits(_id.text.trim());
+
   Future<void> _demoLogin(String role) async {
     setState(() => _busy = true);
     try {
       final res = await Api.instance.rpc('nz_demo_login', {'p_role': role, 'p_device': await deviceMeta()});
       await _done(Map<String, dynamic>.from(res as Map));
-    } on ApiError catch (e) {
+    } catch (e) {
       if (mounted) showError(context, e);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -179,7 +200,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   String _clip(Object? v) {
-    // Microsoft's messages can contain the address that was typed; the log must not.
+    // Microsoft's messages can contain the address that was typed.
     final t = (v ?? '').toString().replaceAll(RegExp(r'[^\s@<>"\x27]+@[^\s@<>"\x27]+'), '***');
     return t.length > 400 ? t.substring(0, 400) : t;
   }
@@ -192,7 +213,11 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (c) => AlertDialog(
         title: const Text('ما زبط الدخول بحساب الجامعة'),
         content: SingleChildScrollView(
-          child: Text('صوّر هاي الشاشة وابعثها للدعم.\n\n$code\n${_clip(message)}', textDirection: TextDirection.ltr),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('صوّر هاي الشاشة وابعثها للدعم.'),
+            const SizedBox(height: 12),
+            Text('$code\n${_clip(message)}', textDirection: TextDirection.ltr, style: const TextStyle(color: Nz.muted, fontSize: 13)),
+          ]),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام'))],
       ),
@@ -232,6 +257,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } on MsAuthError catch (e) {
       if (e.cancelled) {
         _log('ms_cancelled');
+      } else if (e.code == 'token_network') {
+        _log('ms_auth_error', {'code': e.code});
+        if (mounted) showError(context, ApiError('NZ_NETWORK', network: true));
       } else {
         await _msFailed('ms_auth_error', e.code, e.message);
       }
@@ -241,7 +269,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final d = e.platformErrorDetails;
       await _msFailed('ms_auth_error', '${e.code} ${d.code ?? ''} ${d.error ?? ''}', '${e.message ?? ''} ${d.errorDescription ?? ''}');
     } on TimeoutException {
-      await _msFailed('ms_timeout', 'timeout', 'ما رجع رد من صفحة Microsoft');
+      await _msFailed('ms_timeout', 'timeout', 'no reply from the Microsoft page');
     } catch (e) {
       await _msFailed('ms_unknown_error', e.runtimeType.toString(), e.toString());
     } finally {
@@ -249,33 +277,43 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  /// Activation needs the student number, not an address.
-  String? get _number => RegExp(r'^\d+$').hasMatch(_id.text.trim()) ? _id.text.trim() : null;
-
-  bool _hidePw = true;
-
-  /// The logo stays on its blue and never scrolls: the header takes whatever the form leaves free, so
-  /// opening the keyboard shrinks it instead of pushing it over the form.
+  /// The header takes whatever height the form leaves free, so the keyboard shrinks it and the form
+  /// never slides over the logo.
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        // Shows only behind the keyboard's rounded corners, where the panel should seem to go on.
-        backgroundColor: MediaQuery.viewInsetsOf(context).bottom > 0 ? Colors.white : Nz.navy,
-        body: ColoredBox(
-          color: Nz.navy,
-          child: LayoutBuilder(
-          builder: (context, box) {
-            final top = MediaQuery.paddingOf(context).top;
-            return Column(children: [
-              const Expanded(child: _Header()),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: box.maxHeight - top - _Header.minHeight),
-                child: FadeSlideIn(delayMs: 100, child: _panel()),
-              ),
-            ]);
-          },
+    final firstStep = _form == null && !(_otherWay && AppConfig.microsoftEnabled);
+    return PopScope(
+      canPop: firstStep,
+      // Android's back button returns to the previous step.
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || _busy) return;
+        setState(() {
+          if (_form == null) _otherWay = false;
+          _form = null;
+        });
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light.copyWith(
+          systemNavigationBarColor: Colors.white,
+          systemNavigationBarIconBrightness: Brightness.dark,
+        ),
+        child: Scaffold(
+          // Shows only behind the keyboard's rounded corners, where the panel should seem to go on.
+          backgroundColor: MediaQuery.viewInsetsOf(context).bottom > 0 ? Colors.white : Nz.navy,
+          body: ColoredBox(
+            color: Nz.navy,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final top = MediaQuery.paddingOf(context).top;
+                return Column(children: [
+                  const Expanded(child: _Header()),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: math.max(0.0, box.maxHeight - top - _Header.minHeight)),
+                    child: FadeSlideIn(delayMs: 100, child: _panel()),
+                  ),
+                ]);
+              },
+            ),
           ),
         ),
       ),
@@ -353,6 +391,7 @@ class _LoginScreenState extends State<LoginScreen> {
               labelText: 'كلمة مرور نزاهة',
               prefixIcon: const Icon(Icons.lock_outline_rounded),
               suffixIcon: IconButton(
+                tooltip: _hidePw ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
                 icon: Icon(_hidePw ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Nz.muted),
                 onPressed: () => setState(() => _hidePw = !_hidePw),
               ),
@@ -362,7 +401,7 @@ class _LoginScreenState extends State<LoginScreen> {
           PrimaryButton('دخول', busy: _busy, onPressed: _passwordLogin),
           const SizedBox(height: 4),
           TextButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ActivateScreen(number: _number, institution: _form!.institution))),
+            onPressed: _busy ? null : () => _activate(_form!),
             child: const Text('أول مرة؟ فعّل حسابك', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
           ),
           ..._demo(),

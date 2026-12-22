@@ -9,11 +9,12 @@ import '../../core/ble.dart';
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
-import 'hall_scan_screen.dart' show ScanHealthNotice;
+import 'hall_scan_screen.dart' show FillColumn, ScanHealthNotice;
 
 /// Body sweep: the proctor passes the phone from shoulder to knee. Two signals:
 ///  1. Magnetometer delta from the calibration baseline (speakers carry magnets even when off).
 ///  2. Any very close Bluetooth device that is not a Nazaha beacon.
+/// Phones without a magnetometer sweep with the second signal alone.
 class SweepScreen extends StatefulWidget {
   final ProctorController controller;
   final String accountId;
@@ -32,6 +33,7 @@ class _SweepScreenState extends State<SweepScreen> {
   StreamSubscription<MagnetometerEvent>? _magSub;
   final List<double> _calib = [];
   double? _baseline;
+  bool _noMagnetometer = false;
   double _current = 0;
   double _peak = 0;
   final Map<String, int> _bleClose = {}; // device id -> strongest RSSI
@@ -39,23 +41,30 @@ class _SweepScreenState extends State<SweepScreen> {
   bool _saving = false;
   DateTime? _lastBuzz;
 
+  bool get _calibrating => _baseline == null && !_noMagnetometer;
+
   @override
   void initState() {
     super.initState();
-    _magSub = magnetometerEventStream(samplingPeriod: SensorInterval.gameInterval).listen(_onMag, onError: (_) {});
-    BleService.instance.startScan(onDevice: (d) {
-      if (d.rssi < bleCloseRssi) return;
-      if (NzBeacon.parse(d) != null) return;
-      if (_baseline == null) return;
-      _bleClose[d.id] = math.max(_bleClose[d.id] ?? -200, d.rssi);
-      if (!_detected) _flag();
-    });
+    _magSub = magnetometerEventStream(samplingPeriod: SensorInterval.gameInterval).listen(
+      _onMag,
+      onError: (_) => setState(() => _noMagnetometer = true),
+    );
+    BleService.instance.startScan(
+      onDevice: (d) {
+        // iOS reports 127 when it could not measure the signal.
+        if (_calibrating || d.rssi < bleCloseRssi || d.rssi >= 0) return;
+        if (NzBeacon.parse(d) != null) return;
+        _bleClose[d.id] = math.max(_bleClose[d.id] ?? d.rssi, d.rssi);
+        if (!_detected) _flag();
+      },
+      onBeacon: widget.controller.handleBeacon,
+    );
   }
 
   @override
   void dispose() {
     _magSub?.cancel();
-    BleService.instance.stopScan();
     widget.controller.resumeBeaconScan();
     super.dispose();
   }
@@ -65,12 +74,12 @@ class _SweepScreenState extends State<SweepScreen> {
     if (_baseline == null) {
       _calib.add(mag);
       if (_calib.length >= 40) {
-        // Median of the first ~2 s is the hall's ambient field.
+        // Median of the first readings: the hall's own field.
         final s = [..._calib]..sort();
         _baseline = s[s.length ~/ 2];
         HapticFeedback.lightImpact();
       }
-      if (mounted) setState(() {});
+      setState(() {});
       return;
     }
     final diff = (mag - _baseline!).abs();
@@ -78,13 +87,12 @@ class _SweepScreenState extends State<SweepScreen> {
     if (_current > _peak) _peak = _current;
     if (_current > magThreshold && !_detected) _flag();
     if (_current > magThreshold * 0.6) _buzz();
-    if (mounted) setState(() {});
+    setState(() {});
   }
 
   void _flag() {
-    _detected = true;
     HapticFeedback.heavyImpact();
-    if (mounted) setState(() {});
+    setState(() => _detected = true);
   }
 
   void _buzz() {
@@ -113,64 +121,65 @@ class _SweepScreenState extends State<SweepScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final calibrating = _baseline == null;
+    final calibrating = _calibrating;
     final level = (_current / magThreshold).clamp(0.0, 1.0);
-    final color = _detected
-        ? Nz.red
-        : Color.lerp(Nz.green, Nz.amber, level) ?? Nz.green;
+    final color = _detected ? Nz.red : Color.lerp(Nz.green, Nz.amber, level)!;
 
     return Scaffold(
       appBar: AppBar(title: Text('${widget.name}${widget.seat != null ? ' · ${widget.seat}' : ''}')),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(children: [
-            ValueListenableBuilder<ScanHealth>(
-              valueListenable: BleService.instance.scanHealth,
-              builder: (_, health, __) => ScanHealthNotice(health),
-            ),
-            Text(
-              calibrating ? 'ثبّت الهاتف بعيداً عن الطالب للمعايرة...' : 'مرّر الهاتف من الكتف إلى الركبة',
-              style: const TextStyle(color: Nz.muted, fontSize: 15),
+        child: FillColumn(children: [
+          ValueListenableBuilder<ScanHealth>(
+            valueListenable: BleService.instance.scanHealth,
+            builder: (_, health, __) => ScanHealthNotice(health),
+          ),
+          Text(
+            calibrating ? 'ثبّت الهاتف بعيداً عن الطالب للمعايرة...' : 'مرّر الهاتف من الكتف إلى الركبة',
+            style: const TextStyle(color: Nz.muted, fontSize: 15),
+            textAlign: TextAlign.center,
+          ),
+          if (_noMagnetometer)
+            const Text(
+              'جوالك ما فيه حسّاس مغناطيس، فالفحص بيلقط الأجهزة الشغّالة بس.',
+              style: TextStyle(color: Nz.amber, fontSize: 13.5),
               textAlign: TextAlign.center,
             ),
-            const Spacer(),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: 240, height: 240,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: _detected ? Nz.red : color.withValues(alpha: 0.08 + level * 0.25),
-                border: Border.all(color: calibrating ? Nz.border : color, width: 6),
-              ),
-              alignment: Alignment.center,
-              child: calibrating
-                  ? const SizedBox(width: 36, height: 36, child: CircularProgressIndicator(strokeWidth: 3))
-                  : _detected
-                      ? const Text('تم رصد جهاز', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700))
-                      : Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text('${(level * 100).round()}٪', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: color)),
-                          const Text('قوة الإشارة', style: TextStyle(color: Nz.muted)),
-                        ]),
+          const Spacer(),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            width: 240, height: 240,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _detected ? Nz.red : color.withValues(alpha: 0.08 + level * 0.25),
+              border: Border.all(color: calibrating ? Nz.border : color, width: 6),
             ),
-            const SizedBox(height: 20),
-            if (_detected)
-              Text(
-                [
-                  if (_peak > magThreshold) 'مغناطيسي ${_peak.toStringAsFixed(0)} µT',
-                  if (_bleClose.isNotEmpty) 'أجهزة قريبة منه: ${_bleClose.length}',
-                ].join(' · '),
-                style: const TextStyle(color: Nz.red),
-              ),
-            const Spacer(),
-            PrimaryButton('تم', busy: _saving, onPressed: calibrating ? null : () => _finish(_detected)),
-            if (_detected)
-              TextButton(
-                onPressed: _saving ? null : () => _finish(false),
-                child: const Text('لا يوجد شيء (إنذار خاطئ)', style: TextStyle(color: Nz.muted)),
-              ),
-          ]),
-        ),
+            alignment: Alignment.center,
+            child: calibrating
+                ? const SizedBox(width: 36, height: 36, child: CircularProgressIndicator(strokeWidth: 3))
+                : _detected
+                    ? const Text('تم رصد جهاز', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700))
+                    : Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text('${(level * 100).round()}٪', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: color)),
+                        const Text('قوة الإشارة', style: TextStyle(color: Nz.muted)),
+                      ]),
+          ),
+          const SizedBox(height: 20),
+          if (_detected)
+            Text(
+              [
+                if (_peak > magThreshold) 'مغناطيسي ${_peak.toStringAsFixed(0)} µT',
+                if (_bleClose.isNotEmpty) 'أجهزة قريبة منه: ${_bleClose.length}',
+              ].join(' · '),
+              style: const TextStyle(color: Nz.red),
+            ),
+          const Spacer(),
+          PrimaryButton(_detected ? 'سجّل إنه معه جهاز' : 'تم', busy: _saving, onPressed: calibrating ? null : () => _finish(_detected)),
+          if (_detected)
+            TextButton(
+              onPressed: _saving ? null : () => _finish(false),
+              child: const Text('لا يوجد شيء (إنذار خاطئ)', style: TextStyle(color: Nz.muted)),
+            ),
+        ]),
       ),
     );
   }

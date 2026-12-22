@@ -1,8 +1,6 @@
 -- 014: Microsoft (Entra ID) sign-in
---  * Each institution has a tenant id; tokens must be issued by it.
---  * The email must be on the institution domain (or a subdomain), which excludes tenant guests.
---  * ms_auto_enroll creates a student account on first sign-in.
---    Staff are never auto-created; an administrator adds them by email.
+-- The email must be on the institution domain (or a subdomain), which excludes tenant guests.
+-- ms_auto_enroll creates students on first sign-in; an administrator adds staff by email.
 
 alter table nazaha.institutions add column if not exists ms_tenant_id text;
 alter table nazaha.institutions add column if not exists ms_auto_enroll boolean not null default false;

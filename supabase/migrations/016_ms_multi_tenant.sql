@@ -1,5 +1,5 @@
 -- 016: multiple tenants and email domains per institution
--- (HU uses separate student and staff tenants): ms_tenant_id becomes ms_tenant_ids, plus ms_domains.
+-- HU has separate student and staff tenants.
 
 alter table nazaha.institutions add column if not exists ms_tenant_ids text[] not null default '{}';
 alter table nazaha.institutions add column if not exists ms_domains text[] not null default '{}';

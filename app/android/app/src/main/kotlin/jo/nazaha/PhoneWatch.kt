@@ -15,8 +15,7 @@ import org.json.JSONObject
 
 /**
  * Signs that a phone is being used without being unlocked: lifted off the desk, back camera on,
- * screen left on, or a call. Each asks the proctor to look; none of them accuses the student.
- * No permission is needed for any of these, and no picture, sound or number is read.
+ * screen left on, or a call. None needs a permission; no picture, sound or number is read.
  */
 class PhoneWatch(
     private val ctx: Context,
@@ -38,6 +37,7 @@ class PhoneWatch(
     private val lastAt = HashMap<String, Long>()
     private var started = false
     private var callTicks = 0
+    private val openBack = HashSet<String>()
 
     private val motion = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
@@ -52,10 +52,14 @@ class PhoneWatch(
     private val cameraWatch = object : CameraManager.AvailabilityCallback() {
         override fun onCameraUnavailable(id: String) {
             // The front camera is skipped: the phone itself uses it to recognise its owner.
-            if (facesBack(id)) { main.removeCallbacks(cameraOn); main.postDelayed(cameraOn, CAMERA_MS) }
+            if (facesBack(id) && openBack.add(id)) {
+                main.removeCallbacks(cameraOn)
+                main.postDelayed(cameraOn, CAMERA_MS)
+            }
         }
         override fun onCameraAvailable(id: String) {
-            if (facesBack(id)) main.removeCallbacks(cameraOn)
+            // Registering reports every free camera too; those must not cancel one that is open.
+            if (openBack.remove(id) && openBack.isEmpty()) main.removeCallbacks(cameraOn)
         }
     }
 
@@ -80,6 +84,7 @@ class PhoneWatch(
         started = false
         sensors.unregisterListener(motion)
         try { cameras.unregisterAvailabilityCallback(cameraWatch) } catch (_: Exception) {}
+        openBack.clear()
         main.removeCallbacks(cameraOn)
         main.removeCallbacks(lit)
     }

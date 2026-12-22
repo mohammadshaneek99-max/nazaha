@@ -10,8 +10,8 @@ import '../../main.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// Platform-owner console: per-institution usage (the basis for licence billing).
-/// Uses its own owner token, separate from the signed-in student session.
+/// Platform-owner console: usage per institution, the basis for billing.
+/// Uses its own owner token, separate from the signed-in account.
 class OwnerScreen extends StatefulWidget {
   const OwnerScreen({super.key});
 
@@ -34,16 +34,18 @@ class _OwnerScreenState extends State<OwnerScreen> {
   Future<String?> _token() => SessionStore.instance.ownerToken;
 
   Future<void> _load() async {
+    final days = _days;
     setState(() => _error = null);
     try {
       final t = await _token();
       if (t == null) throw ApiError('NZ_FORBIDDEN');
       final to = DateTime.now();
-      final from = to.subtract(Duration(days: _days));
+      final from = to.subtract(Duration(days: days));
       String d(DateTime x) => '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
       final r = await Api.instance.rpc('nz_owner_overview', {'p_token': t, 'p_from': d(from), 'p_to': d(to)});
       await RemoteConfig.refresh();
-      if (mounted) setState(() => _data = Map<String, dynamic>.from(r as Map));
+      // A slower answer for another period must not replace the chosen one.
+      if (mounted && days == _days) setState(() => _data = Map<String, dynamic>.from(r as Map));
     } catch (e) {
       if (!mounted) return;
       if (e is ApiError && e.code == 'NZ_FORBIDDEN') await SessionStore.instance.clearOwner();
@@ -132,7 +134,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
       backgroundColor: Nz.surface,
       appBar: AppBar(
         title: const Text('لوحة المالك'),
-        actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))],
+        actions: [IconButton(tooltip: 'تحديث', onPressed: _load, icon: const Icon(Icons.refresh))],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addInstitution,

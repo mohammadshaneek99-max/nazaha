@@ -23,8 +23,11 @@ abstract final class DeviceKind {
     0x012D: 'جهاز Sony',
     0x0CCB: 'جهاز Nothing',
     // Hearing-aid makers: the proctor should ask before treating it as cheating
-    0x0067: _hearing,
-    0x0282: _hearing,
+    0x0067: _hearing, // GN Hearing
+    0x00BA: _hearing, // Starkey
+    0x0107: _hearing, // Demant (Oticon)
+    0x01E0: _hearing, // WS Audiology (Widex, Signia)
+    0x0282: _hearing, // Sonova (Phonak)
     // Phones
     0x0075: 'جوال سامسونج',
     0x00E0: 'جوال أندرويد',
@@ -49,12 +52,12 @@ abstract final class DeviceKind {
       _earbuds,
       true,
     ),
-    (RegExp(r'watch|band|ساعة|fitbit|amazfit'), 'ساعة ذكية', true),
+    (RegExp(r'watch|band\b|ساعة|fitbit|amazfit'), 'ساعة ذكية', true),
     (RegExp(r'iphone'), 'آيفون', true),
     (RegExp(r'ipad|\btab\b|tablet|galaxy tab|matepad'), 'تابلت', true),
     (
       RegExp(r'macbook|imac|laptop|notebook|desktop|\bpc\b|thinkpad|surface|vivobook|zenbook|ideapad|inspiron|latitude|'
-          r'pavilion|elitebook|galaxy book|legion|rog|predator|aspire|dell|lenovo|\bhp\b|asus|acer|msi'),
+          r'pavilion|elitebook|galaxy book|legion|\brog\b|predator|aspire|dell|lenovo|\bhp\b|asus|\bacer\b|\bmsi\b'),
       'لابتوب / كمبيوتر',
       true,
     ),

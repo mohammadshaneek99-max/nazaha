@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Credentials persisted in the platform keystore.
 class Account {
   final String id;
   final String role; // student | proctor | admin | dean
@@ -25,7 +24,6 @@ class Account {
   });
 
   bool get isStudent => role == 'student';
-  bool get isStaff => role == 'proctor' || role == 'admin';
 
   factory Account.fromLogin(Map<String, dynamic> j) {
     final a = j['account'] as Map<String, dynamic>;
@@ -73,6 +71,7 @@ class SessionData {
   SessionData({required this.token, required this.deviceId, required this.qrSecret, required this.account});
 }
 
+/// The signed-in account and its credentials, kept in the platform keystore.
 class SessionStore {
   SessionStore._();
   static final SessionStore instance = SessionStore._();
@@ -124,13 +123,14 @@ class SessionStore {
   Future<void> clearOwner() => _storage.delete(key: 'nz_owner_token');
 
   Future<void> clear() async {
-    current = null;
     for (final k in ['nz_token', 'nz_device', 'nz_secret', 'nz_account', 'nz_owner_token']) {
       await _storage.delete(key: k);
     }
+    // Last: the screen being left still reads it.
+    current = null;
   }
 
-  // Bumped to v3 so existing Android installs are prompted for Bluetooth and notifications.
+  // Raise the version in the key to ask every phone again.
   Future<bool> get permissionsDone async => (await _storage.read(key: 'nz_perms_done_v3')) == '1';
   Future<void> setPermissionsDone() => _storage.write(key: 'nz_perms_done_v3', value: '1');
 }

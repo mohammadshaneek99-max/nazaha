@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../core/api.dart';
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// Checks in a student who has no working phone. The name is shown first, so a mistyped number
-/// is noticed before it is recorded for somebody else.
+/// Checks in a student who has no working phone. The name is shown first, to catch a mistyped number.
 class NoDeviceScreen extends StatefulWidget {
   final ProctorController controller;
   const NoDeviceScreen({super.key, required this.controller});
@@ -33,7 +33,12 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
     try {
       await action();
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (!mounted) return;
+      if (e is ApiError && e.code == 'NZ_NOT_FOUND') {
+        showInfo(context, 'ما في طالب بهالرقم. تأكد من الرقم الجامعي.');
+      } else {
+        showError(context, e);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -44,7 +49,8 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
         if (number.isEmpty) return;
         FocusScope.of(context).unfocus();
         final s = await widget.controller.findStudent(number);
-        if (!mounted) return;
+        // Edited while the search was running: this name belongs to the old number.
+        if (!mounted || _number.text.trim() != number) return;
         setState(() => _student = s);
       });
 
@@ -95,7 +101,7 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
                 ChoiceChip(label: Text(r), selected: _reason == r, onSelected: (_) => setState(() => _reason = r)),
             ]),
             const SizedBox(height: 16),
-            const Text('حط جواله مطفي على طاولتك.', style: TextStyle(color: Nz.muted, fontSize: 13)),
+            const Text('إذا معه جوال، حطه مطفي على طاولتك.', style: TextStyle(color: Nz.muted, fontSize: 13)),
             const SizedBox(height: 16),
             PrimaryButton('تسجيل', busy: _busy, onPressed: _save),
           ],

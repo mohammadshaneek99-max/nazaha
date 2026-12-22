@@ -34,7 +34,7 @@ class AppConfig {
   static bool get showDemo => institution == 'demo' || demoButton;
 
   /// Joined universities, for students who sign in by number and have no university address.
-  static List<({String code, String name})> universities = const [];
+  static List<({String code, String name, bool microsoft})> universities = const [];
 
   /// Applies server config; malformed values are ignored rather than trusted.
   static void applyRemote(Map<String, dynamic> j) {
@@ -43,7 +43,8 @@ class AppConfig {
     if (u is List) {
       universities = [
         for (final x in u)
-          if (x is Map && x['code'] is String && x['name'] is String) (code: x['code'] as String, name: x['name'] as String),
+          if (x is Map && x['code'] is String && x['name'] is String) 
+            (code: x['code'] as String, name: x['name'] as String, microsoft: x['login'] == 'microsoft'),
       ];
     }
     final m = j['microsoft'];
@@ -59,7 +60,4 @@ class AppConfig {
   static const privacyUrl = String.fromEnvironment('NZ_PRIVACY_URL', defaultValue: 'https://mohammadshaneek99-max.github.io/nazaha/privacy.html');
 
   static const appVersion = '1.0.0';
-
-  // 0xFFFF is the Bluetooth SIG test ID; replace with an assigned company ID before commercial release.
-  static const bleCompanyId = 0xFFFF;
 }

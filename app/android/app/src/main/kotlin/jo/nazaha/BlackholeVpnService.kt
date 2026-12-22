@@ -3,6 +3,7 @@ package jo.nazaha
 import android.content.Intent
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
+import org.json.JSONObject
 
 /**
  * On-device VPN with no server: routes every other app's traffic nowhere,
@@ -58,9 +59,8 @@ class BlackholeVpnService : VpnService() {
     }
 
     override fun onRevoke() {
-        // Revoked by the system or the user mid-exam.
         val s = LockStore(this)
-        if (s.isActive()) s.addEvent("exit_attempt", Util.battery(this), org.json.JSONObject().put("kind", "vpn_revoked"))
+        if (s.isActive()) s.addEvent("exit_attempt", Util.battery(this), JSONObject().put("kind", "vpn_revoked"))
         close()
         super.onRevoke()
     }

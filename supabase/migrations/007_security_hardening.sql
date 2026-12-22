@@ -1,17 +1,7 @@
--- =====================================================================
--- 007: security hardening (review of 2026-12-18)
---  1. Forgotten "preparing" sessions expire after 12 h.
---  2. Token lifetime: student 30 d, proctor 14 d (sliding); admin 12 h (fixed).
---  3. CSPRNG for join codes and Bluetooth codes.
---  4. Manual-code rate limit per student instead of per hall.
---  5. Sign-in attempts on inactive accounts count toward the limit.
---  6. Microsoft sign-in requires the institution email domain.
---  7. Revoke internal functions from every role.
---  8. Rate limiting was ineffective because raising rolled back the failed-attempt row.
---     Functions now return {"error": "NZ_..."} so the attempt is committed.
--- =====================================================================
+-- 007: session expiry, token lifetimes, secure random codes and rate limits
+-- Rate-limited functions return {"error": "NZ_..."}: raising would roll back the failed-attempt row.
 
--- ---------- 3. Secure random ----------
+-- Secure random
 create or replace function nazaha.random_digits(n int) returns text
 language sql volatile set search_path = '' as
 $$ select lpad(((('x' || encode(extensions.gen_random_bytes(8), 'hex'))::bit(64)::bigint & 9223372036854775807)
@@ -21,7 +11,7 @@ create or replace function nazaha.random_int(lo int, hi int) returns int
 language sql volatile set search_path = '' as
 $$ select lo + (abs((('x' || encode(extensions.gen_random_bytes(4), 'hex'))::bit(32)::bigint)) % (hi - lo + 1))::int $$;
 
--- ---------- 1. Expiry ----------
+-- A forgotten preparing session expires after 12 h.
 create or replace function nazaha.expire_sessions() returns void
 language sql security definer set search_path = '' as $$
   update nazaha.sessions set status = 'ended', ended_at = ends_at
@@ -30,7 +20,7 @@ language sql security definer set search_path = '' as $$
   where status = 'preparing' and created_at < now() - interval '12 hours';
 $$;
 
--- ---------- 2. Session validation with sliding expiry ----------
+-- Token lifetime: student 30 d and proctor 14 d, sliding; admin 12 h, fixed.
 create or replace function nazaha.auth(p_token text, p_roles text[] default null)
 returns nazaha.ctx
 language plpgsql security definer set search_path = '' as $$
@@ -141,7 +131,7 @@ update nazaha.auth_sessions s set expires_at = least(s.expires_at,
       when 'student' then interval '30 days' when 'proctor' then interval '14 days' else interval '12 hours' end)
 from nazaha.accounts a where a.id = s.account_id and s.revoked_at is null;
 
--- ---------- 5. Sign-in ----------
+-- Sign-in
 create or replace function public.nz_login(
   p_institution text, p_identifier text, p_password text, p_device jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -159,7 +149,7 @@ begin
     and (university_number = trim(p_identifier) or lower(email) = lower(trim(p_identifier)))
   limit 1;
 
-  -- Return, do not raise, so the failed attempt is committed (see 8).
+  -- Return, do not raise, so the failed attempt is committed.
   if not found or not a.active then
     perform nazaha.rate_log(v_key, false);
     return jsonb_build_object('error', 'NZ_BAD_LOGIN');
@@ -228,7 +218,7 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- ---------- 6. Microsoft sign-in ----------
+-- Microsoft sign-in
 create or replace function public.nz_login_external(
   p_email text, p_device jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -246,7 +236,7 @@ begin
   return nazaha.issue_login(a.id, p_device);
 end $$;
 
--- ---------- 1 + 3. Opening a session ----------
+-- Opening a session
 create or replace function public.nz_session_open(
   p_token text, p_exam_id uuid default null, p_course text default null,
   p_hall text default null, p_duration_min int default 60)
@@ -298,7 +288,7 @@ begin
   return jsonb_build_object('id', v_id, 'joined', false);
 end $$;
 
--- ---------- 1. Check-in ignores forgotten sessions ----------
+-- Check-in ignores forgotten sessions
 create or replace function nazaha.do_checkin(c nazaha.ctx, s nazaha.sessions, p_device uuid, p_seat text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -350,7 +340,7 @@ begin
     'checked_count', (select count(*) from nazaha.session_students where session_id = s.id));
 end $$;
 
--- ---------- 4. Manual code ----------
+-- Manual code: limited per student, not per hall.
 create or replace function public.nz_checkin_manual(
   p_token text, p_session_id uuid, p_number text, p_code text, p_seat text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -377,7 +367,7 @@ end $$;
 -- Prune rate-limit rows older than 30 days.
 delete from nazaha.login_attempts where at < now() - interval '30 days';
 
--- ---------- 7. Grants ----------
+-- Grants
 revoke all on all functions in schema nazaha from public, anon, authenticated;
 
 do $$

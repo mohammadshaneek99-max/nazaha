@@ -1,0 +1,13 @@
+.DS_Store
+.idea/
+.vscode/
+__pycache__/
+node_modules/
+.env*
+
+# Signing material
+*.jks
+*.keystore
+*.mobileprovision
+*.p12
+*.p8

@@ -1,10 +1,4 @@
--- 035: richer data for the institution panel.
---  1. nz_admin_student_profile: one student's full file (devices, exam history,
---     events, appeals, medical). Admins see the medical text; deans see only that
---     one exists, and only for students of their faculty.
---  2. nz_admin_overview: per-session red/amber/grey/green split and timing, today's
---     KPIs, a live feed of the latest alerts and decisions, and a 7-day trend.
---  3. nz_session_state / dean session detail: check-in time and device per student.
+-- 035: student profile, live overview and per-student device for the institution panel
 
 create or replace function nazaha._patch(p_fn regprocedure, p_from text, p_to text) returns void
 language plpgsql set search_path to '' as $$
@@ -15,7 +9,7 @@ begin
   execute replace(d, p_from, p_to);
 end $$;
 
--- ---------- 3. Per-student device and check-in time ----------
+-- Per-student device and check-in time
 select nazaha._patch('public.nz_session_state(text,uuid)'::regprocedure,
   $a$'seat', ss.seat, 'ble_id', ss.ble_id,$a$,
   $b$'seat', ss.seat, 'ble_id', ss.ble_id, 'checked_in_at', ss.checked_in_at,
@@ -38,7 +32,7 @@ returns boolean language sql immutable set search_path to '' as $$
   select p_type in ('exit_attempt','screen_opened','boot_unlocked','lock_failed','shutdown','sweep_detected','power_request')
 $$;
 
--- ---------- 2. Overview ----------
+-- Overview
 create or replace function public.nz_admin_overview(p_token text)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare c nazaha.ctx; v_today date := (now() at time zone 'Asia/Amman')::date;
@@ -103,7 +97,7 @@ begin
         from generate_series(v_today - 6, v_today, interval '1 day') g(day)) d), '[]'::jsonb));
 end $$;
 
--- ---------- 1. Student profile ----------
+-- Deans see that a medical note exists, not its text, and only for their faculty.
 create or replace function public.nz_admin_student_profile(p_token text, p_account_id uuid)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare c nazaha.ctx; v_fac text; a nazaha.accounts; v_admin boolean;

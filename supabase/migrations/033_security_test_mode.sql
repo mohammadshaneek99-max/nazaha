@@ -1,12 +1,6 @@
--- 033: per-institution security test mode.
---
--- A deliberate, owner-controlled weakness for evaluating outside security
--- testers: while `settings.security_test` is true, a checked-in student whose
--- phone has stopped sending heartbeats (airplane mode) is shown as compliant
--- (`ready` / `asleep`) for the whole session instead of offline / asleep_check.
---
--- Must be off for any institution running real exams. The institution's own
--- admins see a notice while it is on, and only the platform owner can toggle it.
+-- 033: per-institution security test mode, a deliberate weakness for evaluating outside testers
+-- While on, a phone with no heartbeats (airplane mode) shows as compliant. Must be off for real exams;
+-- only the platform owner can toggle it, and the institution's admins see a notice.
 
 create or replace function nazaha._patch(p_fn regprocedure, p_from text, p_to text) returns void
 language plpgsql set search_path to '' as $$
@@ -56,7 +50,7 @@ grant execute on function public.nz_owner_set_security_test(text, uuid, boolean)
 
 drop function nazaha._patch(regprocedure, text, text);
 
--- Enabled for the demo and HU institutions while no real exams run.
+-- On for demo and HU while no real exams run.
 update nazaha.institutions
 set settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('security_test', true)
 where code in ('demo', 'hu');

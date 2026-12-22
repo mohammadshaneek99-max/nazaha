@@ -1,183 +1,97 @@
--- Set the demo credentials first (never committed):
---   select set_config('nz.student_pw','...',false), set_config('nz.proctor_pw','...',false),
---          set_config('nz.admin_pw','...',false), set_config('nz.verify_code','...',false);
--- End-to-end exam flow through the same functions the app calls.
--- Creates a test session, removes it at the end, and returns (step, ok, info).
-create temp table if not exists t_results(step int, name text, ok boolean, info text);
-truncate t_results;
-
-do $$
+-- A whole exam through the functions the app calls, in a university of its own. Everything is rolled back.
+do $t$
 declare
-  r jsonb; st jsonb; ps jsonb;
+  i uuid; acc uuid; acc2 uuid; dev uuid; dev2 uuid; sess uuid;
   t_student text; t_student2 text; t_proctor text; t_admin text;
-  dev uuid; sec text; dev2 uuid;
-  v_step bigint; qr text; v_sess uuid; v_acc uuid; v_acc2 uuid; code text;
-  n int := 0;
-  procedure_ok boolean;
+  r jsonb; ps jsonb; sec text; v_code text; v_step bigint; v_mac text; n int;
 begin
-  -- 1. student sign-in
-  r := public.nz_login('demo', '2021453', current_setting('nz.student_pw'), '{"platform":"android","model":"Test Pixel"}');
-  t_student := r->>'token'; dev := (r->'device'->>'id')::uuid; sec := r->'device'->>'qr_secret';
-  v_acc := (r->'account'->>'id')::uuid;
-  insert into t_results values (1, 'student login', t_student is not null and length(t_student) = 64, r->'account'->>'full_name');
-
-  -- 2. wrong password
   begin
-    perform public.nz_login('demo', '2021453', 'wrong-pass', '{}');
-    insert into t_results values (2, 'bad password rejected', false, 'accepted!');
+    insert into nazaha.institutions(code, name, login_method) values ('e2e', 'جامعة فحص', 'password') returning id into i;
+    insert into nazaha.accounts(institution_id, role, university_number, full_name, password_hash)
+      values (i, 'student', '1001', 'طالب أول', extensions.crypt('Student123', extensions.gen_salt('bf', 4))) returning id into acc;
+    insert into nazaha.accounts(institution_id, role, university_number, full_name) values (i, 'student', '1002', 'طالب ثاني') returning id into acc2;
+    insert into nazaha.accounts(institution_id, role, full_name, email, password_hash)
+      values (i, 'proctor', 'مراقب', 'p@e2e.test', extensions.crypt('Proctor123', extensions.gen_salt('bf', 4)));
+    insert into nazaha.accounts(institution_id, role, full_name, email) values (i, 'admin', 'مدير', 'a@e2e.test');
+    insert into nazaha.admin_totp(account_id, secret, enabled) select id, '\x00', true from nazaha.accounts where institution_id = i and role = 'admin';
+
+    -- Sign-in and activation
+    r := public.nz_login('e2e', '1001', 'Student123', '{"platform":"android","model":"Pixel"}');
+    t_student := r->>'token'; dev := (r->'device'->>'id')::uuid; sec := r->'device'->>'qr_secret';
+    if t_student is null then raise exception 'student login FAIL %', r; end if;
+    if public.nz_login('e2e', '1001', 'wrong-pass', '{}')->>'error' is distinct from 'NZ_BAD_LOGIN' then raise exception 'bad password FAIL'; end if;
+    t_proctor := public.nz_login('e2e', 'p@e2e.test', 'Proctor123', '{"platform":"ios"}')->>'token';
+    if t_proctor is null then raise exception 'proctor login FAIL'; end if;
+    select nazaha.issue_login(id, '{"platform":"web"}')->>'token' into t_admin from nazaha.accounts where institution_id = i and role = 'admin';
+    update nazaha.auth_sessions set mfa = true where token_hash = nazaha.hash_token(t_admin);
+    v_code := public.nz_admin_issue_codes(t_admin, acc2)->'codes'->0->>'code';
+    if public.nz_activate('e2e', '1002', '0000000000', 'Student123', '{}')->>'error' is distinct from 'NZ_BAD_ACTIVATION' then raise exception 'wrong code FAIL'; end if;
+    r := public.nz_activate('e2e', '1002', v_code, 'Student123', '{"platform":"ios"}');
+    t_student2 := r->>'token'; dev2 := (r->'device'->>'id')::uuid;
+    if t_student2 is null then raise exception 'activation FAIL %', r; end if;
+    if public.nz_student_state(t_student, 80, 'idle', false, true)->'session' <> 'null'::jsonb then raise exception 'no session FAIL'; end if;
+
+    -- Opening the hall
+    begin perform public.nz_session_open(t_student, null, 'x', 'y', 60); raise exception 'student opens session FAIL';
+    exception when others then if sqlerrm <> 'NZ_FORBIDDEN' then raise; end if; end;
+    sess := (public.nz_session_open(t_proctor, null, 'تحليل عددي', 'قاعة 204', 60)->>'id')::uuid;
+
+    -- Check-in by QR, as QrToken builds it
+    v_step := floor(extract(epoch from now()) / 15);
+    v_mac := left(encode(extensions.hmac(convert_to(dev || '.' || v_step, 'UTF8'), decode(sec, 'hex'), 'sha256'), 'hex'), 16);
+    r := public.nz_checkin(t_proctor, sess, 'NZ1.' || dev || '.' || v_step || '.' || v_mac, 'C-14');
+    if r->>'full_name' <> 'طالب أول' then raise exception 'QR check-in FAIL %', r; end if;
+    begin perform public.nz_checkin(t_proctor, sess, 'NZ1.' || dev || '.' || v_step || '.0000000000000000'); raise exception 'forged QR FAIL';
+    exception when others then if sqlerrm <> 'NZ_BAD_QR' then raise; end if; end;
+    v_mac := left(encode(extensions.hmac(convert_to(dev || '.' || (v_step - 8), 'UTF8'), decode(sec, 'hex'), 'sha256'), 'hex'), 16);
+    begin perform public.nz_checkin(t_proctor, sess, 'NZ1.' || dev || '.' || (v_step - 8) || '.' || v_mac); raise exception 'expired QR FAIL';
+    exception when others then if sqlerrm <> 'NZ_BAD_QR' then raise; end if; end;
+    v_code := nazaha.manual_code(dev2, floor(extract(epoch from now()) / 60)::bigint);
+    r := public.nz_checkin_manual(t_proctor, sess, '1002', v_code, 'C-15');
+    if r->>'full_name' <> 'طالب ثاني' then raise exception 'manual check-in FAIL %', r; end if;
+
+    -- Sweep and excuse
+    perform public.nz_sweep(t_proctor, sess, acc2, 'detected', '{"mag":68}');
+    ps := public.nz_session_state(t_proctor, sess);
+    if ps->'students'->0->>'status' <> 'device_detected' then raise exception 'sweep FAIL %', ps->'students'->0; end if;
+    perform public.nz_decide(t_proctor, sess, acc2, 'excuse', 'سماعة طبية');
+    ps := public.nz_session_state(t_proctor, sess);
+    if (ps->'counts'->>'red')::int <> 0 then raise exception 'excuse FAIL %', ps->'counts'; end if;
+
+    -- Exam running
+    if public.nz_session_start(t_proctor, sess)->>'ends_at' is null then raise exception 'start FAIL'; end if;
+    r := public.nz_student_state(t_student, 77, 'locked', true, true);
+    if r->'session'->>'status' <> 'running' or r->'me'->>'status' <> 'locked' then raise exception 'running FAIL %', r; end if;
+    begin perform public.nz_login('e2e', '1001', 'Student123', '{"platform":"android"}'); raise exception 'device switch FAIL';
+    exception when others then if sqlerrm <> 'NZ_IN_EXAM' then raise; end if; end;
+    perform public.nz_student_event(t_student, 'exit_attempt', '{}', 76);
+    ps := public.nz_session_state(t_proctor, sess);
+    if not ps->'students' @> '[{"status":"exit_attempt"}]' then raise exception 'exit attempt FAIL %', ps->'counts'; end if;
+    perform public.nz_decide(t_proctor, sess, acc, 'reactivate');
+    if not (public.nz_student_state(t_student, 76, 'unlocked', false, true)->'me'->>'relock')::boolean then raise exception 'relock FAIL'; end if;
+    if (public.nz_student_state(t_student, 76, 'locked', true, true)->'me'->>'relock')::boolean then raise exception 'relock cleared FAIL'; end if;
+
+    -- Switching off with permission
+    perform public.nz_student_event(t_student, 'power_request', '{}', 40);
+    if not public.nz_session_state(t_proctor, sess)->'students' @> '[{"status":"power_requested"}]' then raise exception 'power request FAIL'; end if;
+    perform public.nz_decide(t_proctor, sess, acc, 'approve_power');
+    if not public.nz_session_state(t_proctor, sess)->'students' @> '[{"status":"powered_off"}]' then raise exception 'power approval FAIL'; end if;
+
+    -- Bluetooth relay, violation, admin view
+    n := public.nz_ble_seen(t_proctor, sess, '[{"b":2,"bat":55,"f":3}]');
+    if n <> 1 then raise exception 'relay FAIL %', n; end if;
+    perform public.nz_decide(t_proctor, sess, acc2, 'violation', 'هاتف ثانٍ');
+    if public.nz_session_state(t_proctor, sess)->'students'->0->>'status' <> 'violation' then raise exception 'violation FAIL'; end if;
+    if jsonb_array_length(public.nz_admin_overview(t_admin)->'running') <> 1 then raise exception 'overview FAIL'; end if;
+    if jsonb_array_length(public.nz_admin_list(t_admin, 'log', 'violations')) < 1 then raise exception 'violations log FAIL'; end if;
+    begin perform public.nz_admin_overview(t_proctor); raise exception 'proctor in admin FAIL';
+    exception when others then if sqlerrm <> 'NZ_FORBIDDEN' then raise; end if; end;
+
+    perform public.nz_session_end(t_proctor, sess);
+    r := public.nz_student_state(t_student, 70, 'locked', true, true);
+    if r->'session'->>'status' <> 'ended' then raise exception 'end FAIL %', r; end if;
+    raise exception 'CHECK_OK';
   exception when others then
-    insert into t_results values (2, 'bad password rejected', sqlerrm = 'NZ_BAD_LOGIN', sqlerrm);
+    if sqlerrm <> 'CHECK_OK' then raise; end if;
   end;
-
-  -- 3. activation with code
-  begin
-    r := public.nz_activate('demo', '2023007', '0000000000', 'NewPass123', '{"platform":"ios"}');
-    insert into t_results values (3, 'activation wrong code rejected', false, 'accepted!');
-  exception when others then
-    insert into t_results values (3, 'activation wrong code rejected', sqlerrm = 'NZ_BAD_ACTIVATION', sqlerrm);
-  end;
-  r := public.nz_activate('demo', '2023007', current_setting('nz.verify_code'), 'NewPass123', '{"platform":"ios","model":"iPhone"}');
-  t_student2 := r->>'token'; dev2 := (r->'device'->>'id')::uuid; v_acc2 := (r->'account'->>'id')::uuid;
-  insert into t_results values (4, 'activation ok', t_student2 is not null, r->'account'->>'full_name');
-
-  -- 5. student with no session
-  st := public.nz_student_state(t_student, 80, 'idle', false, true);
-  insert into t_results values (5, 'student no session', st->'session' = 'null'::jsonb, st::text);
-
-  -- 6. proctor sign-in and open session
-  r := public.nz_login('demo', 'proctor@nazaha.demo', current_setting('nz.proctor_pw'), '{"platform":"android"}');
-  t_proctor := r->>'token';
-  insert into t_results values (6, 'proctor login (email)', r->'account'->>'role' = 'proctor', r->'account'->>'full_name');
-
-  -- 7. students cannot open sessions
-  begin
-    perform public.nz_session_open(t_student, null, 'x', 'y', 60);
-    insert into t_results values (7, 'student cannot open session', false, 'allowed!');
-  exception when others then
-    insert into t_results values (7, 'student cannot open session', sqlerrm = 'NZ_FORBIDDEN', sqlerrm);
-  end;
-
-  r := public.nz_session_open(t_proctor, null, 'تحليل عددي', 'قاعة 204', 60);
-  v_sess := (r->>'id')::uuid;
-  insert into t_results values (8, 'session opened', v_sess is not null, r::text);
-
-  -- 9. QR as generated by the app
-  v_step := floor(extract(epoch from now()) / 15);
-  qr := 'NZ1.' || dev || '.' || v_step || '.' ||
-        left(encode(extensions.hmac(convert_to(dev::text || '.' || v_step::text, 'UTF8'), decode(sec,'hex'), 'sha256'),'hex'),16);
-  r := public.nz_checkin(t_proctor, v_sess, qr, 'C-14');
-  insert into t_results values (9, 'checkin by QR', r->>'full_name' = 'محمد أحمد العمري', r::text);
-
-  -- 10. forged QR
-  begin
-    perform public.nz_checkin(t_proctor, v_sess, 'NZ1.' || dev || '.' || v_step || '.0000000000000000', 'C-1');
-    insert into t_results values (10, 'forged QR rejected', false, 'accepted!');
-  exception when others then
-    insert into t_results values (10, 'forged QR rejected', sqlerrm = 'NZ_BAD_QR', sqlerrm);
-  end;
-
-  -- 11. stale QR (2 min old)
-  begin
-    perform public.nz_checkin(t_proctor, v_sess, 'NZ1.' || dev || '.' || (v_step - 8) || '.' ||
-      left(encode(extensions.hmac(convert_to(dev::text || '.' || (v_step-8)::text, 'UTF8'), decode(sec,'hex'), 'sha256'),'hex'),16), 'C-1');
-    insert into t_results values (11, 'expired QR rejected', false, 'accepted!');
-  exception when others then
-    insert into t_results values (11, 'expired QR rejected', sqlerrm = 'NZ_BAD_QR', sqlerrm);
-  end;
-
-  -- 12. manual check-in with the 6-digit code
-  code := nazaha.manual_code(dev2, floor(extract(epoch from now()) / 60)::bigint);
-  r := public.nz_checkin_manual(t_proctor, v_sess, '2023007', code, 'C-15');
-  insert into t_results values (12, 'manual code checkin', r->>'full_name' is not null, 'code=' || code);
-
-  -- 13. sweep: device detected
-  perform public.nz_sweep(t_proctor, v_sess, v_acc2, 'detected', '{"mag":68}');
-  ps := public.nz_session_state(t_proctor, v_sess);
-  insert into t_results values (13, 'sweep detected -> red first',
-    ps->'students'->0->>'status' = 'device_detected', (ps->'counts')::text);
-
-  -- 14. decision: excuse accepted
-  perform public.nz_decide(t_proctor, v_sess, v_acc2, 'excuse', 'سماعة طبية');
-  ps := public.nz_session_state(t_proctor, v_sess);
-  insert into t_results values (14, 'excuse clears alert', (ps->'counts'->>'red')::int = 0, (ps->'counts')::text);
-
-  -- 15. start exam
-  r := public.nz_session_start(t_proctor, v_sess);
-  insert into t_results values (15, 'session started', r->>'ends_at' is not null, r::text);
-
-  -- 16. heartbeat sees running session
-  st := public.nz_student_state(t_student, 77, 'locked', true, true);
-  insert into t_results values (16, 'student sees running + locked',
-    st->'session'->>'status' = 'running' and st->'me'->>'status' = 'locked', st->'me'::text);
-
-  -- 17. no device switch mid-exam
-  begin
-    perform public.nz_login('demo', '2021453', current_setting('nz.student_pw'), '{"platform":"android"}');
-    insert into t_results values (17, 'no device switch during exam', false, 'allowed!');
-  exception when others then
-    insert into t_results values (17, 'no device switch during exam', sqlerrm = 'NZ_IN_EXAM', sqlerrm);
-  end;
-
-  -- 18. exit attempt turns red
-  perform public.nz_student_event(t_student, 'exit_attempt', '{"pkg":"com.whatsapp"}', 76);
-  ps := public.nz_session_state(t_proctor, v_sess);
-  insert into t_results values (18, 'exit attempt -> red',
-    exists (select 1 from jsonb_array_elements(ps->'students') e where e->>'status' = 'exit_attempt'), (ps->'counts')::text);
-
-  -- 19. relock request reaches the student
-  perform public.nz_decide(t_proctor, v_sess, v_acc, 'reactivate');
-  st := public.nz_student_state(t_student, 76, 'unlocked', false, true);
-  insert into t_results values (19, 'reactivate -> relock flag', (st->'me'->>'relock')::boolean, st->'me'::text);
-  st := public.nz_student_state(t_student, 76, 'locked', true, true);
-  insert into t_results values (20, 'relock cleared after lock', not (st->'me'->>'relock')::boolean, st->'me'::text);
-
-  -- 21. power-off request, approval, grey
-  perform public.nz_student_event(t_student, 'power_request', '{}', 40);
-  ps := public.nz_session_state(t_proctor, v_sess);
-  insert into t_results values (21, 'power request shows',
-    exists (select 1 from jsonb_array_elements(ps->'students') e where e->>'status' = 'power_requested'), '');
-  perform public.nz_decide(t_proctor, v_sess, v_acc, 'approve_power');
-  ps := public.nz_session_state(t_proctor, v_sess);
-  insert into t_results values (22, 'approved -> powered_off',
-    exists (select 1 from jsonb_array_elements(ps->'students') e where e->>'status' = 'powered_off'), '');
-
-  -- 23. Bluetooth relay from proctor
-  n := public.nz_ble_seen(t_proctor, v_sess, '[{"b":2,"bat":55,"f":3}]');
-  insert into t_results values (23, 'ble heartbeat applied', n = 1, 'rows=' || n);
-
-  -- 24. violation
-  perform public.nz_decide(t_proctor, v_sess, v_acc2, 'violation', 'هاتف ثانٍ');
-  ps := public.nz_session_state(t_proctor, v_sess);
-  insert into t_results values (24, 'violation recorded', ps->'students'->0->>'status' = 'violation', ps->'students'->0->>'full_name');
-
-  -- 25. admin overview
-  r := public.nz_login('demo', 'admin', current_setting('nz.admin_pw'), '{"platform":"web"}');
-  t_admin := r->>'token';
-  r := public.nz_admin_overview(t_admin);
-  insert into t_results values (25, 'admin overview', jsonb_array_length(r->'running') >= 1, (r->'today')::text);
-  r := public.nz_admin_list(t_admin, 'log', 'violations');
-  insert into t_results values (26, 'admin violations log', jsonb_array_length(r) >= 1, r->0->>'student');
-
-  -- 27. proctors cannot open admin functions
-  begin
-    perform public.nz_admin_overview(t_proctor);
-    insert into t_results values (27, 'proctor blocked from admin', false, 'allowed!');
-  exception when others then
-    insert into t_results values (27, 'proctor blocked from admin', sqlerrm = 'NZ_FORBIDDEN', sqlerrm);
-  end;
-
-  -- 28. ending the session reaches the student
-  perform public.nz_session_end(t_proctor, v_sess);
-  st := public.nz_student_state(t_student, 70, 'locked', true, true);
-  insert into t_results values (28, 'student sees ended', st->'session'->>'status' = 'ended', st->'session'->>'status');
-
-  -- Clean up test data; demo accounts are kept.
-  delete from nazaha.sessions where id = v_sess;
-  delete from nazaha.events where session_id is null and actor_id in (v_acc, v_acc2) and type = 'login';
-  update nazaha.accounts set password_hash = null where id = v_acc2;  -- keep this demo student pending activation
-  update nazaha.auth_sessions set revoked_at = now() where account_id in (v_acc, v_acc2) and revoked_at is null;
-  update nazaha.devices set revoked_at = now(), revoked_reason = 'test' where account_id in (v_acc, v_acc2) and revoked_at is null;
-  delete from nazaha.login_attempts;
-end $$;
-
-select step, name, ok, left(info, 120) as info from t_results order by step;
+end $t$;

@@ -1,3 +1,4 @@
+-- Student appeals and record verification codes. Needs the `demo` institution. Everything is rolled back.
 do $t$
 declare inst uuid; tp text; o jsonb; sid uuid; st1 uuid; st2 uuid; ts1 text; ts2 text; r jsonb; adm uuid; ta text; dn uuid; td text; dn2 uuid; td2 text; ap uuid; tdemo text; v_code text;
 begin
@@ -24,6 +25,7 @@ begin
     insert into nazaha.accounts(institution_id, role, full_name, email, faculty) values (inst,'dean','عميد ثاني','d2-030@x.jo','كلية أخرى') returning id into dn2;
     insert into nazaha.admin_totp(account_id, secret, enabled, last_step) values (dn2, extensions.gen_random_bytes(20), true, 0);
     td2 := nazaha.issue_login(dn2,'{}')->>'token';
+    update nazaha.auth_sessions set mfa = true where account_id = dn2;
     if jsonb_array_length(public.nz_admin_appeals(td2)) <> 0 then raise exception 'T6 FAIL'; end if;
     begin perform public.nz_admin_decide_appeal(td2, ap, true); raise exception 'T6b FAIL'; exception when others then if sqlerrm <> 'NZ_NOT_FOUND' then raise exception 'T6b FAIL %', sqlerrm; end if; end;
     -- Demo admin cannot decide.
@@ -33,6 +35,7 @@ begin
     insert into nazaha.accounts(institution_id, role, full_name, email, faculty) values (inst,'dean','عميد الفحص','d1-030@x.jo','كلية الفحص ٣٠') returning id into dn;
     insert into nazaha.admin_totp(account_id, secret, enabled, last_step) values (dn, extensions.gen_random_bytes(20), true, 0);
     td := nazaha.issue_login(dn,'{}')->>'token';
+    update nazaha.auth_sessions set mfa = true where account_id = dn;
     r := public.nz_admin_appeals(td);
     if jsonb_array_length(r) <> 1 or jsonb_array_length(r->0->'events') < 1 then raise exception 'T8 FAIL %', r; end if;
     perform public.nz_admin_decide_appeal(td, ap, true, 'العذر مقبول');

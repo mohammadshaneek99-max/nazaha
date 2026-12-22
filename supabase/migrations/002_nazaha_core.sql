@@ -1,6 +1,4 @@
--- =====================================================================
 -- 002: internal functions (auth, tokens, student status)
--- =====================================================================
 
 create type nazaha.ctx as (
   account_id     uuid,
@@ -10,7 +8,7 @@ create type nazaha.ctx as (
   full_name      text
 );
 
--- ---------- Token helpers ----------
+-- Token helpers
 create or replace function nazaha.new_token() returns text
 language sql volatile set search_path = '' as
 $$ select encode(extensions.gen_random_bytes(32), 'hex') $$;
@@ -23,7 +21,7 @@ create or replace function nazaha.random_digits(n int) returns text
 language sql volatile set search_path = '' as
 $$ select lpad((floor(random() * (10 ^ n)))::bigint::text, n, '0') $$;
 
--- ---------- Session validation ----------
+-- Session validation
 create or replace function nazaha.auth(p_token text, p_roles text[] default null)
 returns nazaha.ctx
 language plpgsql security definer set search_path = '' as $$
@@ -67,7 +65,7 @@ begin
   return r;
 end $$;
 
--- ---------- Rate limiting ----------
+-- Rate limiting
 create or replace function nazaha.rate_check(p_key text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -82,7 +80,7 @@ language sql security definer set search_path = '' as $$
   insert into nazaha.login_attempts(key, ok) values (p_key, p_ok);
 $$;
 
--- ---------- Device registration and token issue ----------
+-- Device registration and token issue
 create or replace function nazaha.issue_login(p_account_id uuid, p_device jsonb)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -138,7 +136,7 @@ begin
   );
 end $$;
 
--- ---------- Rotating QR verification ----------
+-- Rotating QR verification
 -- Format: NZ1.<device_id>.<step>.<sig16>
 -- step = floor(epoch / 15); sig = first 16 hex chars of HMAC-SHA256(secret, device_id || '.' || step)
 create or replace function nazaha.qr_device(p_qr text) returns uuid
@@ -177,14 +175,14 @@ language sql stable security definer set search_path = '' as $$
   from nazaha.devices d where d.id = p_device and d.revoked_at is null
 $$;
 
--- ---------- Expire finished sessions ----------
+-- Expire finished sessions
 create or replace function nazaha.expire_sessions() returns void
 language sql security definer set search_path = '' as $$
   update nazaha.sessions set status = 'ended', ended_at = ends_at
   where status = 'running' and ends_at < now();
 $$;
 
--- ---------- Status shown to the proctor ----------
+-- Status shown to the proctor
 -- red:   violation, exit_attempt, not_locked, offline, unlocked_boot, device_detected, unexpected_shutdown
 -- amber: power_requested
 -- grey:  no_device, powered_off, battery_dead, finished
@@ -202,7 +200,6 @@ begin
   if ss.state = 'power_requested' then return 'power_requested'; end if;
   if ss.state = 'powered_off' then return 'powered_off'; end if;
   if s.status = 'preparing' then return 'ready'; end if;
-  -- running
   if v_alive is null or v_alive < now() - interval '30 seconds' then
     if ss.last_status = 'screen_off' then return 'asleep'; end if;
     if coalesce(ss.last_battery, 100) <= 3 then return 'battery_dead'; end if;
@@ -223,7 +220,7 @@ language sql immutable set search_path = '' as $$
     else 3 end
 $$;
 
--- ---------- Proctor access to a session ----------
+-- Proctor access to a session
 create or replace function nazaha.proctor_session(c nazaha.ctx, p_session_id uuid)
 returns nazaha.sessions
 language plpgsql security definer set search_path = '' as $$
@@ -239,7 +236,7 @@ begin
   return s;
 end $$;
 
--- ---------- Institution bootstrap (operator use only, not exposed) ----------
+-- Institution bootstrap (operator use only, not exposed)
 create or replace function nazaha.bootstrap_institution(
   p_code text, p_name text, p_domain text,
   p_admin_number text, p_admin_email text, p_admin_name text, p_admin_password text)

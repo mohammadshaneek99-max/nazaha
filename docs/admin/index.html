@@ -14,7 +14,7 @@
   :root{--navy:#1B2A4A;--green:#1F8A4C;--red:#C62828;--amber:#B26A00;--border:#E3E6EB;--surface:#F7F8FA;--ink:#111827;--muted:#6B7280;--gray:#9CA3AF}
   *{box-sizing:border-box}
   body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink);background:#fff;font-size:14px}
-  button,input,select{font-family:inherit;font-size:14px}
+  button,input,select,textarea{font-family:inherit;font-size:14px}
   .hidden{display:none!important}
   /* Sign-in */
   #login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--surface)}
@@ -29,20 +29,22 @@
   .nav:hover{background:var(--surface)}
   .nav.active{background:var(--surface);color:var(--ink);font-weight:600}
   .nav svg{width:18px;height:18px;flex-shrink:0}
+  #apCount{margin-inline-start:auto}
   aside .foot{margin-top:auto;padding:12px 8px;color:var(--gray);font-size:12px}
   main{flex:1;padding:28px 36px;min-width:0}
   #demoBar{background:#FFF7E6;border:1px solid #EFD7AE;color:#7A4A00;border-radius:8px;padding:10px 14px;margin-bottom:18px;font-size:13px}
-  .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px}
+  .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap}
   h1{font-size:22px;margin:0}
   .sub{color:var(--muted);margin-top:4px}
   /* Components */
-  .btn{height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--navy);background:var(--navy);color:#fff;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .btn{height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--navy);background:var(--navy);color:#fff;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
   .btn:disabled{opacity:.5;cursor:default}
   .btn.ghost{background:#fff;color:var(--ink);border-color:var(--border)}
   .btn.danger{background:#fff;color:var(--red);border-color:var(--red)}
   .btn.sm{height:32px;padding:0 10px;font-size:13px;font-weight:500}
-  input,select{height:40px;border:1px solid var(--border);border-radius:8px;padding:0 12px;width:100%;background:#fff}
-  input:focus,select:focus{outline:none;border-color:var(--navy)}
+  input,select,textarea{height:40px;border:1px solid var(--border);border-radius:8px;padding:0 12px;width:100%;background:#fff}
+  textarea{height:auto;padding:8px 12px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--navy)}
   label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
   table{width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:8px;overflow:hidden}
   th{background:var(--surface);font-weight:600;color:var(--muted);font-size:13px;text-align:right;padding:10px 14px;border-bottom:1px solid var(--border)}
@@ -50,12 +52,14 @@
   tr:last-child td{border-bottom:0}
   td.muted,.muted{color:var(--muted)}
   .num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+  td.num,.kpi b.num{text-align:right}
   .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;border:1px solid var(--border);color:var(--muted)}
   .chip.green{color:var(--green);border-color:#BFE3CD}
   .chip.red{color:var(--red);border-color:#F2C4C4}
   .chip.amber{color:var(--amber);border-color:#EFD7AE}
   .switch{position:relative;width:38px;height:22px;display:inline-block}
-  .switch input{display:none}
+  .switch input{position:absolute;opacity:0;width:100%;height:100%}
+  .switch input:focus-visible+span{outline:2px solid var(--navy);outline-offset:2px}
   .switch span{position:absolute;inset:0;background:#D1D5DB;border-radius:999px;cursor:pointer;transition:.15s}
   .switch span:after{content:"";position:absolute;width:16px;height:16px;top:3px;right:3px;background:#fff;border-radius:50%;transition:.15s}
   .switch input:checked+span{background:var(--navy)}
@@ -106,7 +110,7 @@
   @media print{
     @page{size:A4;margin:14mm}
     body>*:not(#print){display:none!important}
-    #print{display:block;font-family:"IBM Plex Sans Arabic",sans-serif;color:#000;font-size:11.5pt}
+    #print{display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:"IBM Plex Sans Arabic",sans-serif;color:#000;font-size:11.5pt}
   }
   .rec h1{font-size:17pt;text-align:center;margin:0}
   .rec .inst{text-align:center;font-size:12pt;margin-bottom:2px}
@@ -116,7 +120,7 @@
   .rec th,.rec td{border:1px solid #999;padding:4px 6px;color:#000}
   .rec th{background:#F3F4F6}
   .rec .meta td:nth-child(odd){background:#F3F4F6;font-weight:600;width:18%}
-  .rec .sum{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid #999}
+  .rec .sum{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid #999}
   .rec .sum div{padding:6px;text-align:center;border-left:1px solid #999}
   .rec .sum div:last-child{border-left:0}
   .rec .sum b{display:block;font-size:15pt}
@@ -169,7 +173,7 @@
   .feed .row:last-child{border-bottom:0}
   .feed .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
   .feed .dot.red{background:var(--red)} .feed .dot.amber{background:var(--amber)} .feed .dot.navy{background:var(--navy)}
-  .feed .when{color:var(--gray);font-size:12px;margin-inline-start:auto;white-space:nowrap;direction:ltr}
+  .feed .when{color:var(--gray);font-size:12px;margin-inline-start:auto;white-space:nowrap}
   .feed a{color:var(--navy);text-decoration:none;font-weight:600}
   .link{color:var(--navy);cursor:pointer;text-decoration:none;font-weight:600}
   .link:hover{text-decoration:underline}
@@ -187,12 +191,17 @@
   .tl .e{position:relative;padding:7px 0;font-size:13px}
   .tl .e:before{content:"";position:absolute;inset-inline-start:-21px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--gray)}
   .tl .e.red:before{background:var(--red)} .tl .e.amber:before{background:var(--amber)} .tl .e.navy:before{background:var(--navy)}
-  .tl .e .ct{color:var(--gray);font-size:11.5px;direction:ltr;display:inline-block;margin-inline-end:8px}
+  .tl .e .ct{color:var(--gray);font-size:11.5px;display:inline-block;margin-inline-end:8px}
   .card{border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:14px}
   .card h2{font-size:14px;margin:0 0 12px}
   .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13.5px}
-  .kv dt{color:var(--muted)} .kv dd{margin:0;font-variant-numeric:tabular-nums}
-  @media (max-width:800px){aside{width:64px}.nav span,aside .brand span,aside .foot{display:none}main{padding:20px}.kpis,.kpis.six,.kpis.four,.grid2{grid-template-columns:1fr}.live{grid-template-columns:1fr}}
+  .kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+  @media screen and (max-width:800px){
+    aside{width:64px}.nav span,aside .brand span,#meName{display:none}aside .foot{padding:12px 0;font-size:11px;text-align:center}
+    .nav{position:relative}#apCount{position:absolute;top:0;left:0;padding:0 5px;background:#fff}
+    main{padding:20px}.kpis,.kpis.six,.kpis.four,.grid2{grid-template-columns:minmax(0,1fr)}.live{grid-template-columns:1fr}
+    #main table{display:block;overflow-x:auto;white-space:nowrap}
+  }
 </style>
 </head>
 <body>
@@ -216,14 +225,14 @@
     <p class="muted" style="margin:6px 0 20px">لوحة الجامعة</p>
     <button type="button" class="btn" style="width:100%;justify-content:center" id="lMs">دخول بحساب Microsoft الجامعي</button>
     <p class="muted" style="font-size:12px;margin:8px 0 14px;text-align:center">للمدراء ومسؤولي الكليات وصاحب النظام. أو ادخل بكلمة السر:</p>
-    <label>رمز الجامعة</label>
+    <label for="lInst">رمز الجامعة</label>
     <input id="lInst" value="hu" autocomplete="organization">
-    <label>البريد أو الرقم</label>
+    <label for="lId">البريد أو الرقم</label>
     <input id="lId" autocomplete="username" required>
-    <label>كلمة المرور</label>
+    <label for="lPw">كلمة المرور</label>
     <input id="lPw" type="password" autocomplete="current-password" required>
     <div id="lOtpWrap" class="hidden">
-      <label>رمز التحقق من تطبيق المصادقة</label>
+      <label for="lOtp">رمز التحقق من تطبيق المصادقة</label>
       <input id="lOtp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
     </div>
     <div class="err" id="lErr"></div>
@@ -246,7 +255,7 @@
     <button class="nav" data-page="exams"><svg><use href="#i-cal"/></svg><span>الامتحانات</span></button>
     <button class="nav" data-page="students"><svg><use href="#i-cap"/></svg><span>الطلاب</span></button>
     <button class="nav" data-page="sessions"><svg><use href="#i-list"/></svg><span>الجلسات والمحاضر</span></button>
-    <button class="nav" data-page="appeals"><svg><use href="#i-log"/></svg><span>الاعتراضات <b id="apCount" class="chip red hidden" style="margin-inline-start:6px"></b></span></button>
+    <button class="nav" data-page="appeals"><svg><use href="#i-log"/></svg><span>الاعتراضات</span><b id="apCount" class="chip red hidden"></b></button>
     <button class="nav" data-page="reports"><svg><use href="#i-chart"/></svg><span>التقارير</span></button>
     <button class="nav" data-page="billing"><svg><use href="#i-chart"/></svg><span>الفواتير والدفعات</span></button>
     <button class="nav" data-page="log"><svg><use href="#i-log"/></svg><span>السجل</span></button>
@@ -269,16 +278,18 @@ const CFG = {
 const ERR = {
   NZ_USE_UNIVERSITY_LOGIN:'طلاب جامعتك بيدخلوا بحسابهم الجامعي، ما بيحتاجوا أكواد', NZ_IN_EXAM:'الطالب بامتحان هلأ. استنى لحد ما يخلص',
   NZ_BAD_LOGIN:'البيانات غير صحيحة', NZ_RATE:'محاولات كثيرة، حاول بعد 15 دقيقة', NZ_AUTH:'انتهت الجلسة',
-  NZ_FORBIDDEN:'هذه اللوحة للمدير فقط', NZ_WEAK_PASSWORD:'كلمة المرور 8 أحرف على الأقل', NZ_NOT_FOUND:'غير موجود',
+  NZ_FORBIDDEN:'هذه اللوحة للمدراء ومسؤولي الكليات فقط', NZ_OWNER_EXPIRED:'انتهت جلسة المالك. ادخل من جديد بحساب Microsoft.', NZ_NEEDS_ACTIVATION:'ما في كلمة سر لهذا الحساب. ادخل بحساب Microsoft', NZ_WEAK_PASSWORD:'كلمة المرور 8 أحرف على الأقل', NZ_NOT_FOUND:'غير موجود',
   NZ_BAD_DURATION:'المدة بين 5 و 480 دقيقة', NZ_SELF_LOCKOUT:'لا يمكنك إيقاف حسابك', NZ_NETWORK:'تعذّر الاتصال',
   NZ_OTP_REQUIRED:'أدخل رمز التحقق من تطبيق المصادقة', NZ_BAD_OTP:'رمز التحقق غير صحيح أو مستخدم من قبل',
-  NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)', NZ_DEMO_READONLY:'النسخة التجريبية للعرض فقط، ما بتقدر تعدّل فيها', NZ_FACULTY_REQUIRED:'اكتب الكلية لمسؤول الكلية', NZ_EMAIL_TAKEN:'هذا الإيميل مستخدم لحساب ثاني (طالب دخل امتحانات)', NZ_NOT_ADMIN:'هذا الحساب مش مدير بنزاهة. اطلب من الإدارة تضيفك', NZ_APPEAL_DECIDED:'هذا الاعتراض انحسم من قبل', NZ_TENANT_TAKEN:'معرّف Microsoft هذا مربوط بجامعة ثانية', NZ_SESSION_ENDED:'الجلسة منتهية', NZ_IN_OTHER_SESSION:'الطالب داخل امتحان ثاني جارٍ', NZ_MS_TOKEN_INVALID:'ما قدرنا نتحقق من حساب Microsoft', NZ_MS_TENANT_UNKNOWN:'هذا الحساب مش من جامعة مشتركة بنزاهة', NZ_MS_FAILED:'ما زبط الدخول بحساب Microsoft', NZ_CODE_TAKEN:'هذا الرمز مستخدم لجامعة ثانية', NZ_BAD_INPUT:'تأكد من البيانات المدخلة',
+  NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)', NZ_DEMO_READONLY:'النسخة التجريبية للعرض فقط، ما بتقدر تعدّل فيها', NZ_FACULTY_REQUIRED:'اكتب الكلية لمسؤول الكلية', NZ_EMAIL_TAKEN:'هذا الإيميل مستخدم لحساب ثاني', NZ_DUPLICATE:'الرقم أو الإيميل مستخدم لحساب ثاني', NZ_CANNOT_VOID:'ما بتقدر تلغي فاتورة مدفوعة', NZ_NOT_ADMIN:'هذا الحساب مش مدير بنزاهة. اطلب من الإدارة تضيفك', NZ_APPEAL_DECIDED:'هذا الاعتراض انحسم من قبل', NZ_TENANT_TAKEN:'معرّف Microsoft هذا مربوط بجامعة ثانية', NZ_SESSION_ENDED:'الجلسة منتهية', NZ_IN_OTHER_SESSION:'الطالب داخل امتحان ثاني جارٍ', NZ_MS_TOKEN_INVALID:'ما قدرنا نتحقق من حساب Microsoft', NZ_MS_TENANT_UNKNOWN:'هذا الحساب مش من جامعة مشتركة بنزاهة', NZ_MS_FAILED:'ما زبط الدخول بحساب Microsoft', NZ_NUMBER_TAKEN:'هذا الرقم مستخدم لحساب ثاني', NZ_INVOICE_EXISTS:'في فاتورة صادرة بتغطي جزء من هالفترة. ألغيها أول أو غيّر الفترة', NZ_NOTHING_TO_BILL:'ما في طلاب قدّموا بهالفترة أو السعر صفر، فما في إشي ينحسب', NZ_CODE_TAKEN:'هذا الرمز مستخدم لجامعة ثانية', NZ_BAD_INPUT:'تأكد من البيانات المدخلة',
 };
 let token = sessionStorage.getItem('nz_admin_token');
 let ownerToken = sessionStorage.getItem('nz_owner_token');
 let me = JSON.parse(sessionStorage.getItem('nz_admin_me') || 'null');
 let page = 'overview';
 let timer = null;
+let view = 0;
+const DEAN_PAGES = ['sessions','appeals','reports'];
 
 // ===================== Helpers =====================
 const $ = (s, r=document) => r.querySelector(s);
@@ -286,6 +297,10 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmtTime = iso => iso ? new Date(iso).toLocaleString('ar-JO', {hour:'numeric', minute:'2-digit', day:'numeric', month:'short', numberingSystem:'latn'}) : '—';
 const fmtDateInput = iso => { if(!iso) return ''; const d=new Date(iso); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2600); }
+
+// Each page takes a view number; a slow reply for a page the user already left is dropped.
+const enter = () => { clearInterval(timer); return ++view; };
+const paint = (v, html) => { if (v === view) $('#main').innerHTML = html; };
 
 async function rpc(fn, args={}) {
   let res;
@@ -296,8 +311,8 @@ async function rpc(fn, args={}) {
   const txt = await res.text();
   const data = txt ? JSON.parse(txt) : null;
   if (!res.ok) {
-    const code = data?.message?.startsWith('NZ_') ? data.message : 'NZ_UNKNOWN';
-    if (code === 'NZ_AUTH' || code === 'NZ_DEVICE_REVOKED') { logout(); }
+    const code = data?.message?.startsWith('NZ_') ? data.message : data?.code === '23505' ? 'NZ_DUPLICATE' : 'NZ_UNKNOWN';
+    if (code === 'NZ_AUTH' || code === 'NZ_DEVICE_REVOKED') { logout(ERR.NZ_AUTH); }
     if (code === 'NZ_2FA_REQUIRED' && token) { setup2fa(); }
     if (code === 'NZ_OTP_REQUIRED' && token) { askOtp(); }
     throw new Error(code);
@@ -331,12 +346,14 @@ $('#loginForm').addEventListener('submit', async e => {
   }
   finally { $('#lBtn').disabled = false; }
 });
-function logout(){
+function logout(reason=''){
   if (token) rpc('nz_logout',{p_token:token}).catch(()=>{});
   if (ownerToken) rpc('nz_owner_logout',{p_token:ownerToken}).catch(()=>{});
-  token=null; me=null; ownerToken=null; sessionStorage.clear(); clearInterval(timer);
+  token=null; me=null; ownerToken=null; page='overview'; sessionStorage.clear();
+  paint(enter(), ''); $('#print').innerHTML = ''; $('#dlg').close(); wallOff();
   $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
   $('#lOtpWrap').classList.add('hidden'); $('#lOtp').value = ''; $('#lPw').value = '';
+  $('#lErr').textContent = reason;
 }
 $('#logout').addEventListener('click', e => { e.preventDefault(); logout(); });
 $('#lDemo').addEventListener('click', async () => {
@@ -352,13 +369,14 @@ $('#lDemo').addEventListener('click', async () => {
 });
 
 // ===================== Navigation =====================
-document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () => go(b.dataset.page)));
+document.querySelectorAll('.nav').forEach(b => { b.title = $('span', b).textContent; b.addEventListener('click', () => go(b.dataset.page)); });
 function go(p){
-  page = p; clearInterval(timer);
+  page = p;
   document.querySelectorAll('.nav').forEach(b => b.classList.toggle('active', b.dataset.page === p));
   ({owner, overview, proctors, devices, exams, students, sessions, appeals, reports, billing, log})[p]();
 }
 async function boot(){
+  document.querySelectorAll('.nav').forEach(b => b.disabled = false);
   if (!token && ownerToken) {
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
     $('#meName').textContent = me?.owner?.full_name || 'صاحب النظام';
@@ -367,25 +385,24 @@ async function boot(){
   }
   if (!token) { $('#login').classList.remove('hidden'); return; }
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
-  document.querySelector('.nav[data-page=owner]').classList.toggle('hidden', !ownerToken);
   $('#meName').textContent = me?.account?.full_name || '';
   const isDean = me?.account?.role === 'dean';
-  document.querySelectorAll('.nav').forEach(b => b.classList.toggle('hidden', isDean && !['sessions','appeals','reports'].includes(b.dataset.page)));
-  refreshAppealCount();
-  if (isDean && !['sessions','appeals','reports'].includes(page)) page = 'reports';
+  document.querySelectorAll('.nav').forEach(b => b.classList.toggle('hidden', b.dataset.page === 'owner' ? !ownerToken : isDean && !DEAN_PAGES.includes(b.dataset.page)));
+  if (isDean && !DEAN_PAGES.includes(page)) page = 'reports';
   $('#demoBar').classList.toggle('hidden', !me?.demo);
   try {
     const st = await api('nz_admin_2fa_status');
     if (!st.enabled) return setup2fa();
-  } catch(e) { if (!token) return; }
+  } catch { if (!token) return; }
+  refreshAppealCount();
   go(page);
 }
 
 // ===================== Two-factor (mandatory for admins) =====================
 async function setup2fa(){
-  clearInterval(timer);
+  const v = enter();
   document.querySelectorAll('.nav').forEach(b => { b.classList.remove('active'); b.disabled = true; });
-  $('#main').innerHTML = `<div class="setup">${header('تفعيل التحقق بخطوتين', 'حماية إضافية لحساب المدير. مطلوبة مرة واحدة قبل استخدام اللوحة')}
+  paint(v, `<div class="setup">${header('تفعيل التحقق بخطوتين', 'حماية إضافية لحساب المدير. مطلوبة مرة واحدة قبل استخدام اللوحة')}
     <ol>
       <li>نزّل تطبيق مصادقة على جوالك، مثل <bdi>Google Authenticator</bdi> أو <bdi>Microsoft Authenticator</bdi></li>
       <li>امسح الرمز بالتطبيق، أو أدخل المفتاح يدوياً.</li>
@@ -395,24 +412,23 @@ async function setup2fa(){
     <label>رمز التحقق</label>
     <input id="tCode" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="max-width:220px">
     <div class="err" id="tErr"></div>
-    <button class="btn" id="tBtn" style="margin-top:6px">تفعيل</button></div>`;
+    <button class="btn" id="tBtn" style="margin-top:6px">تفعيل</button></div>`);
   try {
     const r = await api('nz_admin_2fa_setup');
+    if (v !== view) return;
     $('#sec').textContent = r.secret.replace(/(.{4})/g, '$1 ').trim();
     if (window.qrcode) {
       const q = qrcode(0, 'M'); q.addData(r.uri); q.make();
       $('#qr').innerHTML = q.createSvgTag({cellSize: 4, margin: 0, scalable: true});
     } else $('#qr').innerHTML = '<div class="muted" style="padding-top:60px;text-align:center">أدخل المفتاح يدوياً</div>';
-  } catch(e) { $('#tErr').textContent = errMsg(e); }
+  } catch(e) { if (v !== view) return; $('#tErr').textContent = errMsg(e); }
   $('#tBtn').onclick = async () => {
     $('#tBtn').disabled = true; $('#tErr').textContent = '';
     try {
       await api('nz_admin_2fa_enable', {p_code: $('#tCode').value.trim()});
-      document.querySelectorAll('.nav').forEach(b => b.disabled = false);
       toast('تم تفعيل التحقق بخطوتين');
-      go('overview');
-    } catch(e) { $('#tErr').textContent = errMsg(e); }
-    finally { $('#tBtn').disabled = false; }
+      boot();
+    } catch(e) { if (v === view) { $('#tErr').textContent = errMsg(e); $('#tBtn').disabled = false; } }
   };
 }
 const header = (t, sub, action='') => `<div class="head"><div><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div style="display:flex;gap:8px">${action}</div></div>`;
@@ -428,7 +444,7 @@ const ago = iso => {
 const EVFEED = {exit_attempt:['طلع من التطبيق','red'],screen_opened:['فتح جواله','red'],boot_unlocked:['شغّل جواله بدون حجز','red'],
   lock_failed:['فشل القفل','red'],shutdown:['طفّى جواله','red'],sweep_detected:['رُصد جهاز قريب','red'],power_request:['طلب إطفاء الجهاز','amber'],
   decision_violation:['سُجّلت مخالفة','red'],decision_excuse:['قُبل عذر','navy'],decision_clear_violation:['أُلغيت مخالفة','navy'],
-  decision_release:['أُخرج من الامتحان','navy'],decision_reactivate:['أُعيد تفعيله','navy'],decision_approve_power:['وافق على الإطفاء','navy'],decision_deny_power:['رفض الإطفاء','navy']};
+  decision_release:['أُخرج من الامتحان','navy'],decision_reactivate:['أُعيد تفعيله','navy'],decision_approve_power:['وافق على الإطفاء','navy'],decision_deny_power:['رفض الإطفاء','navy'],decision_checked:['شيّك عليه المراقب','navy']};
 function liveCard(s){
   const tot = s.students || 0;
   const now = Date.now() + serverSkew;
@@ -443,7 +459,7 @@ function liveCard(s){
   const bar = tot ? `<div class="split">${seg(s.red,'s-red')}${seg(s.amber,'s-amber')}${seg(s.grey,'s-grey')}${seg(s.ok,'s-ok')}</div>`
                   : '<div class="muted" style="font-size:12.5px;padding:6px 0">لا طلاب بعد</div>';
   return `<button class="lc ${s.red>0?'red':''}" onclick="sessionDetail('${s.id}')">
-    <div class="t"><div><b>${esc(s.course_name || 'بدون اسم')}</b><div class="meta">${esc(s.hall_name || '—')} · ${esc(s.proctor || '')}${s.proctors>1?` +${s.proctors-1}`:''}</div></div>
+    <div class="t"><div><b>${esc(s.course_name || 'بدون اسم')}</b><div class="meta">${esc(s.hall_name || '—')} · ${esc(s.proctor || '')}${s.proctors>1?` <span class="num">+${s.proctors-1}</span>`:''}</div></div>
       ${s.status==='running'?'<span class="chip green">جارٍ</span>':'<span class="chip">تحضير</span>'}</div>
     <div class="meta" style="margin-top:8px">${timeTxt} · <span class="num">${tot}</span> طالب</div>
     <div class="prog"><i style="width:${prog}%"></i></div>
@@ -465,6 +481,7 @@ function weekChart(week){
     <div class="legend"><span><i style="background:var(--navy)"></i>طلاب مُراقَبون</span><span><i style="background:var(--red)"></i>مخالفات</span></div></div>`;
 }
 async function overview(){
+  const v = enter();
   const render = async () => {
     try {
       const r = await api('nz_admin_overview');
@@ -476,7 +493,7 @@ async function overview(){
           <span>${esc(lbl)}${e.student?` — <span class="link" onclick="studentProfile('${e.student_id}')">${esc(e.student)}</span>`:''}
           <span class="muted">${esc([e.course_name,e.hall_name].filter(Boolean).join(' · '))}</span>${e.actor?` <span class="muted">· ${esc(e.actor)}</span>`:''}</span>
           <span class="when">${ago(e.at)}</span></div>`; }).join('');
-      $('#main').innerHTML = header('الرئيسية', 'تتحدث تلقائياً كل 10 ثوانٍ', `<button class="btn" onclick="wall()">شاشة العمادة</button>`) + `
+      paint(v, header('الرئيسية', 'تتحدث تلقائياً كل 10 ثوانٍ', `<button class="btn" onclick="wall()">شاشة العمادة</button>`) + `
         ${r.security_test ? '<div class="empty" style="border-color:var(--red);color:var(--red);margin-bottom:14px">وضع الاختبار الأمني مفعّل على هذه الجامعة. لا تُعقد امتحانات رسمية قبل إطفائه.</div>' : ''}
         <div class="kpis four">
           <div class="kpi"><b>${r.running.length}</b><span>جلسة مفتوحة الآن</span></div>
@@ -490,11 +507,11 @@ async function overview(){
           <div><h2 style="font-size:15px;margin:0 0 12px">آخر التنبيهات والقرارات (24 ساعة)</h2>
             ${feed ? `<div class="feed">${feed}</div>` : '<div class="empty">لا تنبيهات في آخر 24 ساعة</div>'}</div>
           <div>${weekChart(r.week)}</div>
-        </div>`;
-    } catch(e) { $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
+        </div>`);
+    } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
   };
   await render();
-  timer = setInterval(() => page === 'overview' && !$('#dlg').open && render(), 10000);
+  if (v === view) timer = setInterval(() => !$('#dlg').open && render(), 10000);
 }
 
 const STATUS = {locked:['الشاشة شغّالة','amber'],asleep:['الشاشة مطفأة','green'],asleep_check:['الشاشة مطفأة، تحقّق منه','amber'],ready:['تم المسح','green'],violation:['مخالفة مسجّلة','red'],
@@ -506,9 +523,10 @@ const chip = s => { const [t,c] = STATUS[s] || [s,'']; return `<span class="chip
 let sdFilter = 'all'; let sdId = null;
 const devTxt = d => d ? [d.platform==='ios'?'آيفون':d.platform==='android'?'أندرويد':d.platform, d.model].filter(Boolean).join(' · ') : '—';
 async function sessionDetail(id){
-  sdId = id; if (id !== sdId) sdFilter = 'all';
+  if (id !== sdId) { sdFilter = 'all'; sdId = id; }
+  const v = enter();
   const render = async () => {
-    let r; try { r = await api('nz_admin_session_detail', {p_session_id:id}); } catch(e) { return $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
+    let r; try { r = await api('nz_admin_session_detail', {p_session_id:id}); } catch(e) { return paint(v, `<div class="empty">${errMsg(e)}</div>`); }
     serverSkew = new Date(r.server_now).getTime() - Date.now();
     const s = r.session, all = r.students || [];
     const rank = x => STATUS_RANK(x.status);
@@ -518,8 +536,8 @@ async function sessionDetail(id){
     const live = s.status === 'running' || s.status === 'preparing';
     const rows = shown.map(x => {
       const last = x.last_seen, a = last ? Math.round((Date.now()+serverSkew-new Date(last).getTime())/1000) : null;
-      const ageCls = a==null?'':a>90?'old':a>40?'mid':'';
-      return `<tr style="cursor:pointer" onclick="studentProfile('${x.account_id}')">
+      const ageCls = !live||a==null?'':a>90?'old':a>40?'mid':'';
+      return `<tr style="cursor:pointer" onclick="studentProfile('${x.account_id}', '${id}')">
         <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}${newPhoneChip(x)}</td>
         <td class="muted num">${esc(x.university_number||'—')}</td>
         <td class="muted">${esc(x.seat || '—')}</td>
@@ -527,13 +545,13 @@ async function sessionDetail(id){
         <td class="muted">${esc(devTxt(x.device))}</td>
         <td class="num muted">${x.battery!=null?x.battery+'%':'—'}</td>
         <td class="age ${ageCls}">${live ? (last?ago(last):'—') : '—'}</td>
-        <td class="muted num">${x.checked_in_at?fmtClock(x.checked_in_at):'—'}</td></tr>`;
+        <td class="muted">${x.checked_in_at?fmtClock(x.checked_in_at):'—'}</td></tr>`;
     }).join('');
     const keyEv = (r.events||[]).filter(e => EV[e.type]);
     const tl = keyEv.slice().reverse().map(e => { const lvl = (EVFEED[e.type]||[])[1] || (e.type.startsWith('decision')?'navy':'');
       return `<div class="e ${lvl}"><span class="ct">${fmtClock(e.at)}</span>${esc(EV[e.type]||e.type)}${e.student?` — ${esc(e.student)}`:''}${e.actor?` <span class="muted">(${esc(e.actor)})</span>`:''}</div>`; }).join('');
     const fbtn = (k,l,n) => `<button class="${sdFilter===k?'on':''}" onclick="sdFilter='${k}';sessionDetail('${id}')">${l}${n!=null?` <span class="num">${n}</span>`:''}</button>`;
-    $('#main').innerHTML = header(esc(s.course_name || 'جلسة بدون اسم'),
+    paint(v, header(esc(s.course_name || 'جلسة بدون اسم'),
         `${esc(s.hall_name||'')} · ${SST[s.status]?SST[s.status][0]:s.status}${s.join_code?` · رمز الانضمام <span class="num">${s.join_code}</span>`:''}${s.started_at?` · بدأ ${fmtClock(s.started_at)}`:''}`,
         `<button class="btn" onclick="printRecord('${s.id}')">طباعة المحضر</button><button class="btn ghost" onclick="go(page)">رجوع</button>`) + `
       <div class="strip">
@@ -549,28 +567,27 @@ async function sessionDetail(id){
       </div>
       <table><thead><tr><th>الطالب</th><th>الرقم</th><th>المقعد</th><th>الحالة</th><th>الجهاز</th><th>البطارية</th><th>آخر إشارة</th><th>وقت المسح</th></tr></thead>
         <tbody>${rows || '<tr><td colspan="8" class="muted">لا يوجد طلاب بهذا التصنيف</td></tr>'}</tbody></table>
-      ${tl ? `<div class="block" style="margin-top:22px"><h2 style="font-size:15px;margin:0 0 12px">سجل أحداث الجلسة</h2><div class="tl">${tl}</div></div>` : ''}`;
+      ${tl ? `<div class="block" style="margin-top:22px"><h2 style="font-size:15px;margin:0 0 12px">سجل أحداث الجلسة</h2><div class="tl">${tl}</div></div>` : ''}`);
   };
   await render();
-  clearInterval(timer);
-  timer = setInterval(() => !$('#dlg').open && document.querySelector('.strip') && render(), 5000);
+  if (v === view) timer = setInterval(() => !$('#dlg').open && render(), 5000);
 }
 // The student signed in on another phone shortly before the exam.
-const newPhoneChip = x => `${x.new_phone?' <span class="chip amber" style="font-size:11px">جوال جديد</span>':''}`;
+const newPhoneChip = x => x.new_phone ? ' <span class="chip amber" style="font-size:11px">جوال جديد</span>' : '';
 const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','unexpected_shutdown'].includes(s)?0
   :['power_requested','unseen','asleep_check','screen_lit','phone_moved','camera_opened','call_connected','monitor_gap','app_covered'].includes(s)?1:['no_device','powered_off','battery_dead'].includes(s)?2:3);
 
 // ===================== Student profile =====================
-async function studentProfile(id){
-  clearInterval(timer);
+async function studentProfile(id, fromSession=null){
+  const v = enter();
   let r; try { r = await api('nz_admin_student_profile', {p_account_id:id}); } catch(e) { return toast(errMsg(e)); }
   const a = r.account, med = r.medical, dev = r.devices||[], exams = r.exams||[], ev = r.events||[], ap = r.appeals||[];
   const viol = exams.filter(x=>x.violation).length, examined = exams.filter(x=>x.checked_in_at).length;
   const examRows = exams.map(x => `<tr style="cursor:pointer" onclick="sessionDetail('${x.session_id}')">
     <td>${esc(x.course_name||'بدون اسم')}</td><td class="muted">${esc(x.hall_name||'—')}</td>
-    <td class="muted num">${x.checked_in_at?fmtFull(x.checked_in_at):fmtFull(x.created_at)}</td>
+    <td class="muted">${fmtFull(x.checked_in_at || x.created_at)}</td>
     <td class="muted">${esc(x.seat||'—')}</td>
-    <td>${x.violation?'<span class="chip red">مخالفة</span>':x.excused?'<span class="chip">عذر مقبول</span>':'<span class="chip green">سليم</span>'}</td>
+    <td>${x.session_status!=='ended'?chip(x.status):x.violation?'<span class="chip red">مخالفة</span>':x.status==='no_device'?chip(x.status):x.excused?'<span class="chip">عذر مقبول</span>':'<span class="chip green">سليم</span>'}</td>
     <td class="num">${x.alerts||0}</td></tr>`).join('');
   const devRows = dev.map(d => `<tr><td>${esc(devTxt(d))}</td><td class="muted num">${esc(d.app_version||'—')}</td>
     <td class="muted">${fmtTime(d.created_at)}</td><td class="muted">${fmtTime(d.last_seen_at)}</td>
@@ -580,8 +597,8 @@ async function studentProfile(id){
   const apCards = ap.map(x => { const stt={pending:['بانتظار القرار','amber'],accepted:['مقبول','green'],rejected:['مرفوض','red']}[x.status]||[x.status,''];
     return `<div class="appeal"><div style="display:flex;gap:8px;align-items:center"><b>${esc(x.course_name||'')}</b><span class="chip ${stt[1]}" style="margin-inline-start:auto">${stt[0]}</span></div>
       <div class="txt">${esc(x.text)}</div>${x.decision_note?`<div class="ev">قرار: ${esc(x.decision_note)}</div>`:''}<div class="ev">${fmtTime(x.created_at)}</div></div>`; }).join('');
-  const back = page==='students' ? `<button class="btn ghost" onclick="students(lastStudentQuery)">رجوع للطلاب</button>` : `<button class="btn ghost" onclick="go(page)">رجوع</button>`;
-  $('#main').innerHTML = header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}`, back) + `
+  const back = fromSession ? `<button class="btn ghost" onclick="sessionDetail('${fromSession}')">رجوع للجلسة</button>` : page==='students' ? `<button class="btn ghost" onclick="students(lastStudentQuery)">رجوع للطلاب</button>` : `<button class="btn ghost" onclick="go(page)">رجوع</button>`;
+  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}`, back) + `
     <div class="grid2" style="align-items:start">
       <div class="card"><h2>الحساب</h2><dl class="kv">
         <dt>الرقم الجامعي</dt><dd class="num">${esc(a.university_number||'—')}</dd>
@@ -603,11 +620,12 @@ async function studentProfile(id){
     <div class="grid2" style="align-items:start">
       <div class="card"><h2>الأجهزة</h2>${devRows?`<table><thead><tr><th>الجهاز</th><th>الإصدار</th><th>أول تسجيل</th><th>آخر ظهور</th><th>الحالة</th></tr></thead><tbody>${devRows}</tbody></table>`:'<div class="muted">لا أجهزة مسجّلة</div>'}</div>
       <div class="card"><h2>آخر الأحداث</h2>${evRows?`<div class="tl">${evRows}</div>`:'<div class="muted">لا أحداث</div>'}</div>
-    </div>`;
+    </div>`);
 }
 
 // ===================== Staff =====================
 async function proctors(){
+  const v = enter();
   try {
     const list = await api('nz_admin_list', {p_kind:'proctors'});
     const rows = list.map(p => `<tr>
@@ -615,29 +633,31 @@ async function proctors(){
       <td class="muted num">${esc(p.email || '—')}</td><td class="muted num">${esc(p.university_number || '—')}</td>
       <td><label class="switch"><input type="checkbox" ${p.active?'checked':''} onchange='toggleStaff(${esc(JSON.stringify(p))}, this.checked)'><span></span></label></td>
       <td><button class="btn ghost sm" onclick='staffDialog(${esc(JSON.stringify(p))})'>تعديل</button></td></tr>`).join('');
-    $('#main').innerHTML = header('المراقبون والصلاحيات', 'المراقب بيفتح جلسات الامتحان، ومسؤول الكلية (عميد أو رئيس قسم) بيشوف تقارير ومحاضر كليته بس', `<button class="btn" onclick="staffDialog()">+ إضافة مراقب</button>`) +
-      `<table><thead><tr><th>الاسم</th><th>البريد الجامعي</th><th>الرقم</th><th>مصرّح</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
-  } catch(e) { $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
+    paint(v, header('المراقبون والصلاحيات', 'المراقب بيفتح جلسات الامتحان، ومسؤول الكلية (عميد أو رئيس قسم) بيشوف تقارير ومحاضر كليته بس', `<button class="btn" onclick="staffDialog()">+ إضافة مراقب</button>`) +
+      `<table><thead><tr><th>الاسم</th><th>البريد الجامعي</th><th>الرقم</th><th>مصرّح</th><th></th></tr></thead><tbody>${rows}</tbody></table>`);
+  } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
 }
 async function toggleStaff(p, active){
   try { await api('nz_admin_upsert_staff', {p_id:p.id, p_full_name:p.full_name, p_email:p.email, p_number:p.university_number, p_role:p.role, p_active:active, p_faculty:p.faculty ?? null}); toast(active?'تم التصريح':'تم إيقاف التصريح'); }
-  catch(e) { toast(errMsg(e)); proctors(); }
+  catch(e) { toast(errMsg(e)); }
+  if (page === 'proctors') proctors();
 }
 function staffDialog(p){
   const d = $('#dlg'), b = $('#dlgBody');
   b.innerHTML = `<h3>${p?'تعديل مراقب':'إضافة مراقب'}</h3><p class="muted" style="margin:0">يدخل المراقب بحساب Microsoft الجامعي بنفس هذا البريد، أو بالبريد وكلمة المرور. الدكتور لازم ينضاف هون قبل ما يدخل.</p>
-    <label>الاسم</label><input id="sName" value="${esc(p?.full_name)}" required>
+    <label>الاسم</label><input id="sName" value="${esc(p?.full_name)}">
     <label>البريد الجامعي</label><input id="sEmail" type="email" dir="ltr" value="${esc(p?.email)}">
     <label>الرقم الوظيفي (اختياري)</label><input id="sNum" dir="ltr" value="${esc(p?.university_number)}">
     <label>الدور</label><select id="sRole"><option value="proctor">مراقب</option><option value="dean" ${p?.role==='dean'?'selected':''}>مسؤول كلية (عميد أو رئيس قسم)</option><option value="admin" ${p?.role==='admin'?'selected':''}>مدير</option></select>
     <div id="sFacWrap" class="${p?.role==='dean'?'':'hidden'}"><label>الكلية (لازم تطابق كلية الطلاب بالضبط)</label><input id="sFac" value="${esc(p?.faculty)}" placeholder="مثلاً: كلية الهندسة"></div>
-    <label>${p?'كلمة مرور جديدة (اتركها فارغة للإبقاء)':'كلمة المرور (8 أحرف على الأقل)'}</label><input id="sPw" type="password" ${p?'':'required'} minlength="8">
+    <label>${p?'كلمة مرور جديدة (اتركها فارغة للإبقاء)':'كلمة المرور (8 أحرف على الأقل، ومش لازمة إذا بيدخل بحساب Microsoft)'}</label><input id="sPw" type="password" autocomplete="new-password">
     <div class="err" id="sErr"></div>
     <div class="actions"><button class="btn" value="ok" id="sSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
   $('#sRole').onchange = () => $('#sFacWrap').classList.toggle('hidden', $('#sRole').value !== 'dean');
   $('#sSave').onclick = async ev => {
     ev.preventDefault();
-    if (!$('#sName').value.trim()) return;
+    if (!$('#sName').value.trim()) { $('#sErr').textContent = 'اكتب الاسم'; return; }
+    if (!$('#sEmail').value.trim() && !$('#sNum').value.trim()) { $('#sErr').textContent = 'اكتب البريد أو الرقم، بدونهم ما بيقدر يدخل'; return; }
     try {
       await api('nz_admin_upsert_staff', {p_id:p?.id ?? null, p_full_name:$('#sName').value, p_email:$('#sEmail').value,
         p_number:$('#sNum').value, p_role:$('#sRole').value, p_active:p ? p.active : true, p_password:$('#sPw').value || null,
@@ -650,15 +670,16 @@ function staffDialog(p){
 
 // ===================== Devices =====================
 async function devices(which='staff'){
+  const v = enter();
   try {
     const list = await api('nz_admin_list', {p_kind:'devices', p_query: which==='students'?'students':null});
     const rows = list.map(x => `<tr><td>${esc(x.full_name)}</td><td class="muted">${x.role==='student'?'طالب':x.role==='admin'?'مدير':'مراقب'}</td>
       <td class="muted">${esc(x.model || x.platform)}</td><td class="muted num">${esc(x.app_version || '—')}</td><td class="muted">${fmtTime(x.last_seen_at)}</td>
       <td><button class="btn danger sm" onclick="revokeDevice('${x.id}', '${which}')">إيقاف</button></td></tr>`).join('');
-    $('#main').innerHTML = header('الأجهزة', 'الأجهزة المسجّلة والفعّالة. إيقاف الجهاز يسجّل خروجه فوراً',
+    paint(v, header('الأجهزة', 'الأجهزة المسجّلة والفعّالة. إيقاف الجهاز يسجّل خروجه فوراً',
       `<button class="btn ${which==='staff'?'':'ghost'}" onclick="devices('staff')">المراقبون</button><button class="btn ${which==='students'?'':'ghost'}" onclick="devices('students')">الطلاب</button>`) +
-      (rows ? `<table><thead><tr><th>الحساب</th><th>الدور</th><th>الجهاز</th><th>الإصدار</th><th>آخر ظهور</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد أجهزة</div>');
-  } catch(e) { $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
+      (rows ? `<table><thead><tr><th>الحساب</th><th>الدور</th><th>الجهاز</th><th>الإصدار</th><th>آخر ظهور</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد أجهزة</div>'));
+  } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
 }
 async function revokeDevice(id, which){
   if (!confirm('إيقاف هذا الجهاز؟ سيحتاج صاحبه لتسجيل الدخول من جديد.')) return;
@@ -668,17 +689,18 @@ async function revokeDevice(id, which){
 // ===================== Exams =====================
 let proctorCache = [];
 async function exams(){
+  const v = enter();
   try {
     const [list, ps] = await Promise.all([api('nz_admin_list', {p_kind:'exams'}), api('nz_admin_list', {p_kind:'proctors'})]);
-    proctorCache = ps.filter(p => p.active);
+    proctorCache = ps.filter(p => p.active && p.role !== 'dean');
     const rows = list.map(e => `<tr>
       <td>${e.course_name ? esc(e.course_name) : '<span class="muted">بدون اسم</span>'}${e.course_code?` <span class="muted num">${esc(e.course_code)}</span>`:''}</td>
-      <td class="muted">${esc(e.hall_name || '—')}</td><td class="muted">${fmtTime(e.starts_at)}</td><td class="muted num">${e.duration_min} د</td>
+      <td class="muted">${esc(e.hall_name || '—')}</td><td class="muted">${fmtTime(e.starts_at)}</td><td class="muted">${e.duration_min} د</td>
       <td class="muted">${esc(e.proctor_name || 'أي مراقب')}</td>
       <td><button class="btn ghost sm" onclick='examDialog(${esc(JSON.stringify(e))})'>تعديل</button></td></tr>`).join('');
-    $('#main').innerHTML = header('الامتحانات', 'اسم المادة اختياري. بدون امتحان مجدول يستطيع المراقب فتح جلسة بالمدة فقط', `<button class="btn" onclick="examDialog()">+ إضافة امتحان</button>`) +
-      (rows ? `<table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المدة</th><th>المراقب</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد امتحانات مجدولة</div>');
-  } catch(e) { $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
+    paint(v, header('الامتحانات', 'اسم المادة اختياري. بدون امتحان مجدول يستطيع المراقب فتح جلسة بالمدة فقط', `<button class="btn" onclick="examDialog()">+ إضافة امتحان</button>`) +
+      (rows ? `<table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المدة</th><th>المراقب</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد امتحانات مجدولة</div>'));
+  } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
 }
 function examDialog(e){
   const d = $('#dlg'), b = $('#dlgBody');
@@ -710,11 +732,23 @@ function examDialog(e){
 }
 
 // ===================== Students =====================
+const STUDENT_LIMIT = 200;
 let lastStudentQuery = '';
-async function students(q=''){
+function students(q=''){
+  paint(enter(), header('الطلاب', 'اضغط اسم الطالب لفتح ملفه الكامل. استورد القائمة من ملف CSV', `<button class="btn" onclick="importDialog()">استيراد CSV</button><button class="btn ghost" onclick="issueCodes()">أكواد التفعيل</button>`) +
+    `<div class="toolbar"><input id="sq" placeholder="بحث بالرقم أو الاسم" value="${esc(q)}"></div><div id="sList"><div class="empty">جارٍ التحميل…</div></div>`);
+  const sq = $('#sq'); sq.focus(); sq.setSelectionRange(q.length, q.length);
+  sq.addEventListener('input', () => { clearTimeout(sq._t); sq._t = setTimeout(() => sq.isConnected && studentRows(sq.value.trim()), 350); });
+  studentRows(q);
+}
+// Only the list is redrawn, so letters typed while a search is loading are not lost.
+async function studentRows(q=lastStudentQuery){
+  if (!$('#sList')) return;
+  const v = enter();
   lastStudentQuery = q;
+  let html;
   try {
-    const list = await api('nz_admin_list', {p_kind:'students', p_query:q || null, p_limit:200});
+    const list = await api('nz_admin_list', {p_kind:'students', p_query:q || null, p_limit:STUDENT_LIMIT});
     const rows = list.map(s => `<tr>
       <td><span class="link" onclick="studentProfile('${s.id}')">${esc(s.full_name)}</span></td><td class="muted num">${esc(s.university_number)}</td><td class="muted">${esc(s.faculty || '—')}</td>
       <td>${s.activated?'<span class="chip green">مفعّل</span>':'<span class="chip">غير مفعّل</span>'}</td>
@@ -722,23 +756,15 @@ async function students(q=''){
       <td style="white-space:nowrap"><button class="btn ghost sm" onclick="studentProfile('${s.id}')">الملف</button>
       <button class="btn ghost sm" onclick='medicalDialog(${esc(JSON.stringify(s))})'>طبي</button>
       ${s.activated?`<button class="btn ghost sm" onclick="reissueCode('${s.id}')">كود جديد</button>`:''}</td></tr>`).join('');
-    $('#main').innerHTML = header('الطلاب', 'اضغط اسم الطالب لفتح ملفه الكامل. استورد القائمة من ملف CSV', `<button class="btn" onclick="importDialog()">استيراد CSV</button><button class="btn ghost" onclick="issueCodes()">أكواد التفعيل</button>`) +
-      `<div class="toolbar"><input id="sq" placeholder="بحث بالرقم أو الاسم" value="${esc(q)}"></div>` +
+    html = (list.length === STUDENT_LIMIT ? `<p class="muted" style="margin:0 0 10px">ظاهر أول ${STUDENT_LIMIT} طالب. ابحث بالرقم أو الاسم لتلاقي غيرهم.</p>` : '') +
       (rows ? `<table><thead><tr><th>الاسم</th><th>الرقم</th><th>الكلية</th><th>الحساب</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا يوجد طلاب</div>');
-    const sq = $('#sq'); sq.focus(); sq.setSelectionRange(q.length, q.length);
-    sq.addEventListener('input', () => { clearTimeout(sq._t); sq._t = setTimeout(() => students(sq.value.trim()), 350); });
-  } catch(e) { $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
+  } catch(e) { html = `<div class="empty">${errMsg(e)}</div>`; }
+  if (v === view) $('#sList').innerHTML = html;
 }
 // Codes are shown once: the server keeps only a hash, so a lost file means issuing new ones.
 function saveCodes(codes, until){
-  // A leading = + - @ would run as a formula when the file is opened in Excel.
-  const cell = v => { const t = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(t) ? "'" + t : t).replace(/"/g,'""')}"`; };
-  const lines = [['الرقم الجامعي','الاسم','الكلية','كود التفعيل','صالح حتى'],
-    ...codes.map(c => [c.number, c.name, c.faculty, c.code, until.slice(0,10)])].map(r => r.map(cell).join(','));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'}));
-  a.download = `nazaha-codes-${new Date().toISOString().slice(0,10)}.csv`;
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  saveCsv(`nazaha-codes-${today()}.csv`, [['الرقم الجامعي','الاسم','الكلية','كود التفعيل','صالح حتى'],
+    ...codes.map(c => [c.number, c.name, c.faculty, c.code, localTime(until).slice(0,10)])]);
 }
 async function issueCodes(){
   if (!confirm('رح نطلّع كود لكل طالب ما فعّل حسابه وما معه كود شغّال. الملف بينزل مرة وحدة، وكل كود بيشتغل مرة وبينتهي بعد 14 يوم. متابعة؟')) return;
@@ -762,7 +788,7 @@ async function reissueCode(id){
       <p class="num" dir="ltr" style="font-size:28px;font-weight:700;text-align:center;letter-spacing:2px;margin:18px 0">${esc(c.code)}</p>
       <p class="muted" style="margin:0;line-height:1.7">ما بيظهر مرة ثانية. بيشتغل مرة وحدة وبينتهي بعد 14 يوم.</p>
       <div class="actions"><button class="btn" value="cancel" formnovalidate>تمام</button></div>`;
-    d.showModal(); students($('#sq')?.value || '');
+    d.showModal(); studentRows();
   } catch(e) { toast(errMsg(e)); }
 }
 function medicalDialog(s){
@@ -774,7 +800,7 @@ function medicalDialog(s){
     <div class="actions"><button class="btn" id="mSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
   $('#mSave').onclick = async ev => {
     ev.preventDefault();
-    try { await api('nz_admin_set_medical', {p_account_id:s.id, p_note:$('#mNote').value, p_valid_until:$('#mUntil').value || null}); d.close(); students($('#sq')?.value || ''); }
+    try { await api('nz_admin_set_medical', {p_account_id:s.id, p_note:$('#mNote').value, p_valid_until:$('#mUntil').value || null}); d.close(); studentRows(); }
     catch(e) { $('#mErr').textContent = errMsg(e); }
   };
   d.showModal();
@@ -803,7 +829,6 @@ function readStudents(buf){
   const latin = v => String(v ?? '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
   const bad = [], data = [], seen = new Set();
   parseCsv(text).forEach((r, i) => {
-    if (!r.some(c => c.trim())) return;
     const number = latin(r[0]);
     if (i === 0 && !/\d/.test(number)) return; // header row
     const s = {number, name:r[1]?.trim(), faculty:r[2]?.trim(), email:latin(r[3]).toLowerCase()};
@@ -823,7 +848,7 @@ function importDialog(){
     <div class="actions"><button class="btn" id="iGo">استيراد</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
   $('#iGo').onclick = async ev => {
     ev.preventDefault();
-    const f = $('#iFile').files[0]; if (!f) return;
+    const f = $('#iFile').files[0]; if (!f) { $('#iErr').textContent = 'اختر ملف'; return; }
     const {data, bad} = readStudents(await f.arrayBuffer());
     $('#iErr').style.color = '';
     if (bad.length) {
@@ -834,21 +859,21 @@ function importDialog(){
     const x = data[0];
     if (!confirm(`${data.length} طالب بالملف. تأكد إنه أول واحد مكتوب صح:\n\n${x.number}\n${x.name}\n${x.faculty || '—'}\n${x.email || '—'}\n\nالأسماء بالملف بتحل محل الموجودة. نكمّل؟`)) return;
     $('#iGo').disabled = true;
+    let n = 0, u = 0;
+    const taken = [];
     try {
-      let n = 0, u = 0;
       for (let i = 0; i < data.length; i += 1000) {
         const r = await api('nz_admin_import_students', {p_rows:data.slice(i, i+1000)});
-        n += r.new; u += r.updated;
+        n += r.new; u += r.updated; taken.push(...(r.email_taken || []));
         $('#iErr').style.color = 'var(--muted)'; $('#iErr').textContent = `جارٍ... ${Math.min(i+1000, data.length)} / ${data.length}`;
       }
       d.close(); toast(`تمت إضافة ${n} وتحديث ${u}`); students();
-    } catch(e) { $('#iErr').style.color = ''; $('#iErr').textContent = errMsg(e); }
+      if (taken.length) alert(`في ${taken.length} طالب انضافوا بدون إيميل، لأنه الإيميل مستخدم لحساب ثاني. أرقامهم:\n\n${taken.slice(0,30).join('، ')}${taken.length>30?' …':''}`);
+    } catch(e) { $('#iErr').style.color = ''; $('#iErr').textContent = errMsg(e) + (n + u ? `. أول ${n + u} طالب انحفظوا` : ''); }
     finally { $('#iGo').disabled = false; }
   };
   d.showModal();
 }
-
-
 
 // ===================== Microsoft sign-in (PKCE, no library) =====================
 const MS = { client: 'aab2d0aa-31d7-461c-9c29-bc0c19f82602', tenant: '5cb6ce2a-2f85-4834-8578-a9a8caac5d6f' };
@@ -895,29 +920,37 @@ async function msReturn(){
   return true;
 }
 
-
 // ===================== OTP after Microsoft sign-in =====================
 let otpOpen = false;
 function askOtp(){
-  if (otpOpen) return; otpOpen = true; clearInterval(timer);
+  if (otpOpen) return; otpOpen = true; enter();
   const d = $('#dlg'), b = $('#dlgBody');
   b.innerHTML = `<h3>رمز التحقق</h3><p class="muted" style="margin:0">اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة على جوالك.</p>
-    <input id="vOtp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+    <input id="vOtp" class="otp" aria-label="رمز التحقق" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
     <div class="err" id="vErr"></div>
     <div class="actions"><button class="btn" id="vBtn">تأكيد</button><button class="btn ghost" id="vOut" formnovalidate>تسجيل الخروج</button></div>`;
   $('#vBtn').onclick = async ev => { ev.preventDefault();
-    try { await api('nz_verify_otp', {p_code: $('#vOtp').value.trim()}); otpOpen = false; d.close(); go(page); }
+    try { await api('nz_verify_otp', {p_code: $('#vOtp').value.trim()}); otpOpen = false; d.close(); boot(); }
     catch(e) { $('#vErr').textContent = errMsg(e); } };
-  $('#vOut').onclick = ev => { ev.preventDefault(); otpOpen = false; d.close(); logout(); };
-  d.addEventListener('cancel', e => e.preventDefault(), {once:true});
-  d.showModal(); setTimeout(() => $('#vOtp')?.focus(), 50);
+  $('#vOut').onclick = ev => { ev.preventDefault(); d.close(); };
+  d.onclose = () => { d.onclose = null; if (otpOpen) { otpOpen = false; if (token) logout(); } };
+  d.showModal(); $('#vOtp').focus();
 }
 
 // ===================== Owner console =====================
 let ownerDays = 120;
-const orpc = (fn, args={}) => rpc(fn, {p_token: ownerToken, ...args});
+async function orpc(fn, args={}){
+  try { return await rpc(fn, {p_token: ownerToken, ...args}); }
+  catch(e) {
+    if (e.message !== 'NZ_FORBIDDEN') throw e;
+    if (!token) logout(ERR.NZ_OWNER_EXPIRED);
+    ownerToken = null; sessionStorage.removeItem('nz_owner_token'); $('.nav[data-page=owner]').classList.add('hidden');
+    throw new Error('NZ_OWNER_EXPIRED');
+  }
+}
 async function owner(){
   if (!ownerToken) return go('overview');
+  const v = enter();
   try {
     const [r, cfg] = await Promise.all([orpc('nz_owner_overview', {p_from:daysAgo(ownerDays), p_to:today()}), rpc('nz_app_config')]);
     const real = r.institutions.filter(i => i.code !== 'demo');
@@ -944,7 +977,7 @@ async function owner(){
         ${i.code==='demo' ? '' : `<div class="muted" style="font-size:12px;margin-top:4px">مدراء الجامعة</div>${admins || '<div class="muted">ما في مدير لهلأ</div>'}
         <button class="btn ghost sm" style="margin-top:8px" onclick='ownerAddAdmin(${esc(JSON.stringify({id:i.id,name:i.name,dom:i.email_domain}))})'>+ إضافة مدير</button>`}
       </div>`; }).join('');
-    $('#main').innerHTML = header('لوحة المالك', 'كل الجامعات المشتركة بنزاهة واستخدامها. «استخدموه بالفترة» هو الرقم اللي بتبني عليه فاتورة التأجير.',
+    paint(v, header('لوحة المالك', 'كل الجامعات المشتركة بنزاهة واستخدامها. «استخدموه بالفترة» هو الرقم اللي بتبني عليه فاتورة التأجير.',
         `<button class="btn" onclick="ownerAddInst()">+ جامعة جديدة</button>`) + `
       <div class="range">${[[30,'شهر'],[120,'فصل'],[365,'سنة']].map(([d,l]) => `<button class="btn ${ownerDays===d?'':'ghost'} sm" onclick="ownerDays=${d};owner()">${l}</button>`).join('')}</div>
       <div class="kpis"><div class="kpi"><b>${real.length}</b><span>جامعة مشتركة</span></div>
@@ -958,11 +991,8 @@ async function owner(){
           <label class="switch"><input type="checkbox" ${cfg.demo_button?'checked':''} onchange="ownerDemoButton(this.checked)"><span></span></label>
           <span>زر التجربة بشاشة دخول التطبيق <span class="muted">(شغّله وقت مراجعة Apple أو عرض، وطفّيه بعدها)</span></span>
         </div>
-      </div>` + rows;
-  } catch(e) {
-    if (e.message === 'NZ_FORBIDDEN') { ownerToken = null; sessionStorage.removeItem('nz_owner_token'); }
-    $('#main').innerHTML = header('لوحة المالك') + `<div class="empty">${e.message==='NZ_FORBIDDEN'?'انتهت جلسة المالك. ادخل من جديد بحساب Microsoft.':errMsg(e)}</div>`;
-  }
+      </div>` + rows);
+  } catch(e) { paint(v, header('لوحة المالك') + `<div class="empty">${errMsg(e)}</div>`); }
 }
 async function ownerSecurityTest(id, on){
   try { await orpc('nz_owner_set_security_test', {p_institution:id, p_enabled:on}); toast(on?'وضع الاختبار الأمني شغّال':'النظام صارم'); } catch(e) { toast(errMsg(e)); }
@@ -997,7 +1027,6 @@ function ownerAddAdmin(i){
   ], async () => { await orpc('nz_owner_add_admin', {p_institution:i.id, p_full_name:$('#oAName').value, p_email:$('#oAMail').value}); toast('انضاف المدير'); });
 }
 
-
 // ===================== Billing & payments =====================
 const money = (n, c) => (Number(n)||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ' + (c || 'JOD');
 const BILL_ST = {due:['مستحقة','amber'], submitted:['بانتظار التأكيد','navy'], paid:['مدفوعة','green'], void:['ملغاة','']};
@@ -1006,6 +1035,7 @@ function billing(){ ownerToken ? ownerBilling() : adminBilling(); }
 
 // University admin: own invoices and how to pay.
 async function adminBilling(){
+  const v = enter();
   try {
     const r = await api('nz_admin_invoices');
     const inv = r.invoices || [];
@@ -1013,42 +1043,43 @@ async function adminBilling(){
         <div class="muted" style="font-size:12px;margin-bottom:4px">طريقة الدفع</div>
         <div style="white-space:pre-wrap">${esc(r.bank)}</div>
         <div class="muted" style="font-size:12px;margin-top:8px">بعد التحويل اضغط «دفعت» جنب الفاتورة وحط رقم الحوالة، وصاحب النظام بيأكّدها.</div></div>` : '';
-    const rows = inv.map(v => { const [t,c] = BILL_ST[v.status] || ['',''];
+    const rows = inv.map(v => { const [t,c] = BILL_ST[v.status];
       return `<tr>
         <td class="num">${v.period_from} — ${v.period_to}</td>
         <td class="num">${v.basis_count}</td>
         <td class="num"><b>${money(v.amount, v.currency)}</b></td>
         <td><span class="chip ${c}">${t}</span></td>
-        <td>${v.status==='due' && r.can_pay ? `<button class="btn sm" onclick="submitPay('${v.id}','${esc(money(v.amount,v.currency))}')">دفعت</button>`
-          : v.status==='submitted' ? `<span class="muted num">حوالة: ${esc(v.submit_ref||'—')}</span>`
+        <td>${v.status==='due' && r.can_pay ? `<button class="btn sm" onclick='submitPay(${esc(JSON.stringify({id:v.id, amount:money(v.amount, v.currency)}))})'>دفعت</button>`
+          : v.status==='submitted' ? `<span class="muted">حوالة: <span class="num">${esc(v.submit_ref||'—')}</span></span>`
           : v.status==='paid' ? `<span class="muted">${fmtTime(v.paid_at)}</span>` : ''}</td></tr>`; }).join('');
-    $('#main').innerHTML = header('الفواتير والدفعات', 'اشتراك جامعتك بنزاهة') + `
+    paint(v, header('الفواتير والدفعات', 'اشتراك جامعتك بنزاهة') + `
       <div class="kpi primary" style="text-align:start;margin-bottom:6px">
         <div class="muted" style="font-size:13px">المبلغ المستحق عليك</div>
         <b class="num" style="font-size:34px">${money(r.due_total, r.currency)}</b></div>
       ${Number(r.due_total) > 0 ? pay : ''}
       ${inv.length ? `<table><thead><tr><th>الفترة</th><th>طلاب</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
-        : '<div class="empty">ما في فواتير بعد.</div>'}`;
-  } catch(e){ $('#main').innerHTML = header('الفواتير والدفعات') + `<div class="empty">${errMsg(e)}</div>`; }
+        : '<div class="empty">ما في فواتير بعد.</div>'}`);
+  } catch(e){ paint(v, header('الفواتير والدفعات') + `<div class="empty">${errMsg(e)}</div>`); }
 }
 
-function submitPay(id, amt){
+function submitPay({id, amount}){
   const d = $('#dlg'), b = $('#dlgBody');
-  b.innerHTML = `<h3>تأكيد الدفع</h3><p class="muted" style="margin:0">المبلغ ${esc(amt)}. حط رقم الحوالة ليتأكد صاحب النظام.</p>
+  b.innerHTML = `<h3>تأكيد الدفع</h3><p class="muted" style="margin:0">المبلغ <span class="num">${esc(amount)}</span>. حط رقم الحوالة ليتأكد صاحب النظام.</p>
     <label>رقم الحوالة / المرجع</label><input id="pRef" dir="ltr" placeholder="رقم إيصال البنك">
     <label>ملاحظة (اختياري)</label><input id="pNote" placeholder="تاريخ التحويل أو أي تفصيل">
     <div class="err" id="pErr"></div>
     <div class="actions"><button class="btn" id="pSave">أرسلت الحوالة</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
   $('#pSave').onclick = async ev => { ev.preventDefault();
+    if (!$('#pRef').value.trim()) { $('#pErr').textContent = 'اكتب رقم الحوالة'; return; }
     try { await api('nz_admin_submit_payment', {p_invoice:id, p_ref:$('#pRef').value, p_note:$('#pNote').value});
-      d.close(); toast('تم — بانتظار تأكيد صاحب النظام'); adminBilling(); }
+      d.close(); toast('تم الإرسال، بانتظار تأكيد صاحب النظام'); adminBilling(); }
     catch(e){ $('#pErr').textContent = errMsg(e); } };
   d.showModal();
 }
 
 // Owner: pricing, invoices and confirmations across all universities.
 async function ownerBilling(){
-  if (!ownerToken) return go('overview');
+  const v = enter();
   try {
     const r = await orpc('nz_owner_billing');
     const insts = r.institutions || [], inv = r.invoices || [];
@@ -1063,30 +1094,30 @@ async function ownerBilling(){
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
           <button class="btn ghost sm" onclick='billPrice(${esc(JSON.stringify({id:i.id,name:i.name,model:i.model,rate:i.rate,flat:i.flat,currency:i.currency,bank:i.bank||""}))})'>التسعير</button>
           <button class="btn sm" onclick='billIssue("${i.id}",${esc(JSON.stringify(i.name))})'>إصدار فاتورة</button></div></div>`).join('');
-    const rows = inv.map(v => { const [t,c] = BILL_ST[v.status] || ['',''];
+    const rows = inv.map(v => { const [t,c] = BILL_ST[v.status];
       return `<tr><td>${esc(v.institution)}</td><td class="num">${v.period_from} — ${v.period_to}</td><td class="num">${v.basis_count}</td>
-        <td class="num"><b>${money(v.amount,v.currency)}</b></td><td><span class="chip ${c}">${t}</span>${v.submit_ref?`<div class="muted num" style="font-size:11px">حوالة: ${esc(v.submit_ref)}</div>`:''}</td>
+        <td class="num"><b>${money(v.amount,v.currency)}</b></td><td><span class="chip ${c}">${t}</span>${v.submit_ref?`<div class="muted" style="font-size:11px">حوالة: <span class="num">${esc(v.submit_ref)}</span>${v.submit_note?` · ${esc(v.submit_note)}`:''}</div>`:''}</td>
         <td>${v.status!=='paid' && v.status!=='void' ? `<button class="btn sm" onclick="billConfirm('${v.id}')">تأكيد الدفع</button> <button class="btn ghost sm" onclick="billVoid('${v.id}')">إلغاء</button>`
           : v.status==='paid' ? `<span class="muted">${fmtTime(v.paid_at)}</span>` : ''}</td></tr>`; }).join('');
-    $('#main').innerHTML = header('الفوترة والدفعات', 'اشتراكات الجامعات بنزاهة') + `
+    paint(v, header('الفوترة والدفعات', 'اشتراكات الجامعات بنزاهة') + `
       <div class="kpis four"><div class="kpi primary"><b class="num">${money(dueAll,'JOD')}</b><span>مستحق على الجامعات</span></div>
         <div class="kpi"><b class="num">${money(paidAll,'JOD')}</b><span>محصّل</span></div>
         <div class="kpi"><b>${insts.length}</b><span>جامعة</span></div>
         <div class="kpi"><b>${pending}</b><span>بانتظار تأكيدك</span></div></div>
       <h2 class="sec">الجامعات والتسعير</h2>${instCards || '<div class="empty">ما في جامعات.</div>'}
       <h2 class="sec">كل الفواتير</h2>
-      ${inv.length ? `<table><thead><tr><th>الجامعة</th><th>الفترة</th><th>طلاب</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">ما أصدرت فواتير بعد.</div>'}`;
-  } catch(e){ $('#main').innerHTML = header('الفوترة والدفعات') + `<div class="empty">${errMsg(e)}</div>`; }
+      ${inv.length ? `<table><thead><tr><th>الجامعة</th><th>الفترة</th><th>طلاب</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">ما أصدرت فواتير بعد.</div>'}`);
+  } catch(e){ paint(v, header('الفوترة والدفعات') + `<div class="empty">${errMsg(e)}</div>`); }
 }
 
 function billPrice(i){
   const d = $('#dlg'), b = $('#dlgBody');
   b.innerHTML = `<h3>تسعير ${esc(i.name)}</h3>
     <label>طريقة الحساب</label><select id="bModel"><option value="per_active" ${i.model!=='flat'?'selected':''}>لكل طالب فعّال</option><option value="flat" ${i.model==='flat'?'selected':''}>مبلغ ثابت للفاتورة</option></select>
-    <div id="bRateW" class="${i.model==='flat'?'hidden':''}"><label>السعر لكل طالب</label><input id="bRate" type="number" step="0.01" dir="ltr" value="${i.rate||0}"></div>
+    <div id="bRateW" class="${i.model==='flat'?'hidden':''}"><label>السعر لكل طالب</label><input id="bRate" type="number" step="0.001" dir="ltr" value="${i.rate||0}"></div>
     <div id="bFlatW" class="${i.model==='flat'?'':'hidden'}"><label>المبلغ الثابت</label><input id="bFlat" type="number" step="0.01" dir="ltr" value="${i.flat||0}"></div>
     <label>العملة</label><input id="bCur" dir="ltr" value="${esc(i.currency||'JOD')}" style="max-width:120px">
-    <label>تفاصيل التحويل (بتظهر للجامعة)</label><textarea id="bBank" rows="3" style="width:100%;font:inherit" placeholder="اسم البنك، اسم الحساب، IBAN">${esc(i.bank||'')}</textarea>
+    <label>تفاصيل التحويل (بتظهر للجامعة)</label><textarea id="bBank" rows="3" placeholder="اسم البنك، اسم الحساب، IBAN">${esc(i.bank||'')}</textarea>
     <div class="err" id="bErr"></div>
     <div class="actions"><button class="btn" id="bSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
   $('#bModel').onchange = () => { const f = $('#bModel').value==='flat'; $('#bRateW').classList.toggle('hidden',f); $('#bFlatW').classList.toggle('hidden',!f); };
@@ -1099,10 +1130,13 @@ function billPrice(i){
 }
 
 function billIssue(id, name){
+  // Last calendar month, so that monthly invoices never overlap.
+  const [y, m] = today().split('-').map(Number);
+  const from = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0,10), to = new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0,10);
   const d = $('#dlg'), b = $('#dlgBody');
-  b.innerHTML = `<h3>إصدار فاتورة — ${esc(name)}</h3><p class="muted" style="margin:0">المبلغ بيتحسب من عدد الطلاب اللي قدّموا امتحان بالفترة.</p>
-    <label>من</label><input id="iFrom" type="date" dir="ltr" value="${daysAgo(30)}">
-    <label>إلى</label><input id="iTo" type="date" dir="ltr" value="${today()}">
+  b.innerHTML = `<h3>إصدار فاتورة — ${esc(name)}</h3><p class="muted" style="margin:0">المبلغ بيتحسب حسب تسعير الجامعة وعدد الطلاب اللي قدّموا امتحان بالفترة.</p>
+    <label>من</label><input id="iFrom" type="date" dir="ltr" value="${from}">
+    <label>إلى</label><input id="iTo" type="date" dir="ltr" value="${to}">
     <div class="err" id="iErr"></div>
     <div class="actions"><button class="btn" id="iSave">إصدار</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
   $('#iSave').onclick = async ev => { ev.preventDefault();
@@ -1131,7 +1165,6 @@ async function billVoid(id){
   catch(e){ toast(errMsg(e)); }
 }
 
-
 // ===================== Record verification QR =====================
 const VERIFY_URL = 'mohammadshaneek99-max.github.io/nazaha/verify.html';
 function verifyQr(code){
@@ -1146,9 +1179,8 @@ async function refreshAppealCount(){
   try { const n = (await api('nz_admin_appeals', {p_status:'pending'})).length;
     const b = $('#apCount'); b.textContent = n; b.classList.toggle('hidden', !n); } catch {}
 }
-const EVA = {exit_attempt:'طلع من التطبيق', screen_opened:'فتح جواله', boot_unlocked:'شغّل جواله بدون حجز', sweep_detected:'رُصد جهاز قريب منه',
-  lock_failed:'فشل القفل', shutdown:'طفّى جواله', decision_violation:'سُجّلت مخالفة', decision_excuse:'قُبل عذر', decision_clear_violation:'أُلغيت المخالفة'};
 async function appeals(){
+  const v = enter();
   try {
     const list = await api('nz_admin_appeals', {p_status:appealFilter});
     refreshAppealCount();
@@ -1160,7 +1192,7 @@ async function appeals(){
           <span class="chip ${c}" style="margin-inline-start:auto">${t}</span></div>
         <div class="muted" style="margin-top:4px">${esc(a.course_name||'')} · ${esc(a.hall_name||'')} · ${fmtTime(a.started_at)} · قدّمه ${fmtTime(a.created_at)}</div>
         <div class="txt">${esc(a.text)}</div>
-        ${(a.events||[]).map(e => `<div class="ev">${fmtClock(e.at)} — ${esc(EVA[e.type]||e.type)}${e.actor && e.type.startsWith('decision')?` (${esc(e.actor)})`:''}</div>`).join('')}
+        ${(a.events||[]).map(e => `<div class="ev">${fmtClock(e.at)} — ${esc(EVFEED[e.type]?.[0] || e.type)}${e.actor && e.type.startsWith('decision')?` (${esc(e.actor)})`:''}</div>`).join('')}
         ${a.status==='pending' ? `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
             <input id="n_${a.id}" placeholder="ملاحظة القرار (اختياري، بتوصل للطالب)" style="flex:1;min-width:220px">
             <button class="btn" onclick="decideAppeal('${a.id}', true)">قبول وإلغاء المخالفة</button>
@@ -1168,10 +1200,10 @@ async function appeals(){
           : `<div class="muted" style="margin-top:8px">القرار: ${esc(a.decided_by||'')} · ${fmtTime(a.decided_at)}${a.decision_note?` · «${esc(a.decision_note)}»`:''}</div>`}
         <button class="btn ghost sm" style="margin-top:10px" onclick="printRecord('${a.session_id}')">محضر الجلسة</button>
       </div>`; }).join('');
-    $('#main').innerHTML = header('اعتراضات الطلاب', 'الطالب بيعترض من التطبيق على مخالفة خلال 14 يوم من الامتحان، والقرار هون') +
+    paint(v, header('اعتراضات الطلاب', 'الطالب بيعترض من التطبيق على مخالفة خلال 14 يوم من الامتحان، والقرار هون') +
       `<div class="range">${[['pending','بانتظار القرار'],['all','الكل']].map(([k,l]) => `<button class="btn ${appealFilter===k?'':'ghost'} sm" onclick="appealFilter='${k}';appeals()">${l}</button>`).join('')}</div>` +
-      (cards || '<div class="empty">ما في اعتراضات هون</div>');
-  } catch(e) { $('#main').innerHTML = header('اعتراضات الطلاب') + `<div class="empty">${errMsg(e)}</div>`; }
+      (cards || '<div class="empty">ما في اعتراضات هون</div>'));
+  } catch(e) { paint(v, header('اعتراضات الطلاب') + `<div class="empty">${errMsg(e)}</div>`); }
 }
 async function decideAppeal(id, accept){
   try { await api('nz_admin_decide_appeal', {p_appeal:id, p_accept:accept, p_note:$('#n_'+id)?.value || null});
@@ -1197,23 +1229,29 @@ async function wall(){
           <div><strong>${s.status==='running'?'جارٍ':'تحضير'}</strong>الحالة</div></div></div>`).join('') || '<div class="sub">ما في امتحانات جارية الآن</div>'}</div>`;
     } catch(e) { w.innerHTML = `<button class="x" onclick="wallOff()">إغلاق</button><h1>${errMsg(e)}</h1>`; }
   };
-  await draw(); clearInterval(wallTimer); wallTimer = setInterval(draw, 10000);
+  clearInterval(wallTimer); wallTimer = setInterval(draw, 10000); draw();
 }
-function wallOff(){ clearInterval(wallTimer); $('#wall').classList.remove('on'); try { document.exitFullscreen?.(); } catch {} }
+function wallOff(){ clearInterval(wallTimer); $('#wall').classList.remove('on'); if (document.fullscreenElement) document.exitFullscreen(); }
+// In full screen the browser takes the first Escape itself, so no key event arrives.
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) wallOff(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#wall').classList.contains('on')) wallOff(); });
 
 // ===================== Sessions and records =====================
-const today = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
-const daysAgo = n => new Date(Date.now() - n*864e5 - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const localTime = at => { const d = new Date(at); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,19).replace('T',' '); };
+const daysAgo = n => localTime(Date.now() - n*864e5).slice(0,10);
+const today = () => daysAgo(0);
 let range = {from: daysAgo(30), to: today()};
-const rangeBar = fn => `<div class="range"><div><label>من</label><input type="date" id="rFrom" value="${range.from}"></div>
-  <div><label>إلى</label><input type="date" id="rTo" value="${range.to}"></div>
-  <button class="btn ghost" onclick="range={from:$('#rFrom').value,to:$('#rTo').value};${fn}()">عرض</button>
-  <button class="btn ghost sm" onclick="range={from:today(),to:today()};${fn}()">اليوم</button>
-  <button class="btn ghost sm" onclick="range={from:daysAgo(7),to:today()};${fn}()">أسبوع</button>
-  <button class="btn ghost sm" onclick="range={from:daysAgo(120),to:today()};${fn}()">فصل</button></div>`;
+function setRange(from, to=today()){
+  if (!from || !to) return toast('حدد بداية ونهاية الفترة');
+  range = {from, to}; go(page);
+}
+const rangeBar = () => `<div class="range"><div><label for="rFrom">من</label><input type="date" id="rFrom" value="${range.from}"></div>
+  <div><label for="rTo">إلى</label><input type="date" id="rTo" value="${range.to}"></div>
+  <button class="btn ghost" onclick="setRange($('#rFrom').value, $('#rTo').value)">عرض</button>
+  ${[['اليوم',0],['أسبوع',7],['فصل',120]].map(([l,d]) => `<button class="btn ghost sm" onclick="setRange(daysAgo(${d}))">${l}</button>`).join('')}</div>`;
 const SST = {preparing:['تحضير',''],running:['جارٍ','green'],ended:['انتهى','']};
 async function sessions(){
+  const v = enter();
   try {
     const list = await api('nz_admin_sessions', {p_from:range.from, p_to:range.to});
     const rows = list.map(s => { const [t,c] = SST[s.status] || [s.status,''];
@@ -1223,23 +1261,26 @@ async function sessions(){
       <td><span class="chip ${c}">${t}</span></td>
       <td style="white-space:nowrap"><button class="btn ghost sm" onclick="sessionDetail('${s.id}')">عرض</button>
       <button class="btn ghost sm" onclick="printRecord('${s.id}')">المحضر</button></td></tr>`; }).join('');
-    $('#main').innerHTML = header('الجلسات والمحاضر', 'كل جلسة امتحان لها محضر رسمي جاهز للطباعة والتوقيع') + rangeBar('sessions') +
+    paint(v, header('الجلسات والمحاضر', 'كل جلسة امتحان لها محضر رسمي جاهز للطباعة والتوقيع') + rangeBar() +
       (rows ? `<table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المراقب</th><th>الطلاب</th><th>مخالفات</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
-            : '<div class="empty">لا توجد جلسات في هذه الفترة</div>');
-  } catch(e) { $('#main').innerHTML = header('الجلسات والمحاضر') + rangeBar('sessions') + `<div class="empty">${errMsg(e)}</div>`; }
+            : '<div class="empty">لا توجد جلسات في هذه الفترة</div>'));
+  } catch(e) { paint(v, header('الجلسات والمحاضر') + rangeBar() + `<div class="empty">${errMsg(e)}</div>`); }
 }
 
 // An alert nobody decided on is not a clean record.
-const FINAL = s => s.open_alert && !s.violation ? ['تنبيه بلا قرار','red'] : s.violation ? ['مخالفة','red'] : s.excused ? ['عذر مقبول',''] : s.status === 'no_device' ? ['بلا جهاز',''] : ['سليم',''];
+const FINAL = (s, silent) => s.open_alert && !s.violation ? ['تنبيه بلا قرار','red'] : s.violation ? ['مخالفة','red'] : s.status === 'no_device' ? ['بلا جهاز',''] : s.excused ? ['عذر مقبول',''] : silent ? ['انقطع حتى النهاية',''] : ['سليم',''];
 const fmtFull = iso => iso ? new Date(iso).toLocaleString('ar-JO', {year:'numeric', month:'2-digit', day:'2-digit', hour:'numeric', minute:'2-digit', numberingSystem:'latn'}) : '—';
 const fmtClock = iso => iso ? new Date(iso).toLocaleTimeString('ar-JO', {hour:'numeric', minute:'2-digit', second:'2-digit', numberingSystem:'latn'}) : '—';
 async function printRecord(id){
   let r;
   try { r = await api('nz_admin_session_detail', {p_session_id:id}); } catch(e) { return toast(errMsg(e)); }
   const s = r.session, m = r.meta || {}, st = r.students || [];
+  // Phones that never reported again before the end.
+  const lost = new Set((r.events || []).filter(e => e.type === 'monitor_gap' && e.detail?.to_end).map(e => e.student_number));
   const open = st.filter(x => x.open_alert && !x.violation).length;
+  const clean = st.filter(x => !x.violation && !x.open_alert && x.status !== 'no_device').length;
   const viol = st.filter(x => x.violation).length, exc = st.filter(x => x.excused).length, nod = st.filter(x => x.status === 'no_device').length;
-  const keyEv = (r.events || []).filter(e => e.type !== 'heartbeat' && EV[e.type]);
+  const keyEv = (r.events || []).filter(e => EV[e.type]);
   const opener = (r.proctors || []).find(p => p.opener), others = (r.proctors || []).filter(p => !p.opener);
   const no = `NZ-${(m.created_at || '').slice(0,10).replace(/-/g,'')}-${s.id.slice(0,6).toUpperCase()}`;
   $('#print').innerHTML = `<div class="rec">
@@ -1252,17 +1293,17 @@ async function printRecord(id){
     <tr><td>المدة</td><td><span class="num">${s.duration_min}</span> دقيقة</td><td>المراقب المسؤول</td><td>${esc(opener?.full_name || '—')}</td></tr>
     <tr><td>مراقبون مساعدون</td><td colspan="3">${others.map(p => esc(p.full_name)).join('، ') || '—'}</td></tr></table>
     <h2>ثانياً: الخلاصة</h2>
-    <div class="sum"><div><b class="num">${st.length}</b>طالب مسجّل</div><div><b class="num">${st.length - viol - nod - open}</b>بدون مخالفة</div>
+    <div class="sum"><div><b class="num">${st.length}</b>طالب مسجّل</div><div><b class="num">${clean}</b>بدون مخالفة</div>
       <div><b class="num">${viol}</b>مخالفة مسجّلة</div><div><b class="num">${exc}</b>عذر مقبول</div><div><b class="num">${nod}</b>بلا جهاز</div>${open?`<div><b class="num">${open}</b>تنبيه بلا قرار</div>`:''}</div>
     <h2>ثالثاً: كشف الطلاب</h2>
     <table><thead><tr><th>#</th><th>اسم الطالب</th><th>الرقم الجامعي</th><th>المقعد</th><th>النتيجة</th></tr></thead><tbody>
-    ${st.map((x,i) => { const [t,c] = FINAL(x); return `<tr><td class="num">${i+1}</td><td>${esc(x.full_name)}</td><td class="num">${esc(x.university_number || '—')}</td><td>${esc(x.seat || '—')}</td><td class="${c}">${t}</td></tr>`; }).join('') || '<tr><td colspan="5">لا يوجد طلاب</td></tr>'}
+    ${st.map((x,i) => { const [t,c] = FINAL(x, lost.has(x.university_number)); return `<tr><td class="num">${i+1}</td><td>${esc(x.full_name)}</td><td class="num">${esc(x.university_number || '—')}</td><td>${esc(x.seat || '—')}</td><td class="${c}">${t}</td></tr>`; }).join('') || '<tr><td colspan="5">لا يوجد طلاب</td></tr>'}
     </tbody></table>
     <h2>رابعاً: سجل الأحداث</h2>
     <table><thead><tr><th>الوقت</th><th>الحدث</th><th>الطالب</th><th>بواسطة</th></tr></thead><tbody>
-    ${keyEv.map(e => `<tr><td class="num">${fmtClock(e.at)}</td><td class="${e.type==='decision_violation'?'red':''}">${esc(EV[e.type])}</td><td>${esc(e.student || '—')}${e.student_number?` <span class="num">(${esc(e.student_number)})</span>`:''}</td><td>${esc(e.actor || 'النظام')}</td></tr>`).join('') || '<tr><td colspan="4">لا توجد أحداث</td></tr>'}
+    ${keyEv.map(e => `<tr><td>${fmtClock(e.at)}</td><td class="${e.type==='decision_violation'?'red':''}">${esc(EV[e.type])}</td><td>${esc(e.student || '—')}${e.student_number?` <span class="num">(${esc(e.student_number)})</span>`:''}</td><td>${esc(e.actor || 'النظام')}</td></tr>`).join('') || '<tr><td colspan="4">لا توجد أحداث</td></tr>'}
     </tbody></table>
-    ${m.verify_code ? `<div class="verify"><div class="vq">${verifyQr(m.verify_code)}</div><div><b>للتحقق من صحة هذا المحضر</b><br>امسح الرمز أو ادخل على<br><span class="num" dir="ltr">${esc(VERIFY_URL)}</span><br>رمز التحقق: <b class="num" dir="ltr">${esc(m.verify_code.replace(/(.{4})(?=.)/g,'$1-'))}</b></div></div>` : ''}
+    ${m.verify_code ? `<div class="verify"><div class="vq">${verifyQr(m.verify_code)}</div><div><b>للتحقق من صحة هذا المحضر</b><br>امسح الرمز أو ادخل على<br><span class="num" dir="ltr">${esc(VERIFY_URL)}</span><br>رمز التحقق: <b class="num" dir="ltr">${esc(m.verify_code.replace(/(.{4})(?=.)/g,'$1-'))}</b>${r.scope ? '<br>صفحة التحقق بتعرض أرقام الجلسة كاملة، مش أرقام هذه الكلية لحالها.' : ''}</div></div>` : ''}
     <div class="sign"><div>توقيع المراقب المسؤول</div><div>توقيع رئيس القسم</div><div>ختم الكلية</div></div>
     <div class="foot">هذا المحضر مُولَّد آلياً من سجل نظام «نزاهة» المحفوظ لدى الجامعة، وكل حدث فيه مسجّل بوقته الفعلي ولا يمكن تعديله.</div>
   </div>`;
@@ -1274,26 +1315,27 @@ async function printRecord(id){
 // ===================== Reports =====================
 let lastReport = null;
 const EVSHORT = {exit_attempt:'خروج من التطبيق',screen_opened:'فتح الجوال',boot_unlocked:'تشغيل بدون حجز',sweep_detected:'رصد جهاز',lock_failed:'فشل القفل',shutdown:'إطفاء الجهاز',
-  decision_violation:'مخالفات مسجّلة',decision_excuse:'أعذار مقبولة',decision_clear_violation:'مخالفات ملغاة',decision_release:'إخراج من الامتحان',decision_reactivate:'إعادة تفعيل',decision_approve_power:'موافقة إطفاء',decision_deny_power:'رفض إطفاء'};
+  decision_violation:'مخالفات مسجّلة',decision_excuse:'أعذار مقبولة',decision_clear_violation:'مخالفات ملغاة',decision_release:'إخراج من الامتحان',decision_reactivate:'إعادة تفعيل',decision_approve_power:'موافقة إطفاء',decision_deny_power:'رفض إطفاء',decision_checked:'تشييك المراقب'};
 const pct = (a,b) => b ? (a*100/b).toFixed(1) + '%' : '0%';
 async function reports(){
-  $('#main').innerHTML = header('تقارير العمادة', 'المخالفات والتنبيهات حسب الكلية والمادة والمراقب') + rangeBar('reports') + '<div class="empty">جارٍ التحميل…</div>';
+  const v = enter();
+  paint(v, header('تقارير العمادة', 'المخالفات والتنبيهات حسب الكلية والمادة والمراقب') + rangeBar() + '<div class="empty">جارٍ التحميل…</div>');
   try {
     const r = lastReport = await api('nz_admin_report', {p_from:range.from, p_to:range.to});
     const t = r.totals;
-    const maxV = Math.max(1, ...r.by_faculty.map(f => f.violations / Math.max(1,f.students)));
+    const maxV = Math.max(...r.by_faculty.map(f => f.violations / f.students)) || 1;
     const fac = r.by_faculty.map(f => `<tr><td>${esc(f.name)}</td><td class="num">${f.students}</td><td class="num">${f.violations}</td>
-      <td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><i style="width:${(f.violations/Math.max(1,f.students))/maxV*100}%"></i></div><span class="num muted">${pct(f.violations,f.students)}</span></div></td></tr>`).join('');
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><i style="width:${f.violations/f.students/maxV*100}%"></i></div><span class="num muted">${pct(f.violations,f.students)}</span></div></td></tr>`).join('');
     const crs = r.by_course.slice(0,15).map(c => `<tr><td>${esc(c.name)}</td><td class="num">${c.sessions}</td><td class="num">${c.students}</td><td class="num">${c.violations}</td><td class="num muted">${pct(c.violations,c.students)}</td></tr>`).join('');
     const prc = r.by_proctor.map(p => `<tr><td>${esc(p.name)}</td><td class="num">${p.sessions}</td><td class="num">${p.students}</td><td class="num">${p.violations}</td><td class="num">${p.decisions}</td></tr>`).join('');
     const types = Object.entries(r.by_type).sort((a,b) => b[1]-a[1]).map(([k,n]) => `<tr><td>${esc(EVSHORT[k] || k)}</td><td class="num">${n}</td></tr>`).join('');
     const maxD = Math.max(1, ...r.by_day.map(d => d.students));
     const days = r.by_day.map(d => `<div title="${d.day}: ${d.students} طالب، ${d.violations} مخالفة"><span class="v" style="height:${d.violations/maxD*100}px"></span><span class="b" style="height:${Math.max(2,(d.students-d.violations)/maxD*100)}px"></span><small>${d.day.slice(5)}</small></div>`).join('');
-    $('#main').innerHTML = header('تقارير العمادة' + (r.scope ? ` — ${esc(r.scope)}` : ''), `الفترة من <span class="num">${r.from}</span> إلى <span class="num">${r.to}</span>`,
-        `<button class="btn ghost" onclick="exportReport()">تصدير Excel (CSV)</button><button class="btn ghost" onclick="window.print()">طباعة</button>`) + rangeBar('reports') + `
+    paint(v, header('تقارير العمادة' + (r.scope ? ` — ${esc(r.scope)}` : ''), `الفترة من <span class="num">${r.from}</span> إلى <span class="num">${r.to}</span>`,
+        `<button class="btn ghost" onclick="exportReport()">تصدير Excel (CSV)</button><button class="btn ghost" onclick="printReport()">طباعة</button>`) + rangeBar() + `
       <div class="kpis six">
         <div class="kpi"><b>${t.sessions}</b><span>جلسة امتحان</span></div>
-        <div class="kpi"><b>${t.students}</b><span>طالب مُراقَب</span></div>
+        <div class="kpi"><b>${t.students}</b><span>حضور (الطالب بينعد بكل امتحان)</span></div>
         <div class="kpi"><b style="color:${t.violations?'var(--red)':'inherit'}">${t.violations}</b><span>مخالفة مسجّلة</span></div>
         <div class="kpi"><b>${pct(t.violations,t.students)}</b><span>نسبة المخالفات</span></div>
         <div class="kpi"><b>${t.alerts}</b><span>تنبيه آلي</span></div>
@@ -1305,24 +1347,32 @@ async function reports(){
         <div><h2>حسب الكلية</h2>${fac ? `<table><thead><tr><th>الكلية</th><th>الطلاب</th><th>المخالفات</th><th>النسبة</th></tr></thead><tbody>${fac}</tbody></table>` : '<div class="empty">لا بيانات</div>'}</div>
         <div><h2>أنواع التنبيهات والقرارات</h2>${types ? `<table><thead><tr><th>النوع</th><th>العدد</th></tr></thead><tbody>${types}</tbody></table>` : '<div class="empty">لا بيانات</div>'}</div>
       </div>
-      <div class="block"><h2>حسب المادة</h2>${crs ? `<table><thead><tr><th>المادة</th><th>الجلسات</th><th>الطلاب</th><th>المخالفات</th><th>النسبة</th></tr></thead><tbody>${crs}</tbody></table>` : '<div class="empty">لا بيانات</div>'}</div>
-      <div class="block"><h2>حسب المراقب</h2>${prc ? `<table><thead><tr><th>المراقب</th><th>الجلسات</th><th>الطلاب</th><th>المخالفات</th><th>قرارات اتخذها</th></tr></thead><tbody>${prc}</tbody></table>` : '<div class="empty">لا بيانات</div>'}</div>`;
-    $('#print').innerHTML = '<div class="rec"><h1>تقرير نزاهة</h1><div class="no">' + esc(r.from) + ' — ' + esc(r.to) + '</div>' + $('#main').innerHTML.replace(/<div class="range">[\s\S]*?<\/div><\/div>/,'').replace(/<button[\s\S]*?<\/button>/g,'') + '</div>';
-  } catch(e) { $('#main').innerHTML = header('تقارير العمادة') + rangeBar('reports') + `<div class="empty">${errMsg(e)}</div>`; }
+      <div class="block"><h2>حسب المادة${r.by_course.length > 15 ? ' (أعلى 15 بالمخالفات)' : ''}</h2>${crs ? `<table><thead><tr><th>المادة</th><th>الجلسات</th><th>الطلاب</th><th>المخالفات</th><th>النسبة</th></tr></thead><tbody>${crs}</tbody></table>` : '<div class="empty">لا بيانات</div>'}</div>
+      <div class="block"><h2>حسب المراقب</h2>${prc ? `<table><thead><tr><th>المراقب</th><th>الجلسات</th><th>الطلاب</th><th>المخالفات</th><th>قرارات اتخذها</th></tr></thead><tbody>${prc}</tbody></table>` : '<div class="empty">لا بيانات</div>'}</div>`);
+  } catch(e) { paint(v, header('تقارير العمادة') + rangeBar() + `<div class="empty">${errMsg(e)}</div>`); }
+}
+function printReport(){
+  const page = $('#main').cloneNode(true);
+  page.querySelectorAll('.range, button').forEach(x => x.remove());
+  $('#print').innerHTML = page.innerHTML;
+  window.print();
+}
+function saveCsv(name, rows){
+  // A leading = + - @ would run as a formula when the file is opened in Excel.
+  const cell = v => `"${String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g,'""')}"`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'}));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 function exportReport(){
-  const r = lastReport; if (!r) return;
-  const q = v => `"${String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g,'""')}"`;
-  const L = [['تقرير نزاهة', r.from + ' إلى ' + r.to], [],
+  const r = lastReport;
+  saveCsv(`nazaha-report-${r.from}-${r.to}.csv`, [['تقرير نزاهة', r.from + ' إلى ' + r.to], [],
     ['الجلسات','الطلاب','المخالفات','نسبة المخالفات','التنبيهات','الأعذار'],
     [r.totals.sessions, r.totals.students, r.totals.violations, pct(r.totals.violations,r.totals.students), r.totals.alerts, r.totals.excused], [],
     ['الكلية','الطلاب','المخالفات','الأعذار'], ...r.by_faculty.map(f => [f.name,f.students,f.violations,f.excused]), [],
     ['المادة','الجلسات','الطلاب','المخالفات'], ...r.by_course.map(c => [c.name,c.sessions,c.students,c.violations]), [],
     ['المراقب','الجلسات','الطلاب','المخالفات','القرارات'], ...r.by_proctor.map(p => [p.name,p.sessions,p.students,p.violations,p.decisions]), [],
-    ['اليوم','الجلسات','الطلاب','المخالفات'], ...r.by_day.map(d => [d.day,d.sessions,d.students,d.violations])];
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + L.map(row => row.map(q).join(',')).join('\n')], {type:'text/csv;charset=utf-8'}));
-  a.download = `nazaha-report-${r.from}-${r.to}.csv`; a.click();
+    ['اليوم','الجلسات','الطلاب','المخالفات'], ...r.by_day.map(d => [d.day,d.sessions,d.students,d.violations])]);
 }
 
 // ===================== Audit log =====================
@@ -1334,6 +1384,7 @@ const EV = {decision_release:'إخراج طالب من الامتحان',decisio
   phone_moved:'رفع جواله عن الطاولة',camera_opened:'الكاميرا اشتغلت',screen_lit:'الشاشة ضلّت مضوّية',call_connected:'مكالمة على الجوال',monitor_gap:'المراقبة انقطعت لفترة',app_covered:'إشي غطّى نزاهة',
   decision_checked:'المراقب شيّك عليه',proctor_joined:'انضم مراقب',codes_issued:'إصدار أكواد تفعيل',student_changed:'تعديل حساب طالب'};
 async function log(only=false){
+  const v = enter();
   try {
     const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:300});
     const rows = list.map(e => `<tr><td class="muted">${fmtTime(e.at)}</td>
@@ -1341,19 +1392,18 @@ async function log(only=false){
       <td>${esc(e.student || '—')} ${e.student_number?`<span class="muted num">${esc(e.student_number)}</span>`:''}</td>
       <td class="muted">${esc([e.course_name, e.hall_name].filter(Boolean).join(' · ') || '—')}</td>
       <td class="muted">${esc(e.actor || '')}</td></tr>`).join('');
-    $('#main').innerHTML = header('السجل', 'كل الأحداث والقرارات موثّقة بالوقت والقاعة',
+    paint(v, header('السجل', 'آخر 300 حدث وقرار بالوقت والقاعة. التصدير بينزّل آخر 1000',
       `<button class="btn ${only?'ghost':''}" onclick="log(false)">الكل</button><button class="btn ${only?'':'ghost'}" onclick="log(true)">المخالفات</button>
        <button class="btn ghost" onclick="exportLog(${only})">تصدير CSV</button>`) +
-      (rows ? `<table><thead><tr><th>الوقت</th><th>الحدث</th><th>الطالب</th><th>الامتحان</th><th>بواسطة</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد أحداث</div>');
-  } catch(e) { $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
+      (rows ? `<table><thead><tr><th>الوقت</th><th>الحدث</th><th>الطالب</th><th>الامتحان</th><th>بواسطة</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد أحداث</div>'));
+  } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
 }
 async function exportLog(only){
-  const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:1000});
-  const q = v => `"${String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g,'""')}"`;
-  const csv = ['الوقت,الحدث,الطالب,الرقم,المادة,القاعة,بواسطة', ...list.map(e => [new Date(e.at).toISOString(), EV[e.type]||e.type, e.student, e.student_number, e.course_name, e.hall_name, e.actor].map(q).join(','))].join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'}));
-  a.download = `nazaha-log-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+  try {
+    const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:1000});
+    saveCsv(`nazaha-log-${today()}.csv`, [['الوقت','الحدث','الطالب','الرقم','المادة','القاعة','بواسطة'],
+      ...list.map(e => [localTime(e.at), EV[e.type] || e.type, e.student, e.student_number, e.course_name, e.hall_name, e.actor])]);
+  } catch(e) { toast(errMsg(e)); }
 }
 
 // The demo entry only appears on admin/?demo.

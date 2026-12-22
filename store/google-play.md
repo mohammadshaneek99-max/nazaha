@@ -47,6 +47,9 @@ No login is required for review: on the login screen tap «تجربة سريعة
 | معرّفات المستخدم (الرقم الجامعي) | نعم | لا | لا | App functionality |
 | معرّف الجهاز | نعم | لا | لا | App functionality, Fraud prevention & security |
 | تفاعل التطبيق (أحداث الامتحان) | نعم | لا | لا | App functionality |
+| البريد الجامعي | نعم | لا | لا | App functionality, Account management |
+| معلومات صحية (العذر الطبي اللي بتسجّله الجامعة) | نعم | لا | نعم | App functionality |
+| التشخيص (البطارية، أخطاء الدخول) | نعم | لا | لا | App functionality |
 - البيانات مشفّرة أثناء النقل: **نعم**.
 - المستخدم بيقدر يطلب حذف بياناته: **نعم** (زر حذف الحساب بالتطبيق + البريد).
 
