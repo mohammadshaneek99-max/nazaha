@@ -158,7 +158,7 @@ void main() {
     r.feed(id: 'a', name: '', rssi: -60, manufacturerData: Uint8List(0));
     expect(r.byId('a')!.suspicious, isFalse);
     r.feed(id: 'a', name: '', rssi: -60, manufacturerData: Uint8List.fromList([0x75, 0x00]));
-    expect(r.byId('a')!.kind, 'جوال سامسونج');
+    expect(r.byId('a')!.kind, 'جهاز سامسونج');
     expect(r.byId('a')!.suspicious, isTrue);
     r.feed(id: 'a', name: 'Galaxy Buds2', rssi: -60, manufacturerData: Uint8List(0));
     expect(r.byId('a')!.kind, 'سماعة أذن');
