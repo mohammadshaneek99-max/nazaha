@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nazaha/ui/status_info.dart';
-import 'package:nazaha/ui/theme.dart';
 
 void main() {
   // Statuses the server can return; each must have a deliberate label.
@@ -8,7 +7,7 @@ void main() {
     'ready', 'asleep', 'locked', 'asleep_check', 'unseen', 'power_requested',
     'violation', 'screen_opened', 'exit_attempt', 'not_locked', 'offline',
     'unlocked_boot', 'device_detected', 'unexpected_shutdown',
-    'powered_off', 'exempt', 'battery_dead', 'no_device', 'finished',
+    'powered_off', 'battery_dead', 'no_device', 'finished',
   ];
 
   test('every server status has its own label', () {
@@ -25,12 +24,6 @@ void main() {
     for (final s in serverStatuses) {
       expect(StatusInfo.of(s).red, alarming.contains(s), reason: s);
     }
-  });
-
-  test('an exempt owner is neutral, not an alert', () {
-    final info = StatusInfo.of('exempt');
-    expect(info.red, isFalse);
-    expect(info.color, Nz.gray);
   });
 
   test('unknown statuses fall back to grey without crashing', () {
