@@ -17,10 +17,21 @@ class _RecordScreenState extends State<RecordScreen> {
   List<Map<String, dynamic>>? _items;
   Object? _error;
 
+  /// Kept by session, so a failed send does not lose what the student wrote.
+  final _drafts = <Object?, TextEditingController>{};
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    for (final d in _drafts.values) {
+      d.dispose();
+    }
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -44,7 +55,16 @@ class _RecordScreenState extends State<RecordScreen> {
       backgroundColor: Nz.surface,
       appBar: AppBar(title: const Text('سجل امتحاناتي')),
       body: _error != null
-          ? Center(child: Text(_error is ApiError ? (_error as ApiError).message : 'صار خطأ'))
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(_error is ApiError ? (_error as ApiError).message : 'صار خطأ', textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  SecondaryButton('حاول مرة ثانية', onPressed: _load),
+                ]),
+              ),
+            )
           : _items == null
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
@@ -72,7 +92,9 @@ class _RecordScreenState extends State<RecordScreen> {
             ? ('عذر مقبول', Nz.amber)
             : x['status'] == 'ended'
                 ? ('بدون مخالفة', Nz.green)
-                : ('الامتحان جارٍ', Nz.muted);
+                : x['status'] == 'preparing'
+                    ? ('لسا ما بدأ', Nz.muted)
+                    : ('الامتحان جارٍ', Nz.muted);
     return NzCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -80,7 +102,8 @@ class _RecordScreenState extends State<RecordScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text((x['course_name'] as String?)?.isNotEmpty == true ? x['course_name'] as String : 'امتحان',
                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-              Text('${x['hall_name'] ?? ''} · ${_date(x['started_at'])}', style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
+              Text([x['hall_name'] ?? '', _date(x['started_at'])].where((e) => e != '').join(' · '),
+                  style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
             ]),
           ),
           StatusPill(label, color: color),
@@ -127,17 +150,24 @@ class _RecordScreenState extends State<RecordScreen> {
   }
 
   Future<void> _appeal(Map<String, dynamic> x) async {
-    final c = TextEditingController();
+    final c = _drafts.putIfAbsent(x['session_id'], TextEditingController.new);
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('اعتراض على المخالفة'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('اكتب شو صار بالضبط. اعتراضك بيوصل للعمادة مع سجل الامتحان، وبيوصلك القرار هون.',
-              style: TextStyle(color: Nz.muted, fontSize: 13)),
-          const SizedBox(height: 10),
-          TextField(controller: c, maxLines: 5, maxLength: 1000, decoration: const InputDecoration(hintText: 'مثلاً: الشاشة ضوّت من إشعار وأنا ما لمست الجوال')),
-        ]),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('اكتب شو صار بالضبط. اعتراضك بيوصل للعمادة مع سجل الامتحان، وبيوصلك القرار هون.',
+                style: TextStyle(color: Nz.muted, fontSize: 13)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: c,
+              maxLines: 5,
+              maxLength: 1000,
+              decoration: const InputDecoration(hintText: 'مثلاً: الشاشة ضوّت من إشعار وأنا ما لمست الجوال'),
+            ),
+          ]),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
           FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('إرسال')),

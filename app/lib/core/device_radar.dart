@@ -3,16 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'device_kind.dart';
 import 'signal.dart';
 
-/// Aggregates nearby Bluetooth advertisements, strongest first.
-///
-/// Known limits (also stated to the proctor on screen):
-///  - Powered-off devices or devices with Bluetooth off are invisible here; the sweep covers part of that.
-///  - Phones rotate their address, so one device can appear twice within ~15 min.
-///  - A locked student phone can emit non-Nazaha advertisements too: the list guides a search, it is not a verdict.
-/// How far the hall scan reaches, as the weakest signal it lists.
-/// Signal strength is the only distance clue a phone gives, so metres are approximate:
-/// a concrete wall or floor costs about as much signal as many metres of open air,
-/// which is what keeps other rooms and storeys out of the list.
+/// How far the hall scan reaches, as the weakest signal it lists. A wall or floor costs as much signal
+/// as many metres of open air, which is what keeps other rooms and storeys out.
 enum RadarRange {
   near('قريب مني', -70),
   hall('القاعة', -80),
@@ -54,6 +46,8 @@ class RadarDevice {
   static double _level(double rssi) => ((rssi + 95) / 60).clamp(0.0, 1.0);
 }
 
+/// Nearby Bluetooth devices, strongest first. The list guides a search, it is not a verdict:
+/// switched-off devices are invisible, and one phone can appear twice because phones rotate their address.
 class DeviceRadar extends ChangeNotifier {
   DeviceRadar({DateTime Function()? clock}) : _now = clock ?? DateTime.now;
 
@@ -100,12 +94,11 @@ class DeviceRadar extends ChangeNotifier {
   }) {
     if (isNazaha || rssi >= 0) return;
     final now = _now();
-    final d = _all[id];
+    var d = _all[id];
     if (d == null) {
       final c = DeviceKind.of(name, manufacturerData, services);
-      _all[id] = RadarDevice(
-        id: id, name: name, kind: c.$1, suspicious: c.$2,
-      )..signal.add(rssi, now);
+      d = RadarDevice(id: id, name: name, kind: c.$1, suspicious: c.$2)..signal.add(rssi, now);
+      _all[id] = d;
     } else {
       d.signal.add(rssi, now);
       // The first packet often lacks the name or the maker; classify again when they arrive.
@@ -119,7 +112,7 @@ class DeviceRadar extends ChangeNotifier {
           ..suspicious = c.$2;
       }
     }
-    _updateRange(_all[id]!);
+    _updateRange(d);
     notifyListeners();
   }
 

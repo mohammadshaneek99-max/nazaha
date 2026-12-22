@@ -4,6 +4,7 @@ import android.app.admin.DeviceAdminReceiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 import org.json.JSONObject
 
 private val BOOT_ACTIONS = setOf(
@@ -12,12 +13,8 @@ private val BOOT_ACTIONS = setOf(
     Intent.ACTION_MY_PACKAGE_REPLACED,
     "android.intent.action.QUICKBOOT_POWERON",
 )
-private val SHUTDOWN_ACTIONS = setOf(Intent.ACTION_SHUTDOWN, "android.intent.action.QUICKBOOT_POWEROFF")
 
-/**
- * Restores the lock after a reboot if the exam is still running, including before
- * the first unlock (LOCKED_BOOT_COMPLETED).
- */
+/** Restores the lock after a reboot during an exam, also before the first unlock. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         // Exported for the system; ignore spoofed broadcasts from other apps.
@@ -31,25 +28,20 @@ class BootReceiver : BroadcastReceiver() {
             store.addEvent("lock_ended", Util.battery(ctx))
             return
         }
-        // Unapproved shutdowns are reported as unexpected_shutdown.
-        store.addEvent("boot_locked", Util.battery(ctx),
-            JSONObject().put("action", intent.action).put("approved", store.powerApproved))
+        if (isNewReboot(ctx, store, intent.action)) {
+            store.addEvent("boot_locked", Util.battery(ctx), JSONObject().put("action", intent.action))
+        }
         LockService.start(ctx)
         Util.bringToFront(ctx)
     }
-}
 
-/** The moment of shutdown: recorded with the battery level and whether the proctor had approved it. */
-class ShutdownReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action !in SHUTDOWN_ACTIONS) return
-        val store = LockStore(ctx)
-        if (!store.isActive()) return
-        store.addEvent(
-            "shutdown",
-            Util.battery(ctx),
-            JSONObject().put("approved", store.powerApproved).put("action", intent.action),
-        )
+    /** An app update is no reboot, and BOOT_COMPLETED follows the LOCKED_BOOT_COMPLETED of the same one. */
+    private fun isNewReboot(ctx: Context, store: LockStore, action: String?): Boolean {
+        if (action == Intent.ACTION_MY_PACKAGE_REPLACED) return false
+        val boot = Settings.Global.getInt(ctx.contentResolver, Settings.Global.BOOT_COUNT, 0)
+        if (action == Intent.ACTION_BOOT_COMPLETED && boot != 0 && boot == store.reportedBoot) return false
+        store.reportedBoot = boot
+        return true
     }
 }
 

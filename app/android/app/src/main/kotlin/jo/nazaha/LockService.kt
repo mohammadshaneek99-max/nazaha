@@ -1,5 +1,6 @@
 package jo.nazaha
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -22,22 +23,23 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Foreground service for the whole exam, screen on or off:
- *  - Do Not Disturb and the on-device VPN that cuts other apps off
- *  - sends queued events itself, so they arrive even if the app was swiped away
- *  - 10 s heartbeat to the server and a Bluetooth beacon for the proctor
- *  - releases the lock when time is up or the server ends the session
+ * Runs for the whole exam, screen on or off, even if the app is swiped away: heartbeat, queued
+ * events, Bluetooth beacon, Do Not Disturb, network block, and releasing the lock at the end.
  */
 class LockService : Service() {
     companion object {
         private const val CHANNEL = "nazaha_exam"
         private const val NOTIF_ID = 4242
+        private const val QUICK_POWEROFF = "android.intent.action.QUICKBOOT_POWEROFF"
         private const val TICK_MS = 10_000L
         private const val OPEN_CHECK_MS = 8_000L
 
+        @Volatile var running = false
+            private set
+
         fun start(ctx: Context) {
-            val i = Intent(ctx, LockService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(i) else ctx.startService(i)
+            // Refused while the app is in the background; MainActivity starts it again on resume.
+            try { ctx.startForegroundService(Intent(ctx, LockService::class.java)) } catch (_: IllegalStateException) {}
         }
 
         fun stop(ctx: Context) {
@@ -51,8 +53,18 @@ class LockService : Service() {
     private var netThread: HandlerThread? = null
     private var beacon: NazahaBeacon? = null
     private var watch: PhoneWatch? = null
-    private var wake: PowerManager.WakeLock? = null
+    @Volatile private var wake: PowerManager.WakeLock? = null
+    private var awakeUntilMs = 0L
+    @Volatile private var destroyed = false
     private var serverOffsetMs = 0L
+
+    private val beat = Runnable { heartbeat() }
+
+    /** At most one heartbeat waits: offline, each can take longer than the gap between two. */
+    private fun sendSoon() {
+        net.removeCallbacks(beat)
+        net.post(beat)
+    }
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -62,13 +74,12 @@ class LockService : Service() {
                     store.addEvent("screen_off", Util.battery(c))
                     main.removeCallbacks(openCheck)
                     watch?.screenOff()
-                    net.post { heartbeat() }
+                    sendSoon()
                 }
                 Intent.ACTION_USER_PRESENT -> {
-                    // Unlocking the phone mid-exam is reported to the proctor.
                     if (store.isActive()) {
                         store.addEvent("screen_opened", Util.battery(c), JSONObject().put("kind", "unlocked"))
-                        net.post { heartbeat() }
+                        sendSoon()
                     }
                 }
                 Intent.ACTION_SCREEN_ON -> {
@@ -80,6 +91,13 @@ class LockService : Service() {
                     // Show the exam screen above the keyguard.
                     if (store.isActive()) Util.bringToFront(c)
                 }
+                // Android 9+ sends the shutdown only to receivers registered at run time.
+                Intent.ACTION_SHUTDOWN, QUICK_POWEROFF -> {
+                    if (store.isActive()) {
+                        store.addEvent("shutdown", Util.battery(c), JSONObject().put("action", i.action))
+                        sendSoon()
+                    }
+                }
             }
         }
     }
@@ -89,11 +107,11 @@ class LockService : Service() {
      * or a notification lights the screen for a moment, so it has to stay open outside Nazaha.
      */
     private val openCheck = Runnable {
-        val km = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         if (store.isActive() && pm.isInteractive && !km.isKeyguardLocked && !Util.appVisible) {
             store.addEvent("screen_opened", Util.battery(this), JSONObject().put("kind", "no_screen_lock"))
-            net.post { heartbeat() }
+            sendSoon()
         }
     }
 
@@ -103,9 +121,10 @@ class LockService : Service() {
                 finishLock()
                 return
             }
+            if (awakeUntilMs != store.endsAtMs) keepAwake()
             updateBeacon()
             watch?.tick()
-            net.post { heartbeat() }
+            sendSoon()
             main.postDelayed(this, TICK_MS)
         }
     }
@@ -114,6 +133,7 @@ class LockService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        running = true
         store = LockStore(this)
         netThread = HandlerThread("nazaha-net").also { it.start() }
         net = Handler(netThread!!.looper)
@@ -127,10 +147,9 @@ class LockService : Service() {
         }
         store.screenOn = (getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
         Dnd.apply(this, store)
-        keepAwake()
         if (watch == null) watch = PhoneWatch(this, main) { type, detail ->
             store.addEvent(type, Util.battery(this), detail)
-            net.post { heartbeat() }
+            sendSoon()
         }
         watch?.start()
         startVpn()
@@ -138,6 +157,8 @@ class LockService : Service() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SHUTDOWN)
+            addAction(QUICK_POWEROFF)
         }
         try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenReceiver, f, RECEIVER_NOT_EXPORTED)
@@ -148,16 +169,19 @@ class LockService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
+        destroyed = true
         main.removeCallbacks(tick)
         main.removeCallbacks(openCheck)
         watch?.stop()
-        releaseWake()
         try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
         beacon?.stop()
         if (!store.isActive()) {
             Dnd.restore(this, store)
             stopVpn()
         }
+        // Released after the last events have been sent, or the phone would fall asleep first.
+        net.post { releaseWake() }
         netThread?.quitSafely()
         super.onDestroy()
     }
@@ -167,22 +191,18 @@ class LockService : Service() {
             store.clearLock()
             store.addEvent("lock_ended", Util.battery(this))
         }
-        // The last events must not wait for the student to open the app again.
         net.post { flushEvents() }
         Dnd.restore(this, store)
         stopVpn()
         beacon?.stop()
         watch?.stop()
-        releaseWake()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     private fun startAsForeground() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "وضع الامتحان", NotificationManager.IMPORTANCE_LOW))
-        }
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "وضع الامتحان", NotificationManager.IMPORTANCE_LOW))
         val pi = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -194,16 +214,18 @@ class LockService : Service() {
             .setOngoing(true)
             .setContentIntent(pi)
             .build()
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(NOTIF_ID, n)
+        try {
+            if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            else startForeground(NOTIF_ID, n)
+        } catch (_: IllegalStateException) {
+            // Android 12+ can refuse this when the system itself restarts the service in the background.
         }
     }
 
     /** With the screen off the processor sleeps, and reports would stop. Never held past the exam. */
     private fun keepAwake() {
         releaseWake()
+        awakeUntilMs = store.endsAtMs
         val left = store.endsAtMs - System.currentTimeMillis() + 60_000
         wake = (getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nazaha:exam")
@@ -216,7 +238,7 @@ class LockService : Service() {
     }
 
     private fun startVpn() {
-        if (VpnService.prepare(this) != null) return // VPN consent not granted
+        if (VpnService.prepare(this) != null) return
         try { startService(Intent(this, BlackholeVpnService::class.java).setAction(BlackholeVpnService.ACTION_START)) } catch (_: Exception) {}
     }
 
@@ -256,10 +278,7 @@ class LockService : Service() {
         }
     }
 
-    /**
-     * Sends queued events, oldest first; each leaves the queue only once the server has answered it.
-     * The app may send the same one at the same moment: the server keeps a single copy by its id.
-     */
+    /** Oldest first. The app may send the same event at the same moment; the server keeps one copy by its id. */
     private fun flushEvents() {
         val token = store.token ?: return
         while (true) {
@@ -290,13 +309,12 @@ class LockService : Service() {
                 val server = parseIso(res.optString("server_now", ""))
                 if (server > 0) serverOffsetMs = server - System.currentTimeMillis()
                 val s = res.optJSONObject("session")
-                // Session ended or deleted on the server: release the device.
                 val sid = store.sessionId
                 val bleOnly = sid == null || sid.startsWith("ble-")
                 val myState = res.optJSONObject("me")?.optString("state") ?: ""
-                // The proctor finished this student individually (paper handed in).
+                // Exam over or deleted, or the proctor finished this student individually.
                 if (!bleOnly && (s == null || s.optString("status") == "ended" || myState == "finished" || myState == "no_device")) {
-                    main.post { finishLock() }
+                    main.post { if (!destroyed) finishLock() }
                 } else if (s != null) {
                     val me = res.optJSONObject("me")
                     if (me != null) {
@@ -306,7 +324,6 @@ class LockService : Service() {
                     }
                     val code2 = s.optInt("ble_code", 0)
                     if (code2 > 0) store.bleCode = code2
-                    // Exam started or was extended while backgrounded: adopt the server end time.
                     val running = s.optString("status") == "running"
                     if (running != Alerts.running(this)) Alerts.setRunning(this, running)
                     if (running) {
@@ -314,13 +331,10 @@ class LockService : Service() {
                         val end = parseIso(s.optString("ends_at", "")) - serverOffsetMs
                         if (end > System.currentTimeMillis() && kotlin.math.abs(end - store.endsAtMs) > 30_000) {
                             store.endsAtMs = end
-                            main.post { keepAwake() }
                         }
                     }
                 }
             }
-        } catch (_: Exception) {
-            // A malformed reply is ignored; the next tick asks again.
-        }
+        } catch (_: Exception) {} // malformed reply: the next tick asks again
     }
 }

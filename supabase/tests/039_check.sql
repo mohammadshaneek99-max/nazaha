@@ -1,4 +1,4 @@
--- Replays the attacks and hall mishaps found in the review of 2026-12-22. Everything is rolled back.
+-- Warnings, event ids, power-off approval, hall changes and sign-in limits. Everything is rolled back.
 do $t$
 declare
   i uuid; ta text; ta2 text; tp text; tq text; ts text; tu text; r jsonb; s1 uuid; s2 uuid; st uuid; su uuid; d1 uuid; d2 uuid; x nazaha.session_students; v text;

@@ -1,10 +1,12 @@
 package jo.nazaha
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.PowerManager
 import android.view.accessibility.AccessibilityManager
 
 object Util {
@@ -24,17 +26,17 @@ object Util {
             .any { it.resolveInfo.serviceInfo.packageName == ctx.packageName }
     }
 
-    /** The lock is actually enforced: an exam is active and the guard service is running. Without it the student could leave the app. */
+    /** What the proctor sees as "locked". */
     fun enforced(ctx: Context, store: LockStore): Boolean {
         if (!store.isActive()) return false
         if (accessibilityEnabled(ctx)) return true
         // Monitor mode: compliant while Nazaha is in front, the screen is off or the phone is still locked.
-        val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
-        val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
         return appVisible || !pm.isInteractive || km.isKeyguardLocked
     }
 
-    /** Whether the Nazaha screen is in front of the student (kept up to date by MainActivity). */
+    /** Whether the Nazaha screen is visible; set by MainActivity. */
     @Volatile var appVisible: Boolean = false
 
     fun bringToFront(ctx: Context) {

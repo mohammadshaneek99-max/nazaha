@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
-/// Medical exemptions are sensitive: the proctor sees that one exists, and the
-/// details appear only on tap. In a running session the text is fetched on
-/// demand so that every view is logged server-side.
+/// The proctor sees that an exemption exists; the details appear on tap. In a running session
+/// they are fetched only then, so the server logs who looked.
 class MedicalNote extends StatefulWidget {
   final String? note;
   final Future<String?> Function()? load;
@@ -20,36 +19,41 @@ class _MedicalNoteState extends State<MedicalNote> {
   bool _open = false;
   bool _busy = false;
   bool _failed = false;
-  String? _text;
+  String? _loaded;
+
+  @override
+  void didUpdateWidget(MedicalNote old) {
+    super.didUpdateWidget(old);
+    // The scan screen reuses this widget for the next student.
+    if (old.note != widget.note) _open = false;
+  }
 
   Future<void> _toggle() async {
-    if (_open) {
+    if (_open && !_failed) {
       setState(() => _open = false);
-      if (_failed) _text = null;
       return;
     }
-    _text ??= widget.note;
     final load = widget.load;
-    if (_text == null && load != null) {
-      setState(() {
-        _busy = true;
-        _failed = false;
-      });
+    if (load != null && _loaded == null) {
+      setState(() => _busy = true);
       try {
-        _text = await load();
+        _loaded = await load();
+        _failed = false;
       } catch (_) {
         _failed = true;
       }
       if (!mounted) return;
-      setState(() => _busy = false);
     }
-    setState(() => _open = true);
+    setState(() {
+      _busy = false;
+      _open = true;
+    });
   }
 
   String get _label {
     if (!_open) return 'عنده استثناء طبي · اكبس لعرض التفاصيل';
     if (_failed) return 'ما قدرنا نجيب التفاصيل · اكبس وجرّب كمان مرة';
-    return 'استثناء طبي: ${_text ?? 'غير متوفر'}';
+    return 'استثناء طبي: ${widget.note ?? _loaded ?? 'غير متوفر'}';
   }
 
   @override
@@ -58,6 +62,7 @@ class _MedicalNoteState extends State<MedicalNote> {
       borderRadius: BorderRadius.circular(8),
       onTap: _busy ? null : _toggle,
       child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(border: Border.all(color: Nz.amber), borderRadius: BorderRadius.circular(8)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [

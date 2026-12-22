@@ -19,11 +19,16 @@ void main() {
     await font.load();
   });
 
-  Future<void> open(WidgetTester t) async {
-    t.view.physicalSize = const Size(1179, 2556);
+  Future<void> open(WidgetTester t, {Size size = const Size(393, 852), double textScale = 1}) async {
+    t.view.physicalSize = size * 3;
     t.view.devicePixelRatio = 3;
+    t.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(t.view.reset);
-    addTearDown(() => AppConfig.microsoftEnabled = false);
+    addTearDown(() {
+      AppConfig.microsoftEnabled = false;
+      AppConfig.demoButton = false;
+    });
     await t.pumpWidget(MaterialApp(
       theme: Nz.theme(),
       home: const Directionality(textDirection: TextDirection.rtl, child: LoginScreen()),
@@ -74,5 +79,37 @@ void main() {
     expect(t.getRect(find.byType(TextField)).bottom, lessThan((2556 - 1000) / 3));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 20));
+  });
+
+  testWidgets('a small phone with large text and the demo buttons has no overflow', (t) async {
+    AppConfig.demoButton = true;
+    await open(t, size: const Size(320, 568), textScale: 2);
+    expect(t.takeException(), isNull);
+    t.view.viewInsets = const FakeViewPadding(bottom: 260 * 3);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(t.takeException(), isNull);
+    expect(t.getRect(find.byType(NzLogo)).height, greaterThan(20));
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 20));
+  });
+
+  testWidgets("Android's back button returns to the Microsoft step", (t) async {
+    AppConfig.microsoftEnabled = true;
+    await open(t);
+    await t.tap(find.text('طريقة ثانية للدخول'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.state<NavigatorState>(find.byType(Navigator)).maybePop();
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('الدخول بحساب مايكروسوفت'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 20));
+  });
+
+  test('Arabic digits are sent as 0-9', () {
+    expect(latinDigits('٢٠٢١٤٥٣'), '2021453');
+    expect(latinDigits('۲۰۲۱ab9'), '2021ab9');
   });
 }

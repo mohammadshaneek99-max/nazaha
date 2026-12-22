@@ -1,12 +1,16 @@
+-- Owner console and panel sign-in through Microsoft. Everything is rolled back.
 do $t$
 declare tok text; r jsonb; inst uuid; adm uuid; ten text := '11111111-2222-3333-4444-555555555555'; at text;
+  own_ten text := '99999999-2222-3333-4444-555555555555'; oid text := '11111111-1111-1111-1111-111111111111';
 begin
   begin
-    tok := public.nz_owner_issue('2620387@STD.hu.edu.jo', 'web')->>'owner_token';
+    insert into nazaha.institutions(code, name, email_domain, ms_tenant_ids) values ('own27', 'جامعة المالك', 'own27.test', array[own_ten]);
+    insert into nazaha.platform_owners(email, full_name) values ('owner@own27.test', 'مالك');
+    tok := public.nz_owner_issue('Owner@OWN27.test', 'web', own_ten, oid)->>'owner_token';
     r := public.nz_owner_overview(tok);
-    if not exists (select 1 from jsonb_array_elements(r->'institutions') e where e->>'code' = 'hu') then raise exception 'T1 FAIL'; end if;
+    if not exists (select 1 from jsonb_array_elements(r->'institutions') e where e->>'code' = 'own27') then raise exception 'T1 FAIL'; end if;
     begin perform public.nz_owner_overview('bad'); raise exception 'T2 FAIL'; exception when others then if sqlerrm <> 'NZ_FORBIDDEN' then raise exception 'T2 FAIL %', sqlerrm; end if; end;
-    begin perform public.nz_owner_issue('someone@hu.edu.jo'); raise exception 'T3 FAIL'; exception when others then if sqlerrm <> 'NZ_NOT_OWNER' then raise exception 'T3 FAIL %', sqlerrm; end if; end;
+    begin perform public.nz_owner_issue('someone@own27.test', 'web', own_ten, oid); raise exception 'T3 FAIL'; exception when others then if sqlerrm <> 'NZ_NOT_OWNER' then raise exception 'T3 FAIL %', sqlerrm; end if; end;
     inst := (public.nz_owner_create_institution(tok, 'chk27', 'جامعة فحص', 'chk27.edu.jo', ten, true)->>'id')::uuid;
     begin perform public.nz_owner_create_institution(tok, 'chk27', 'مكرر'); raise exception 'T4 FAIL'; exception when others then if sqlerrm <> 'NZ_CODE_TAKEN' then raise exception 'T4 FAIL %', sqlerrm; end if; end;
     adm := (public.nz_owner_add_admin(tok, inst, 'مدير الفحص', 'Boss@chk27.edu.jo')->>'id')::uuid;

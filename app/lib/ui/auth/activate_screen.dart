@@ -25,6 +25,15 @@ class _ActivateScreenState extends State<ActivateScreen> {
   final _pw2 = TextEditingController();
   bool _busy = false;
 
+  @override
+  void dispose() {
+    _num.dispose();
+    _code.dispose();
+    _pw.dispose();
+    _pw2.dispose();
+    super.dispose();
+  }
+
   Future<void> _submit() async {
     if (_pw.text != _pw2.text) {
       showInfo(context, 'كلمتا المرور غير متطابقتين');
@@ -34,8 +43,8 @@ class _ActivateScreenState extends State<ActivateScreen> {
     try {
       final res = await Api.instance.rpc('nz_activate', {
         'p_institution': widget.institution,
-        'p_number': _num.text.trim(),
-        'p_verify_code': _code.text.trim(),
+        'p_number': latinDigits(_num.text.trim()),
+        'p_verify_code': latinDigits(_code.text.trim()),
         'p_new_password': _pw.text,
         'p_device': await deviceMeta(),
       });

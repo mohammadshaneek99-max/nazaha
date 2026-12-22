@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -28,8 +27,6 @@ String errorText(String code, [String? detail]) {
       return 'حسابك يحتاج تفعيلاً أول مرة';
     case 'NZ_BAD_ACTIVATION':
       return 'بيانات التفعيل غير صحيحة';
-    case 'NZ_ALREADY_ACTIVE':
-      return 'الحساب مفعّل مسبقاً، سجّل الدخول بكلمة المرور';
     case 'NZ_WEAK_PASSWORD':
       return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
     case 'NZ_RATE':
@@ -93,8 +90,10 @@ String errorText(String code, [String? detail]) {
       return 'وصلت الحد: 40 بوت بالجلسة';
     case 'NZ_TOO_MANY_SESSIONS':
       return 'عندك جلسات مفتوحة كثير. أنهِ القديمة أول';
-    case 'NZ_SELF_LOCKOUT':
-      return 'لا يمكنك إيقاف حسابك';
+    case 'NZ_BAD_DURATION':
+      return 'المدة بين 5 و 480 دقيقة';
+    case 'NZ_TENANT_TAKEN':
+      return 'حساب Microsoft هذا مربوط بجامعة ثانية';
     default:
       return 'حدث خطأ، حاول مرة أخرى';
   }
@@ -118,20 +117,20 @@ class Api {
     http.Response res;
     try {
       res = await _client.post(uri, headers: _headers, body: jsonEncode(args)).timeout(timeout);
-    } on TimeoutException {
-      throw ApiError('NZ_NETWORK', network: true);
     } catch (_) {
       throw ApiError('NZ_NETWORK', network: true);
     }
     final body = res.body.isEmpty ? null : _tryDecode(res.body);
     if (res.statusCode >= 200 && res.statusCode < 300) {
+      // A Wi-Fi sign-in page can answer 200 with HTML.
+      if (body == null && res.body.isNotEmpty && res.body.trim() != 'null') throw ApiError('NZ_NETWORK', network: true);
       // Rate-limited functions return {"error": ...} instead of raising, so the failed attempt is still recorded.
       if (body is Map && body['error'] is String && (body['error'] as String).startsWith('NZ_')) {
         throw ApiError(body['error'] as String);
       }
       return body;
     }
-    // An overloaded server answers with a JSON message too. Taken as final, evidence would be thrown away.
+    // An overloaded server answers in JSON too; taken as final, queued evidence would be dropped.
     final code = body is Map && body['message'] is String ? body['message'] as String : '';
     if (!code.startsWith('NZ_') && (res.statusCode >= 500 || res.statusCode == 408 || res.statusCode == 429)) {
       throw ApiError('NZ_NETWORK', network: true);

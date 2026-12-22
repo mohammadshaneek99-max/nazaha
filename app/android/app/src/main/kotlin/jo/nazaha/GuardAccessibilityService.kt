@@ -3,20 +3,17 @@ package jo.nazaha
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import org.json.JSONObject
 
-/**
- * Android enforcement: during an exam any other app's window is replaced by Nazaha.
- * Outside an exam it does nothing and never reads window content.
- */
+/** During an exam, replaces any other app's window with Nazaha. Never reads window content. */
 class GuardAccessibilityService : AccessibilityService() {
     private lateinit var store: LockStore
     private var lastEventAt = 0L
     private var launcherPkgs: Set<String> = emptySet()
 
-    // Emergency dialer only.
     private val allowedClasses = listOf("EmergencyDialer", "EmergencyActivity", "EmergencyInfo")
 
     override fun onServiceConnected() {
@@ -36,10 +33,13 @@ class GuardAccessibilityService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         val cls = event.className?.toString() ?: ""
         if (pkg == packageName) return
+        // Always-on display and fingerprint windows appear on a phone nobody is touching.
+        if (!(getSystemService(POWER_SERVICE) as PowerManager).isInteractive) return
+        // The keyboard is a window of its own package.
+        if (Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/') == pkg) return
         if (allowedClasses.any { cls.contains(it) }) return
 
-        // The power menu is dismissed unless the proctor approved a shutdown. A forced
-        // hardware shutdown cannot be prevented on any phone, but it is recorded and reported.
+        // Dismissed unless the proctor approved a shutdown. Holding the power button still works on any phone.
         val isPowerMenu = cls.contains("GlobalActions", ignoreCase = true) ||
             cls.contains("PowerMenu", ignoreCase = true) || cls.contains("ShutdownDialog", ignoreCase = true)
         if (isPowerMenu) {
@@ -63,10 +63,8 @@ class GuardAccessibilityService : AccessibilityService() {
             return
         }
 
-        // Launcher or any other app: bring Nazaha back immediately.
         Util.bringToFront(this)
 
-        // A real app (not system UI) counts as an exit attempt, logged at most every 15 s.
         val isLauncher = pkg in launcherPkgs
         val now = System.currentTimeMillis()
         if (!isLauncher && now - lastEventAt > 15_000) {

@@ -13,17 +13,17 @@ void main() {
       sent.add(a);
       if (!online) throw ApiError('NZ_NETWORK', network: true);
     });
-    await q.add([
+    await q.add('a', [
       {'type': 'exit_attempt', 'at': 1000, 'detail': {'kind': 'left_app'}},
       {'type': 'screen_off', 'at': 2000},
     ]);
-    await q.flush('t');
+    await q.flush('a', 't');
     expect(sent.map((e) => e['p_type']), ['exit_attempt']);
     online = true;
-    await q.flush('t');
+    await q.flush('a', 't');
     expect(sent.map((e) => e['p_type']), ['exit_attempt', 'exit_attempt', 'screen_off']);
     expect((sent[0]['p_detail'] as Map)['eid'], (sent[1]['p_detail'] as Map)['eid']);
-    await q.flush('t');
+    await q.flush('a', 't');
     expect(sent, hasLength(3));
   });
 
@@ -33,8 +33,8 @@ void main() {
       sent.add(a['p_type'] as String);
       if (a['p_type'] == 'old_kind') throw ApiError('NZ_BAD_EVENT');
     });
-    await q.add([{'type': 'old_kind', 'at': 1}, {'type': 'screen_opened', 'at': 2}]);
-    await q.flush('t');
+    await q.add('a', [{'type': 'old_kind', 'at': 1}, {'type': 'screen_opened', 'at': 2}]);
+    await q.flush('a', 't');
     expect(sent, ['old_kind', 'screen_opened']);
   });
 
@@ -44,12 +44,37 @@ void main() {
     Future<void>? added;
     q = EventQueue(send: (a) async {
       sent.add(a['p_type'] as String);
-      added ??= q.add([{'type': 'second', 'at': 2}]);
+      added ??= q.add('a', [{'type': 'second', 'at': 2}]);
     });
-    await q.add([{'type': 'first', 'at': 1}]);
-    await q.flush('t');
+    await q.add('a', [{'type': 'first', 'at': 1}]);
+    await q.flush('a', 't');
     await added;
-    await q.flush('t');
+    await q.flush('a', 't');
     expect(sent, ['first', 'second']);
+  });
+
+  test('events wait for the student they belong to', () async {
+    final sent = <String>[];
+    final q = EventQueue(send: (a) async => sent.add('${a['p_token']}:${a['p_type']}'));
+    await q.add('a', [{'type': 'exit_attempt', 'at': 1}]);
+    await q.add('b', [{'type': 'screen_off', 'at': 2}]);
+    await q.flush('b', 'token-b');
+    expect(sent, ['token-b:screen_off']);
+    await q.flush('a', 'token-a');
+    expect(sent, ['token-b:screen_off', 'token-a:exit_attempt']);
+  });
+
+  test('an ended sign-in keeps the events for the next one', () async {
+    var valid = false;
+    final sent = <Object?>[];
+    final q = EventQueue(send: (a) async {
+      if (!valid) throw ApiError('NZ_DEVICE_REVOKED');
+      sent.add(a['p_type']);
+    });
+    await q.add('a', [{'type': 'exit_attempt', 'at': 1}]);
+    await q.flush('a', 'old');
+    valid = true;
+    await q.flush('a', 'new');
+    expect(sent, ['exit_attempt']);
   });
 }

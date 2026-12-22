@@ -2,10 +2,8 @@ import 'signal.dart';
 
 enum Presence { neverHeard, inHall, faint, silent }
 
-/// Where each registered student's phone is, by the number its Nazaha beacon carries.
-///
-/// This is information for the proctor, never a violation: an iPhone stops its beacon when the
-/// screen is off, so silence alone does not mean the student left.
+/// Where each registered student's phone is, by the number its beacon carries. Never a violation:
+/// an iPhone stops its beacon when the screen is off, so silence does not mean the student left.
 class HallPresence {
   HallPresence({DateTime Function()? clock}) : _now = clock ?? DateTime.now;
 

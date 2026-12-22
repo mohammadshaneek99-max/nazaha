@@ -1,23 +1,26 @@
+-- Hall statuses, medical notes, the second step for admins and owner binding.
+-- Needs the `demo` institution. Everything is rolled back.
 do $t$
-declare inst uuid; tp text; tp2 text; o jsonb; sid uuid; sid2 uuid; st uuid; st2 uuid; adm uuid; ta text; r jsonb; tok text; ow text; hu text; s nazaha.sessions; ss nazaha.session_students;
+declare inst uuid; tp text; tp2 text; o jsonb; sid uuid; sid2 uuid; st uuid; st2 uuid; adm uuid; ta text; r jsonb; tok text; ow text; own_ten text := '99999999-2222-3333-4444-555555555555'; s nazaha.sessions; ss nazaha.session_students;
 begin
   begin
     select id into inst from nazaha.institutions where code='demo';
+    update nazaha.institutions set settings = settings - 'security_test' where id = inst;
     tp := public.nz_demo_login('proctor','{}')->>'token';
     tp2 := public.nz_demo_login('proctor','{}')->>'token';
     o := public.nz_session_open(tp, null, 'فحص 31', 'قاعة 31', 60); sid := coalesce((o->>'id')::uuid, (o->'session'->>'id')::uuid);
     insert into nazaha.accounts(institution_id, role, university_number, full_name, faculty) values (inst,'student','8031001','طالب 31','كلية 31') returning id into st;
     insert into nazaha.accounts(institution_id, role, university_number, full_name, faculty) values (inst,'student','8031002','طالب 31ب','كلية 31') returning id into st2;
-    insert into nazaha.session_students(session_id, account_id, seat, ble_id, state, screen_on, last_heartbeat_at, locked)
-      values (sid, st, 'B1', 32001, 'checked_in', false, now() - interval '10 minutes', true),
-             (sid, st2, 'B2', 32002, 'checked_in', false, now() - interval '20 seconds', true);
+    insert into nazaha.session_students(session_id, account_id, device_id, seat, ble_id, state, screen_on, last_heartbeat_at, locked)
+      values (sid, st, null, 'B1', 32001, 'checked_in', false, now() - interval '10 minutes', true),
+             (sid, st2, (nazaha.issue_login(st2, '{}')->'device'->>'id')::uuid, 'B2', 32002, 'checked_in', false, now() - interval '20 seconds', true);
     perform public.nz_session_start(tp, sid);
     select * into s from nazaha.sessions where id = sid;
     select * into ss from nazaha.session_students where session_id = sid and account_id = st;
     if nazaha.student_status(ss, s) <> 'asleep_check' then raise exception 'T1 FAIL %', nazaha.student_status(ss, s); end if;
     select * into ss from nazaha.session_students where session_id = sid and account_id = st2;
     if nazaha.student_status(ss, s) <> 'asleep' then raise exception 'T2 FAIL %', nazaha.student_status(ss, s); end if;
-    update nazaha.session_students set excused = true where session_id = sid and account_id = st;
+    update nazaha.session_students set excused = true, excused_at = now() where session_id = sid and account_id = st;
     select * into ss from nazaha.session_students where session_id = sid and account_id = st;
     if nazaha.student_status(ss, s) <> 'asleep' then raise exception 'T3 FAIL'; end if;
     -- no_device from another hall is refused
@@ -43,13 +46,14 @@ begin
     tok := public.nz_demo_admin_login('{}')->>'token';
     perform public.nz_admin_report(tok, current_date, current_date);
     -- owner is bound to the first oid
-    select ms_tenant_ids[1] into hu from nazaha.institutions where code='hu';
-    ow := public.nz_owner_issue('2620387@std.hu.edu.jo', 'web', hu, '11111111-1111-1111-1111-111111111111')->>'owner_token';
+    insert into nazaha.institutions(code, name, email_domain, ms_tenant_ids) values ('own31', 'جامعة المالك', 'own31.test', array[own_ten]);
+    insert into nazaha.platform_owners(email, full_name) values ('owner@own31.test', 'مالك');
+    ow := public.nz_owner_issue('owner@own31.test', 'web', own_ten, '11111111-1111-1111-1111-111111111111')->>'owner_token';
     if ow is null then raise exception 'T9 FAIL'; end if;
-    begin perform public.nz_owner_issue('2620387@std.hu.edu.jo', 'web', hu, '22222222-2222-2222-2222-222222222222'); raise exception 'T10 FAIL';
+    begin perform public.nz_owner_issue('owner@own31.test', 'web', own_ten, '22222222-2222-2222-2222-222222222222'); raise exception 'T10 FAIL';
     exception when others then if sqlerrm <> 'NZ_NOT_OWNER' then raise exception 'T10 FAIL %', sqlerrm; end if; end;
     -- tenant id is reserved to one institution
-    begin perform public.nz_owner_create_institution(ow, 'dup31', 'جامعة مكررة', 'dup.edu.jo', hu); raise exception 'T11 FAIL';
+    begin perform public.nz_owner_create_institution(ow, 'dup31', 'جامعة مكررة', 'dup.edu.jo', own_ten); raise exception 'T11 FAIL';
     exception when others then if sqlerrm <> 'NZ_TENANT_TAKEN' then raise exception 'T11 FAIL %', sqlerrm; end if; end;
     raise exception 'CHECK_OK';
   exception when others then

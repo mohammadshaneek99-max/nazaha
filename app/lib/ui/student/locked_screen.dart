@@ -47,7 +47,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
       return;
     }
     final ok = await confirm(context, 'طلب إطفاء الجهاز',
-        'سيصل طلبك للمراقب. لا تطفئ الجهاز قبل الموافقة، وإلا يُسجّل كمخالفة.\nإذا شغّلته قبل نهاية الامتحان، افتح نزاهة فوراً.',
+        'سيصل طلبك للمراقب. لا تطفئ الجهاز قبل الموافقة، وإلا يظهر عنده تنبيه أنك أطفأته بدون إذن.\nإذا شغّلته قبل نهاية الامتحان، افتح نزاهة فوراً.',
         ok: 'إرسال الطلب');
     if (ok) await c.requestPowerOff(false);
   }
@@ -59,10 +59,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
     final waiting = c.session?.status == 'preparing';
     final left = ServerClock.remaining(c.lockEndsAt);
     final totalMin = c.session?.durationMin ?? 0;
-    final total = totalMin > 0 ? Duration(minutes: totalMin) : null;
-    final progress = total == null || total.inSeconds == 0
-        ? 1.0
-        : (left.inSeconds / total.inSeconds).clamp(0.0, 1.0);
+    final progress = totalMin > 0 ? (left.inSeconds / (totalMin * 60)).clamp(0.0, 1.0) : 1.0;
     final acc = SessionStore.instance.current?.account;
     final approved = c.session?.powerApproved == true;
     final endsAt = c.lockEndsAt;
@@ -86,8 +83,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
               ),
             ),
             child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: _FillOrScroll(
                 child: Column(children: [
                   const SizedBox(height: 18),
                   Row(children: [
@@ -104,7 +100,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                   if (totalMin > 0) ...[
                     const SizedBox(height: 6),
                     Text('مدة الامتحان $totalMin دقيقة',
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 14)),
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 14)),
                   ],
                   const SizedBox(height: 34),
                   AnimatedBuilder(
@@ -124,36 +120,42 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                       height: 260,
                       child: CustomPaint(
                         painter: _RingPainter(waiting ? 1.0 : progress),
-                        child: Center(
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.verified_user_rounded, color: Nz.green, size: 30),
-                            const SizedBox(height: 8),
-                            if (waiting) ...[
-                              const Text('بانتظار البدء',
-                                  style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700, height: 1.2)),
+                        child: Padding(
+                          padding: const EdgeInsets.all(22),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              const Icon(Icons.verified_user_rounded, color: Nz.green, size: 30),
                               const SizedBox(height: 8),
-                              Text('يبدأ العداد عندما يبدأ المراقب الامتحان',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12.5)),
-                            ] else ...[
-                              Text(ServerClock.format(left),
-                                  textDirection: TextDirection.ltr,
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 54,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.05,
-                                      fontFeatures: [FontFeature.tabularFigures()])),
-                              const SizedBox(height: 6),
-                              Text('الوقت المتبقي', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13)),
-                            ],
-                          ]),
+                              if (waiting) ...[
+                                const Text('بانتظار البدء',
+                                    style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700, height: 1.2)),
+                                const SizedBox(height: 8),
+                                Text('يبدأ العداد عندما يبدأ المراقب الامتحان',
+                                    style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12.5)),
+                              ] else ...[
+                                Text(ServerClock.format(left),
+                                    textDirection: TextDirection.ltr,
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 54,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.05,
+                                        fontFeatures: [FontFeature.tabularFigures()])),
+                                const SizedBox(height: 6),
+                                Text('الوقت المتبقي', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
+                              ],
+                            ]),
+                          ),
                         ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 30),
-                  Text(c.native.enforced ? 'اطفِ الشاشة الآن من زر الجنب، وخلّي الجوال مطفي لنهاية الامتحان.\nممنوع تفتح الجوال: أي فتح بيتسجّل غش عند المراقب' : 'ارجع لنزاهة: خروجك تسجّل عند المراقب',
+                  Text(
+                      c.native.enforced
+                          ? 'اطفِ الشاشة الآن من زر الجنب، وخلّيها مطفية لنهاية الامتحان.\nممنوع تفتح الجوال: أي فتح بيطلع فوراً عند المراقب'
+                          : 'ارجع لنزاهة: خروجك تسجّل عند المراقب',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           color: c.native.enforced ? Colors.white.withValues(alpha: 0.85) : Nz.amber,
@@ -161,7 +163,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                           fontWeight: FontWeight.w600)),
                   if (endsText != null) ...[
                     const SizedBox(height: 4),
-                    Text(endsText, style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13)),
+                    Text(endsText, style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
                   ],
                   const Spacer(flex: 3),
                   if (approved)
@@ -179,10 +181,10 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                     TextButton(
                       onPressed: _power,
                       child: Text(c.powerRequested ? 'إلغاء طلب الإطفاء' : 'أريد إطفاء جهازي',
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 13)),
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
                     ),
                   Text('${acc?.fullName ?? ''}${acc?.number != null ? ' · ${acc!.number}' : ''}',
-                      style: TextStyle(color: Colors.white.withValues(alpha: 0.35), fontSize: 12)),
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12)),
                   const SizedBox(height: 14),
                 ]),
               ),
@@ -192,6 +194,24 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
       ),
     );
   }
+}
+
+/// Fills the screen; on a small phone or with large text it scrolls instead of being cut off.
+class _FillOrScroll extends StatelessWidget {
+  final Widget child;
+  const _FillOrScroll({required this.child});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
+            child: IntrinsicHeight(child: child),
+          ),
+        ),
+      );
 }
 
 class _Chip extends StatelessWidget {

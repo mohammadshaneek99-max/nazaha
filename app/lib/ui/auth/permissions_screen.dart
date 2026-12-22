@@ -1,15 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/lock_bridge.dart';
 import '../../core/session_store.dart';
-import '../student/student_home.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// Walks through missing permissions one at a time from a single button.
+/// Android's optional full lock: one button walks through the missing permissions one at a time.
 class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key});
   @override
@@ -26,30 +23,28 @@ class _Perm {
 }
 
 class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindingObserver {
-  late final List<_Perm> _perms = Platform.isIOS
-      ? [
-          _Perm('screen_time', 'قفل التطبيقات', 'Screen Time لحجز الجهاز أثناء الامتحان', Icons.lock_outline),
-          _Perm('bluetooth', 'البلوتوث', 'للتواصل مع جهاز المراقب بدون إنترنت', Icons.bluetooth),
-          _Perm('notifications', 'الإشعارات', 'لتنبيهك بموعد الامتحان', Icons.notifications_none),
-        ]
-      : [
-          _Perm('accessibility', 'قفل التطبيقات', 'تفعيل «نزاهة» في إمكانية الوصول', Icons.lock_outline),
-          _Perm('overlay', 'العرض فوق التطبيقات', 'لإعادة شاشة الامتحان فوراً', Icons.layers_outlined),
-          _Perm('dnd', 'عدم الإزعاج', 'لإيقاف المكالمات والرسائل أثناء الامتحان', Icons.do_not_disturb_on_outlined),
-          _Perm('calls', 'رفض المكالمات', 'يرفض أي مكالمة جاية أثناء الامتحان فقط', Icons.phone_disabled_outlined),
-          _Perm('vpn', 'قطع الإنترنت', 'يقطع الإنترنت عن باقي التطبيقات أثناء الامتحان', Icons.wifi_off_outlined),
-          _Perm('device_admin', 'منع الحذف', 'يمنع حذف التطبيق أثناء الامتحان', Icons.admin_panel_settings_outlined),
-          _Perm('battery', 'العمل بالخلفية', 'حتى لا يوقف النظام المراقبة', Icons.battery_charging_full_outlined),
-          _Perm('bluetooth', 'البلوتوث', 'للتواصل مع جهاز المراقب بدون إنترنت', Icons.bluetooth),
-          _Perm('notifications', 'الإشعارات', 'مطلوبة لتشغيل المراقبة في الخلفية', Icons.notifications_none),
-        ];
+  final _perms = [
+    _Perm('accessibility', 'قفل التطبيقات', 'تفعيل «نزاهة» في إمكانية الوصول', Icons.lock_outline),
+    _Perm('overlay', 'العرض فوق التطبيقات', 'لإعادة شاشة الامتحان فوراً', Icons.layers_outlined),
+    _Perm('dnd', 'عدم الإزعاج', 'لإيقاف المكالمات والرسائل أثناء الامتحان', Icons.do_not_disturb_on_outlined),
+    _Perm('calls', 'رفض المكالمات', 'يرفض أي مكالمة جاية أثناء الامتحان فقط', Icons.phone_disabled_outlined),
+    _Perm('vpn', 'قطع الإنترنت', 'يقطع الإنترنت عن باقي التطبيقات أثناء الامتحان', Icons.wifi_off_outlined),
+    _Perm('device_admin', 'منع الحذف', 'يمنع حذف التطبيق أثناء الامتحان', Icons.admin_panel_settings_outlined),
+    _Perm('battery', 'العمل بالخلفية', 'حتى لا يوقف النظام المراقبة', Icons.battery_charging_full_outlined),
+    _Perm('bluetooth', 'البلوتوث', 'للتواصل مع جهاز المراقب بدون إنترنت', Icons.bluetooth),
+    _Perm('notifications', 'الإشعارات', 'مطلوبة لتشغيل المراقبة في الخلفية', Icons.notifications_none),
+  ];
 
   bool _busy = false;
+  bool _callsAsked = false;
+
+  /// Call blocking is optional.
+  bool get _allDone => _perms.every((p) => p.granted || p.key == 'calls');
 
   static const _disclosure = {
     'accessibility':
-        'نزاهة بتستخدم خدمة «إمكانية الوصول» عشان تعرف بس إذا طلعت من التطبيق لتطبيق ثاني وقت الامتحان، فبترجّعك لنزاهة وبتبلّغ المراقب.\n\n'
-        'ما بتقرأ محتوى شاشتك ولا رسائلك ولا صورك، وما بتجمع أي بيانات شخصية، وما بتشتغل إلا بين بداية الامتحان ونهايته.',
+        'نزاهة بتستخدم خدمة «إمكانية الوصول» عشان تعرف بس إذا طلعت من التطبيق لتطبيق ثاني، فبترجّعك لنزاهة وبتبلّغ المراقب.\n\n'
+        'ما بتقرأ محتوى شاشتك ولا رسائلك ولا صورك، وما بتجمع أي بيانات شخصية، وما بتشتغل إلا من مسح رمزك عند المراقب لحد نهاية الامتحان.',
     'vpn':
         'نزاهة بتشغّل «VPN» محلي على جوالك وقت الامتحان بس، وظيفته يقطع الإنترنت عن باقي التطبيقات.\n\n'
         'ما في سيرفر VPN، وما بيمرّ أي إنترنت من خلالنا، وما بنشوف أي إشي من تصفحك. بيوقف لحاله أول ما يخلص الامتحان.',
@@ -74,15 +69,14 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
   }
 
   Future<bool> _runtime(String key, {bool request = false}) async {
-    List<Permission> list;
-    if (key == 'bluetooth') {
-      list = Platform.isIOS
-          ? [Permission.bluetooth]
-          : [Permission.bluetoothAdvertise, Permission.bluetoothScan, Permission.bluetoothConnect];
-    } else {
-      list = [Permission.notification];
+    final list = key == 'bluetooth'
+        ? [Permission.bluetoothAdvertise, Permission.bluetoothScan, Permission.bluetoothConnect]
+        : [Permission.notification];
+    if (request) {
+      final answers = await list.request();
+      // Refused for good: Android shows no prompt any more, only its settings can change it.
+      if (answers.values.any((s) => s.isPermanentlyDenied)) await openAppSettings();
     }
-    if (request) await list.request();
     for (final p in list) {
       if (!(await p.status).isGranted) return false;
     }
@@ -105,7 +99,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
     setState(() => _busy = true);
     try {
       for (final p in _perms) {
-        if (p.granted) continue;
+        if (p.granted || (p.key == 'calls' && _callsAsked)) continue;
         if (p.key == 'bluetooth' || p.key == 'notifications') {
           p.granted = await _runtime(p.key, request: true);
           continue;
@@ -115,32 +109,18 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
         if (note != null) {
           if (!mounted) return;
           final ok = await confirm(context, p.label, note, ok: 'موافق، كمّل');
-          if (!ok) {
-            if (mounted) setState(() {});
-            return;
-          }
+          if (!ok) return;
         }
         // Opens system settings; the student returns here and taps again to continue.
-        try {
-          await LockBridge.instance.request(p.key);
-        } catch (_) {}
+        if (p.key == 'calls') _callsAsked = true;
+        await LockBridge.instance.request(p.key);
         await _refresh();
-        // Screen Time (pending Apple approval) and call blocking are optional.
-        if (!p.granted && p.key != 'screen_time' && p.key != 'calls') {
-          if (mounted) setState(() {});
-          return;
-        }
+        if (!p.granted) return;
       }
       await _refresh();
-      if (_perms.every((p) => p.granted || p.key == 'screen_time' || p.key == 'calls')) {
-        await SessionStore.instance.setPermissionsDone();
-        if (!mounted) return;
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        } else {
-          Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const StudentHome()));
-        }
-      }
+      if (!_allDone) return;
+      await SessionStore.instance.setPermissionsDone();
+      if (mounted) Navigator.of(context).pop();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -148,16 +128,16 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
 
   @override
   Widget build(BuildContext context) {
-    final allDone = _perms.every((p) => p.granted || p.key == 'screen_time' || p.key == 'calls');
     return Scaffold(
       appBar: AppBar(title: const NzBrand()),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('خطوة أخيرة', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+            const Text('القفل الكامل (اختياري)', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            const Text('نحتاج بعض الأذونات لتفعيل وضع الامتحان.', style: TextStyle(color: Nz.muted)),
+            const Text('نزاهة بيرجّعك لشاشة الامتحان وبيوقف الإنترنت والمكالمات لحاله، من مسح رمزك لحد نهاية الامتحان.',
+                style: TextStyle(color: Nz.muted, height: 1.5)),
             const SizedBox(height: 20),
             Expanded(
               child: ListView.separated(
@@ -178,13 +158,14 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
                         ]),
                       ),
                       Icon(p.granted ? Icons.check_circle : Icons.radio_button_unchecked,
-                          color: p.granted ? Nz.green : Nz.border),
+                          color: p.granted ? Nz.green : Nz.border,
+                          semanticLabel: p.granted ? 'مفعّل' : 'غير مفعّل'),
                     ]),
                   );
                 },
               ),
             ),
-            PrimaryButton(allDone ? 'متابعة' : 'تفعيل', busy: _busy, onPressed: _activate),
+            PrimaryButton(_allDone ? 'متابعة' : 'تفعيل', busy: _busy, onPressed: _activate),
           ]),
         ),
       ),

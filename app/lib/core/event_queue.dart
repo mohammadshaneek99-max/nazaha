@@ -10,10 +10,11 @@ typedef EventSender = Future<void> Function(Map<String, dynamic> args);
 
 /// Events waiting to reach the server, kept on disk so they survive a restart.
 ///
-/// Each one leaves the queue only after the server has answered it, and carries an id, so sending it
-/// again after a lost reply cannot store it twice or reopen an alert the proctor has settled.
+/// Each carries an id, so sending it again after a lost reply cannot store it twice, and its owner,
+/// so it is never reported under the next student who signs in on this phone.
 class EventQueue {
   EventQueue({EventSender? send}) : _send = send ?? _sendToServer;
+  static final EventQueue instance = EventQueue();
 
   static const _key = 'nz_event_queue';
   static const _max = 200;
@@ -31,23 +32,30 @@ class EventQueue {
     return run;
   }
 
-  Future<void> add(List<Map<String, dynamic>> events) => _exclusive(() async {
+  Future<void> add(String account, List<Map<String, dynamic>> events) => _exclusive(() async {
+        if (events.isEmpty) return;
         final p = await SharedPreferences.getInstance();
         final q = p.getStringList(_key) ?? [];
         for (final e in events) {
           final detail = Map<String, dynamic>.from(e['detail'] as Map? ?? {});
           detail['eid'] ??= _id();
-          q.add(jsonEncode({...e, 'detail': detail}));
+          q.add(jsonEncode({...e, 'detail': detail, 'account': account}));
         }
         if (q.length > _max) q.removeRange(0, q.length - _max);
         await p.setStringList(_key, q);
       });
 
-  Future<void> flush(String token) => _exclusive(() async {
+  Future<void> flush(String account, String token) => _exclusive(() async {
         final p = await SharedPreferences.getInstance();
         final q = p.getStringList(_key) ?? [];
-        while (q.isNotEmpty) {
-          final e = jsonDecode(q.first) as Map<String, dynamic>;
+        var i = 0;
+        while (i < q.length) {
+          final e = jsonDecode(q[i]) as Map<String, dynamic>;
+          // Entries saved before the owner was recorded go out with the current student.
+          if ((e['account'] ?? account) != account) {
+            i++;
+            continue;
+          }
           final at = e['at'];
           try {
             await _send({
@@ -60,10 +68,10 @@ class EventQueue {
                   : null,
             });
           } on ApiError catch (err) {
-            if (err.network) return;
-            // The server understood and refused it; sending it again cannot help.
+            // After an ended sign-in the events wait for the student's next one. Any other refusal is final.
+            if (err.network || err.isAuth) return;
           }
-          q.removeAt(0);
+          q.removeAt(i);
           await p.setStringList(_key, q);
         }
       });

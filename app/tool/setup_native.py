@@ -9,7 +9,6 @@
 import os
 import plistlib
 import re
-import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEME = "jo.nazaha"
@@ -63,12 +62,12 @@ def android():
     if "appAuthRedirectScheme" not in s2:
         line = (f'        manifestPlaceholders["appAuthRedirectScheme"] = "{SCHEME}"\n' if is_kts
                 else f"        manifestPlaceholders += [appAuthRedirectScheme: '{SCHEME}']\n")
-        s2 = re.sub(r"(defaultConfig\s*\{\s*\n)", r"\1" + line.replace("\\", "\\\\"), s2, count=1)
+        s2 = re.sub(r"(defaultConfig\s*\{\s*\n)", r"\1" + line, s2, count=1)
     if s2 != s:
         write(path, s2)
     ok.append("أندرويد: minSdk 26 + appAuthRedirectScheme")
 
-    # flutter create may generate a duplicate MainActivity under another package path.
+    # flutter create adds its own MainActivity under another package path.
     kroot = p("android", "app", "src", "main", "kotlin")
     ours = os.path.join(kroot, "jo", "nazaha", "MainActivity.kt")
     for d, _, files in os.walk(kroot):
@@ -100,7 +99,7 @@ def ios():
         types.append({"CFBundleURLName": "nazaha-auth", "CFBundleURLSchemes": [SCHEME]})
     pl["CFBundleURLTypes"] = types
     pl["UISupportedInterfaceOrientations"] = ["UIInterfaceOrientationPortrait"]
-    # HTTPS only, which is exempt encryption; avoids the export-compliance prompt on every build.
+    # HTTPS only: exempt, so App Store Connect does not ask on every build.
     pl["ITSAppUsesNonExemptEncryption"] = False
     with open(plist_path, "wb") as f:
         plistlib.dump(pl, f)
@@ -112,7 +111,7 @@ def ios():
         s2 = re.sub(r"^#?\s*platform :ios, '[\d.]+'", "platform :ios, '16.0'", s, flags=re.M)
         if "platform :ios" not in s2:
             s2 = "platform :ios, '16.0'\n" + s2
-        # permission_handler on iOS denies any permission whose macro is not enabled explicitly.
+        # permission_handler denies any permission whose macro is not enabled explicitly.
         if "PERMISSION_BLUETOOTH=1" not in s2 and "flutter_additional_ios_build_settings(target)" in s2:
             s2 = s2.replace(
                 "flutter_additional_ios_build_settings(target)",
@@ -150,4 +149,3 @@ if __name__ == "__main__":
         print("✓", m)
     for m in warn:
         print("!", m)
-    sys.exit(0)

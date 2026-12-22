@@ -24,25 +24,30 @@ class _PressableState extends State<Pressable> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => _set(true),
-      onTapUp: (_) => _set(false),
-      onTapCancel: () => _set(false),
-      onTap: widget.onTap == null
-          ? null
-          : () {
-              HapticFeedback.selectionClick();
-              widget.onTap!();
-            },
-      child: AnimatedScale(
-        scale: _down ? 0.97 : 1,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
-        child: AnimatedOpacity(
-          opacity: widget.onTap == null ? 0.5 : 1,
-          duration: const Duration(milliseconds: 150),
-          child: widget.child,
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: widget.onTap != null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _set(true),
+        onTapUp: (_) => _set(false),
+        onTapCancel: () => _set(false),
+        onTap: widget.onTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                widget.onTap!();
+              },
+        child: AnimatedScale(
+          scale: _down ? 0.97 : 1,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: AnimatedOpacity(
+            opacity: widget.onTap == null ? 0.5 : 1,
+            duration: const Duration(milliseconds: 150),
+            child: widget.child,
+          ),
         ),
       ),
     );
@@ -73,7 +78,11 @@ class PrimaryButton extends StatelessWidget {
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
           child: busy
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+              ? SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white, semanticsLabel: label),
+                )
               : Row(mainAxisSize: MainAxisSize.min, children: [
                   if (icon != null) ...[Icon(icon, size: 20, color: Colors.white), const SizedBox(width: 8)],
                   Flexible(
@@ -111,10 +120,15 @@ class SecondaryButton extends StatelessWidget {
           border: Border.all(color: color == Nz.ink ? Nz.border : color),
         ),
         child: busy
-            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+            ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: label))
             : Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[Icon(icon, size: 20, color: color), const SizedBox(width: 8)],
-                Text(label, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w600)),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w600)),
+                  ),
+                ),
               ]),
       ),
     );
@@ -123,23 +137,20 @@ class SecondaryButton extends StatelessWidget {
 
 class NzLogo extends StatelessWidget {
   final double size;
-  final bool glow;
-  const NzLogo({super.key, this.size = 32, this.glow = false});
+  const NzLogo({super.key, this.size = 32});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.23),
-        boxShadow: glow
-            ? [BoxShadow(color: Nz.green.withValues(alpha: 0.28), blurRadius: size * 0.5, offset: Offset(0, size * 0.12))]
-            : null,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.23),
-        child: Image.asset('assets/brand/logo.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.23),
+      child: Image.asset(
+        'assets/brand/logo.png',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
+        // The name is always written next to it.
+        excludeFromSemantics: true,
       ),
     );
   }
@@ -218,36 +229,8 @@ class FadeSlideIn extends StatelessWidget {
   }
 }
 
-class NzPage extends StatelessWidget {
-  final Widget child;
-  final PreferredSizeWidget? appBar;
-  final Widget? bottom;
-  final Widget? drawer;
-  const NzPage({super.key, required this.child, this.appBar, this.bottom, this.drawer});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: appBar,
-      endDrawer: drawer,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-          child: Column(children: [
-            Expanded(child: child),
-            if (bottom != null) bottom!,
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
 void showError(BuildContext context, Object e) {
-  final msg = e is ApiError ? e.message : 'حدث خطأ، حاول مرة أخرى';
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg, style: const TextStyle(fontFamily: 'Plex'))));
+  showInfo(context, e is ApiError ? e.message : 'حدث خطأ، حاول مرة أخرى');
 }
 
 void showInfo(BuildContext context, String msg) {
@@ -274,3 +257,9 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ok
   );
   return r == true;
 }
+
+/// Arabic keyboards can type ٠-٩ (or ۰-۹); the server stores numbers and codes with 0-9.
+String latinDigits(String s) => s.replaceAllMapped(
+      RegExp('[\u0660-\u0669\u06F0-\u06F9]'),
+      (m) => (m[0]!.codeUnitAt(0) & 0xF).toString(),
+    );

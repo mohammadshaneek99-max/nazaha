@@ -49,6 +49,11 @@ class LockStore(context: Context) {
         get() = prefs.getInt("prevFilter", -1)
         set(v) = prefs.edit().putInt("prevFilter", v).apply()
 
+    /** Boot number of the last reboot reported to the proctor. */
+    var reportedBoot: Int
+        get() = prefs.getInt("reportedBoot", 0)
+        set(v) = prefs.edit().putInt("reportedBoot", v).apply()
+
     // Credentials for background heartbeats.
     var url: String?
         get() = prefs.getString("url", null)
@@ -106,16 +111,17 @@ class LockStore(context: Context) {
     }
 
     fun removeEvent(e: JSONObject): Unit = synchronized(QUEUE) {
-        val eid = e.optJSONObject("detail")?.optString("eid")
+        val eid = eventId(e)
         val arr = JSONArray(prefs.getString("events", "[]"))
         val left = JSONArray()
         for (i in 0 until arr.length()) {
             val x = arr.getJSONObject(i)
-            val same = if (eid.isNullOrEmpty()) i == 0 else x.optJSONObject("detail")?.optString("eid") == eid
-            if (!same) left.put(x)
+            if (eventId(x) != eid) left.put(x)
         }
         prefs.edit().putString("events", left.toString()).commit()
     }
+
+    private fun eventId(e: JSONObject): String? = e.optJSONObject("detail")?.optString("eid")
 
     fun drainEvents(): JSONArray = synchronized(QUEUE) {
         val arr = JSONArray(prefs.getString("events", "[]"))

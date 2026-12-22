@@ -61,8 +61,8 @@ SessionData _session(String role) => SessionData(
       ),
     );
 
-Future<void> _shot(WidgetTester tester, Widget home, String name) async {
-  tester.view.physicalSize = const Size(1179, 2556);
+Future<void> _shot(WidgetTester tester, Widget home, String name, {Size size = const Size(1179, 2556)}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 3;
   await tester.runAsync(() async {
     await tester.pumpWidget(_app(home));
@@ -136,6 +136,7 @@ void main() {
       ..native = NativeLockState(locked: true, endsAt: ends, title: 'مختبر فحص المواد')
       ..phase = StudentPhase.locked;
     await _shot(t, LockedScreen(controller: c), '4_locked');
+    await _shot(t, LockedScreen(controller: c), '4b_locked_small', size: const Size(960, 1704));
   });
 
   // Lock requested but not enforced (e.g. Guided Access off).

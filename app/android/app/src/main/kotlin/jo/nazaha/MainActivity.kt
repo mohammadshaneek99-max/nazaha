@@ -2,11 +2,12 @@ package jo.nazaha
 
 import android.app.KeyguardManager
 import android.app.NotificationManager
-import android.app.role.RoleManager
 import android.app.admin.DevicePolicyManager
+import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.net.VpnService
 import android.os.Build
@@ -25,6 +26,8 @@ class MainActivity : FlutterActivity() {
     private lateinit var store: LockStore
     private var lastLeaveEvent = 0L
     private var lastPermAsk = 0L
+    private var windowLocked = false
+    private val main = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,22 +63,25 @@ class MainActivity : FlutterActivity() {
                         store.powerApproved = call.argument<Boolean>("value") == true
                         result.success(null)
                     }
-                    "state" -> result.success(mapOf(
-                        "locked" to store.isActive(),
-                        "enforced" to Util.enforced(this, store),
-                        "endsAtMs" to if (store.isActive()) store.endsAtMs else null,
-                        "title" to store.title,
-                        "sessionId" to store.sessionId,
-                        "screenOn" to store.screenOn,
-                    ))
+                    "state" -> {
+                        // Time can run out with this screen open; unpin it without waiting for a resume.
+                        if (windowLocked && !store.isActive()) applyLockWindow()
+                        result.success(mapOf(
+                            "locked" to store.isActive(),
+                            "enforced" to Util.enforced(this, store),
+                            "endsAtMs" to if (store.isActive()) store.endsAtMs else null,
+                            "title" to store.title,
+                            "sessionId" to store.sessionId,
+                            "screenOn" to store.screenOn,
+                        ))
+                    }
                     "drainEvents" -> {
                         val arr = store.drainEvents()
                         val list = ArrayList<Map<String, Any?>>()
                         for (i in 0 until arr.length()) list.add(jsonToMap(arr.getJSONObject(i)))
                         result.success(list)
                     }
-                    "battery" -> result.success(Util.battery(this))
-                    "keepAlive" -> result.success(null) // iOS-only; Android proctors keep the app in the foreground
+                    "keepAlive" -> result.success(null) // iOS only
                     "setRunning" -> { Alerts.setRunning(this, call.argument<Boolean>("value") == true); result.success(null) }
                     "ring" -> { Alerts.ring(this, call.argument<String>("sound") ?: "doctor_chime"); result.success(null) }
                     "notify" -> { Alerts.notify(this, call.argument<String>("title") ?: "نزاهة", call.argument<String>("body") ?: ""); result.success(null) }
@@ -123,7 +129,7 @@ class MainActivity : FlutterActivity() {
                 perms += android.Manifest.permission.BLUETOOTH_CONNECT
             }
             if (Build.VERSION.SDK_INT >= 33) perms += android.Manifest.permission.POST_NOTIFICATIONS
-            val missing = perms.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+            val missing = perms.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
             if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 4721)
             return
         }
@@ -156,7 +162,10 @@ class MainActivity : FlutterActivity() {
         if (endsAt <= System.currentTimeMillis()) return false
         val wasActive = store.isActive() && store.sessionId == sessionId
         store.startLock(endsAt, title, sessionId, bleCode, bleId)
-        if (!wasActive) store.addEvent("lock_started", Util.battery(this))
+        if (!wasActive) {
+            Alerts.setRunning(this, false) // may be left over from the previous exam
+            store.addEvent("lock_started", Util.battery(this))
+        }
         LockService.start(this)
         applyLockWindow()
         // Enforcement relies on the accessibility guard; without it the app runs in monitor mode.
@@ -173,6 +182,7 @@ class MainActivity : FlutterActivity() {
     /** During the lock: show the app above the keyguard and pin it (screen pinning) as an extra layer. */
     private fun applyLockWindow() {
         val active = store.isActive()
+        windowLocked = active
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(active)
         } else {
@@ -181,7 +191,7 @@ class MainActivity : FlutterActivity() {
             else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         }
         if (active) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) // block screenshots and screen recording
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             try { startLockTask() } catch (_: Exception) {}
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -192,9 +202,9 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         applyLockWindow()
+        // A force stop or a battery saver ends the service, and nothing else brings it back.
+        if (store.isActive() && !LockService.running) LockService.start(this)
     }
-
-    private val main = Handler(Looper.getMainLooper())
 
     /** Another window on top while Nazaha stays visible behind it: a pop-up app or a split screen. */
     private val covered = Runnable {
@@ -227,7 +237,7 @@ class MainActivity : FlutterActivity() {
         Util.appVisible = false
         // Monitor mode: leaving with the screen still on is an exit, not a screen-off.
         if (store.isActive() && !Util.accessibilityEnabled(this)) {
-            val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
+            val pm = getSystemService(POWER_SERVICE) as PowerManager
             if (pm.isInteractive) {
                 val now = System.currentTimeMillis()
                 if (now - lastLeaveEvent > 5_000) {

@@ -1,13 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 
 import '../config.dart';
 import 'server_clock.dart';
 
 /// Bridge to the native lock implementations:
-/// Android: android/app/src/main/kotlin/jo/nazaha/*.kt
-/// iOS:     ios/Runner/AppDelegate.swift (NazahaLock)
+/// android/app/src/main/kotlin/jo/nazaha/MainActivity.kt and ios/Runner/AppDelegate.swift.
 class LockBridge {
   LockBridge._();
   static final LockBridge instance = LockBridge._();
@@ -29,7 +26,6 @@ class LockBridge {
         'url': AppConfig.supabaseUrl,
         'key': AppConfig.supabaseKey,
         'token': token,
-        'companyId': AppConfig.bleCompanyId,
       });
 
   Future<void> clear() => _call('clear');
@@ -98,15 +94,11 @@ class LockBridge {
     return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<int?> battery() => _call<int>('battery');
-
   /// iOS only: without a passcode iOS cannot tell a dark screen from leaving the app.
   Future<bool> hasPasscode() async => (await _call<bool>('hasPasscode')) ?? true;
 
   /// Always true on Android, which does not use Guided Access.
   Future<bool> guidedAccessOn() async => (await _call<bool>('guidedAccess')) ?? true;
-
-  static bool get supported => Platform.isAndroid || Platform.isIOS;
 }
 
 class NativeLockState {

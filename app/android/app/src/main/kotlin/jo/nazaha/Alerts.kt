@@ -1,5 +1,6 @@
 package jo.nazaha
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -8,10 +9,9 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
-import android.app.Notification
 import java.io.File
 
-/** Alarm and notifications on Android, matching the iOS behaviour: the alarm uses the alarm channel so it rings even on silent. */
+/** Bells and notifications. The bell uses the alarm channel, so it rings even on silent. */
 object Alerts {
     private const val CHANNEL = "nazaha_alerts"
     private var player: MediaPlayer? = null
@@ -24,7 +24,7 @@ object Alerts {
     fun setRunning(c: Context, v: Boolean) = prefs(c).edit().putBoolean("running", v).apply()
     fun running(c: Context): Boolean = prefs(c).getBoolean("running", false)
 
-    /** The student's alarm: only once the exam has actually started, and at most once every 10 seconds. */
+    /** Silent until the exam has actually started. */
     fun studentLeft(c: Context) {
         if (!running(c) || !LockStore(c).isActive()) return
         ring(c, "student_bell")
@@ -65,12 +65,10 @@ object Alerts {
     fun notify(c: Context, title: String, body: String) {
         try {
             val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            run {
-                nm.createNotificationChannel(NotificationChannel(CHANNEL, "تنبيهات الامتحان", NotificationManager.IMPORTANCE_HIGH).apply {
-                    setSound(null, null) // the bell plays its own sound
-                    enableVibration(true)
-                })
-            }
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "تنبيهات الامتحان", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null) // the bell plays its own sound
+                enableVibration(true)
+            })
             val pi = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

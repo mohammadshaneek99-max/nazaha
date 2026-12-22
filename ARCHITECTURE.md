@@ -1,88 +1,96 @@
-# Nazaha — architecture
+# Nazaha: architecture
 
-Nazaha keeps students' phones out of paper exams. The student's phone is locked
-(or, where the OS does not allow a lock, monitored) from check-in until the exam
-ends, and every deviation reaches the proctor in the hall within seconds.
+Nazaha keeps students' phones out of paper exams. From check-in until the exam ends the phone stays in exam mode, and
+anything that needs attention reaches the proctor in the hall within seconds.
 
 ## Components
 
 | Part | Stack | Location |
 | --- | --- | --- |
-| Mobile app (student and proctor) | Flutter 3, Dart | `app/lib` |
-| Android lock | Kotlin: accessibility guard, foreground service, on-device VPN, call screening | `app/android/app/src/main/kotlin/jo/nazaha` |
-| iOS lock | Swift: Automatic Assessment Configuration, Screen Time shield, monitor mode | `app/ios/Runner/AppDelegate.swift`, `app/ios/NazahaMonitor` |
+| Mobile app (student and proctor) | Flutter, Dart | `app/lib` |
+| Android exam mode | Kotlin: foreground service, accessibility guard, on-device VPN, call screening | `app/android/app/src/main/kotlin/jo/nazaha` |
+| iOS exam mode | Swift: monitoring, Automatic Assessment Configuration and Screen Time where granted | `app/ios/Runner/AppDelegate.swift`, `app/ios/NazahaMonitor` |
 | Backend | Postgres on Supabase (Frankfurt), PL/pgSQL | `supabase/migrations` |
 | Microsoft sign-in | Supabase Edge Function (Deno) | `supabase/functions/nz-microsoft-login` |
-| Institution and owner console | Single static page, no framework | `docs/admin/index.html` |
+| University and owner panel | One static page, no framework | `docs/admin/index.html` |
 | Public record verification | Static page | `docs/verify.html` |
 
-## Security model
+## Access model
 
-- **No direct table access.** All tables live in the `nazaha` schema, which is not
-  exposed. RLS is enabled with no policies. The only entry points are
-  `SECURITY DEFINER` functions in `public` named `nz_*`, each with
-  `search_path = ''`.
-- **Bearer tokens, hashed at rest.** `nazaha.auth(token, roles[])` validates the
-  token and the caller's role on every call. Only the SHA-256 of a token is stored.
-- **Sliding expiry** for students (30 d) and proctors (14 d); fixed 12 h for
-  admins and deans, who must also pass TOTP on every panel session.
-- **Institution isolation.** Every query is scoped by the caller's
-  `institution_id`; deans are further scoped to their faculty (`nazaha.scope_faculty`).
-- **Rate limiting** that survives failure: limited functions return
-  `{"error": "NZ_..."}` instead of raising, so the failed attempt is committed.
-- **Rotating check-in codes.** The student QR is an HMAC over the device id and a
-  15 s step; the manual fallback rotates every 60 s.
-- **Spoofing cross-check.** A device that reports "locked" but is not heard over
-  Bluetooth by the proctor's phone for 3 minutes is flagged `unseen`.
-- **Medical notes** are never broadcast; proctors see a flag and every view of the
-  text is logged.
-- **Platform owner** tokens require a registered tenant, a matching email domain and
-  the Microsoft `oid` bound on first sign-in.
+- **Functions only.** Tables live in the `nazaha` schema, which is not exposed; RLS is on with no policies. Clients call
+  `public.nz_*` functions, which are `SECURITY DEFINER` with an empty `search_path`.
+- **Tokens.** `nazaha.auth(token, roles[])` checks the token and role on every call. Only a SHA-256 hash is stored.
+  Student and proctor sessions slide (30 and 14 days); panel sessions last 12 hours and need a one-time code each time.
+- **Isolation.** Every query is scoped to the caller's institution, and a dean's to the faculty.
+- **Roles.** Student, proctor, dean (reports and appeals of one faculty), admin (one university), and platform
+  owner, who has separate sessions bound to a Microsoft account id.
+- **Sign-in limits.** Failed attempts are counted per account and per address; the function returns
+  `{"error": "NZ_..."}` instead of raising, so the count is committed.
+- **Medical notes.** Proctors see that a note exists; opening the text is logged.
 
-## Student status
+## Sign-in
 
-`nazaha.student_status(session_student, session)` is the single source of truth
-for what a proctor sees. The app maps each value to a label and colour in
-`app/lib/ui/status_info.dart`; red values ring the proctor's alarm.
+The app sends the typed address to `nz_login_route`, which answers with the university, its sign-in method and its Microsoft
+tenant (`app/lib/core/login_route.dart`). Joining a university is a row in `nazaha.institutions` and needs no app update.
+The answer describes the university only, never whether the address has an account. The Microsoft button skips this step and
+uses the default university of the build.
 
-## Offline behaviour
+- **Microsoft.** The app obtains an `id_token` with PKCE. The Edge Function verifies the signature, issuer and audience;
+  the database then checks the tenant and email domain and issues a Nazaha session. The panel uses the same function.
+- **Password.** The admin issues random ten-character activation codes with `nz_admin_issue_codes`. Codes are stored
+  hashed, work once and expire after 14 days. The student exchanges one for a password with `nz_activate`.
 
-The proctor's phone advertises the session state over BLE. A student phone that
-loses the network locks on a nearby "running" beacon and its heartbeats are
-relayed by the proctor's phone (`nz_ble_seen`). Beacon layout is defined once and
-mirrored in `ble.dart`, `NazahaBeacon.kt` and `AppDelegate.swift`.
+A student account is active on one phone at a time. The proctor sees a "new phone" note when the phone was linked recently.
+
+## An exam
+
+1. The proctor opens a session and scans each student's QR code, an HMAC over the device id and a 15-second step. A
+   six-digit code that changes every minute is the manual alternative. A valid scan checks the student in.
+2. The proctor starts the session. Phones enter exam mode and send heartbeats and events.
+3. The proctor handles what needs attention with `nz_decide`, then ends the session, which releases every phone.
+4. The record carries a verification code that anyone can check on `docs/verify.html`; it shows totals, not names.
+   Students can appeal a violation within 14 days.
+
+`nazaha.student_status(session_student, session)` is the only source of what a proctor sees, and `nazaha.status_rank`
+orders it. `app/lib/ui/status_info.dart` maps each value to a label and colour.
+
+- **Alerts** are red and ring the proctor's phone. One raised by an event stays until the proctor decides, and a lesser
+  one never replaces it.
+- **Warnings** (`session_students.warning`) are amber and ask the proctor to look. They accuse nobody, and clear after
+  three minutes or with the `checked` decision.
+
+## Events and offline behaviour
+
+- The phone stores events before sending them (`event_queue.dart`, and the native queues for the background) and gives
+  each a UUID, `eid`. The server keeps it as `events.client_id`, unique per account, so a retry is stored once and cannot
+  reopen a settled alert.
+- An event is filed under the exam the student was in when it happened. Late arrivals are marked `late`.
+- The proctor's phone advertises the session state over Bluetooth, so student phones follow it without internet. Student
+  phones advertise too, and the proctor's phone relays what it hears with `nz_ble_seen`. The beacon layout is described in
+  `ble.dart` and mirrored in `NazahaBeacon.kt` and `AppDelegate.swift`.
 
 ## Database changes
 
-Migrations are numbered and applied in order. Each migration that changes
-behaviour ends with a self-check block that exercises the new code against real
-functions, raises `CHECK_OK` on success so its data rolls back, and aborts the
-whole migration on any other error. Patches to existing functions go through
-`nazaha._patch`, which fails if its anchor text is missing.
+Migrations are numbered and applied in order. A change to part of an existing function goes through `nazaha._patch`, which
+fails when its anchor text is missing. Checks live in `supabase/tests` and roll back everything they write.
 
 ## Build and release
 
 | Workflow | Purpose |
 | --- | --- |
-| `screenshots.yml` | `flutter analyze` (zero issues required), unit tests, UI screenshots |
-| `android-check.yml` | Kotlin compile check |
-| `ios-ipa.yml` | iOS compile check |
+| `screenshots.yml` | `flutter analyze` (zero issues), unit tests, UI screenshots |
+| `android-check.yml` | Android compile check |
+| `ios-ipa.yml` | Manual iOS build, signed when the secrets are set |
 | `testflight.yml` | Manual TestFlight upload; records the Shorebird release |
-| `android-apk.yml` | Manual APK build, published as release `android-latest` |
-| `shorebird-patch.yml` | Manual over-the-air Dart patch with explicit confirmation |
+| `android-apk.yml` | Manual APK, published as the `android-latest` prerelease |
+| `shorebird-patch.yml` | Manual over-the-air Dart patch, with confirmation |
 
-Native changes (Kotlin, Swift, entitlements, permissions) need a new store build;
-Dart-only changes can ship as a Shorebird patch.
+The shared toolchain steps are in `.github/actions/flutter-project`. Changes to Kotlin, Swift, entitlements or permissions
+need a new build; Dart-only changes can ship as a patch.
 
 ## Decisions
 
-- **Server-side status, thin clients.** Rules change in SQL and apply instantly to
-  every installed app without review.
-- **Monitor mode on iOS** until Apple grants the Assessment Mode entitlement:
-  the phone is not confined, but every exit is detected and rings the student's
-  bell and the proctor's alarm.
-- **Visible exemptions only.** Exempt accounts (platform owners) appear as
-  `exempt` to proctors and in the session record; nothing is hidden from the
-  institution.
-- **Rent, not sell.** Usage is reported per institution as active students per
-  period, the basis for licence billing.
+- **Rules on the server.** Statuses and limits change in SQL and reach every installed app at once.
+- **iOS monitoring by default.** The app reports what happens during the exam; confinement is used once Apple grants it.
+- **No exemptions.** Every account, including the platform owner's, is treated the same during an exam.
+- **Licensed, not sold.** Usage is reported per university as active students per period, which is the basis for invoices.

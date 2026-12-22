@@ -17,6 +17,7 @@ class Nz {
   static const card = Colors.white;
   static const ink = Color(0xFF101828);
   static const muted = Color(0xFF667085);
+  /// Icons and lines only: too light for text.
   static const gray = Color(0xFF98A2B3);
 
   static const radius = 16.0;

@@ -23,7 +23,6 @@ class StudentSession {
   final String? seat;
   final int bleId;
   final String myState;
-  final String myStatus;
   final bool relock;
   final bool powerApproved;
   final int durationMin;
@@ -38,7 +37,6 @@ class StudentSession {
         seat = me['seat'] as String?,
         bleId = (me['ble_id'] as num?)?.toInt() ?? 0,
         myState = me['state'] as String? ?? 'checked_in',
-        myStatus = me['status'] as String? ?? '',
         relock = me['relock'] == true,
         powerApproved = me['power_approved'] == true,
         durationMin = (s['duration_min'] as num?)?.toInt() ?? 0;
@@ -56,6 +54,7 @@ class StudentController extends ChangeNotifier {
   bool _tickBusy = false;
   int _netFailures = 0;
   bool _bleScanning = false;
+  bool _disposed = false;
 
   StudentPhase phase = StudentPhase.idle;
   StudentSession? session;
@@ -73,20 +72,25 @@ class StudentController extends ChangeNotifier {
     _timer = Timer.periodic(const Duration(seconds: 4), (_) => _tick());
   }
 
+  /// Android's native service carries the heartbeat in the background, so Dart can slow down.
   void pauseLight() {
-    // On Android the native service keeps the heartbeat going in the background.
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 15), (_) => _tick());
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _timer?.cancel();
     BleService.instance.stopScan();
+    if (Platform.isIOS) unawaited(BleService.instance.stopAdvertising());
     super.dispose();
   }
 
   Future<void> refreshNow() => _tick();
+
+  /// The student signed out, or somebody else signed in, while a request was on its way.
+  bool _isStale(SessionData s) => _disposed || SessionStore.instance.current?.token != s.token;
 
   Future<void> _tick() async {
     if (_tickBusy) return;
@@ -99,9 +103,8 @@ class StudentController extends ChangeNotifier {
       } catch (_) {}
       native = await LockBridge.instance.state();
 
-      final ev = await LockBridge.instance.drainEvents();
-      if (ev.isNotEmpty) await _queue.add(ev);
-      await _queue.flush(s.token);
+      await EventQueue.instance.add(s.account.id, await LockBridge.instance.drainEvents());
+      await EventQueue.instance.flush(s.account.id, s.token);
 
       final t0 = DateTime.now();
       Map<String, dynamic> res;
@@ -113,11 +116,13 @@ class StudentController extends ChangeNotifier {
           'p_locked': native.locked && native.enforced,
           'p_screen_on': native.screenOn,
         }, const Duration(seconds: 8)) as Map);
+        if (_isStale(s)) return;
         ServerClock.sync(res['server_now'], rtt: DateTime.now().difference(t0));
         _netFailures = 0;
         online = true;
         _stopBleFallback();
       } on ApiError catch (e) {
+        if (_isStale(s)) return;
         if (e.isAuth) {
           if (!native.locked) onSignedOut();
           return;
@@ -162,8 +167,9 @@ class StudentController extends ChangeNotifier {
             bleCode: sess.bleCode,
             bleId: sess.bleId,
           );
-          if (!ok && (!native.locked || native.sessionId != sess.id)) await _sendNow(s.token, 'lock_failed', {});
           native = await LockBridge.instance.state();
+          // Android also answers false in monitor mode, where the lock did start.
+          if (!ok && !native.locked) await _sendNow(s, 'lock_failed');
         }
         if (native.locked) unawaited(LockBridge.instance.setRunning(running));
         if ((sess.status == 'ended' || !active) && native.locked) {
@@ -177,7 +183,6 @@ class StudentController extends ChangeNotifier {
             ));
           }
         }
-        // Notify even with the screen off: the student is waiting to power down.
         if (sess.powerApproved && !_powerNotified.contains(sess.id)) {
           _powerNotified.add(sess.id);
           unawaited(LockBridge.instance.notify('المراقب وافق', 'بتقدر تطفي جوالك هلأ بدون ما ينحسب عليك'));
@@ -186,16 +191,19 @@ class StudentController extends ChangeNotifier {
         powerRequested = sess.myState == 'power_requested';
 
         // iOS advertises from Dart while foregrounded; Android advertises natively.
-        if (Platform.isIOS && sess.status != 'ended' && sess.bleId > 0) {
-          await BleService.instance.advertiseStudent(
-            code: sess.bleCode, bleId: sess.bleId, battery: battery,
-            flags: (native.locked && native.enforced ? 1 : 0) | (native.screenOn ? 2 : 0),
-          );
+        if (Platform.isIOS) {
+          if (active && sess.status != 'ended' && sess.bleId > 0) {
+            await BleService.instance.advertiseStudent(
+              code: sess.bleCode, bleId: sess.bleId, battery: battery,
+              flags: (native.locked && native.enforced ? 1 : 0) | (native.screenOn ? 2 : 0),
+            );
+          } else {
+            await BleService.instance.stopAdvertising();
+          }
         }
       } else {
         if (Platform.isIOS) await BleService.instance.stopAdvertising();
-        // The server is reachable and knows of no exam: it ended, was deleted, or the phone only heard
-        // the beacon of a hall its owner is not in.
+        // The exam ended, was deleted, or the phone only heard the beacon of a hall its owner is not in.
         if (native.locked) {
           await LockBridge.instance.stopLock();
           native = await LockBridge.instance.state();
@@ -218,25 +226,30 @@ class StudentController extends ChangeNotifier {
       phase = StudentPhase.idle;
     } else if (session!.status == 'ended' || session!.myState == 'finished') {
       phase = StudentPhase.ended;
+    } else if (session!.myState == 'no_device') {
+      // Recorded without a phone, so this one was never scanned.
+      phase = StudentPhase.idle;
     } else {
       phase = StudentPhase.checkedIn;
     }
   }
 
-  // Offline fallback: lock on a "running" beacon from the proctor's phone.
+  /// Without internet the phone locks on a "running" beacon from the proctor's phone.
   void _startBleFallback() {
     if (_bleScanning) return;
     _bleScanning = true;
     BleService.instance.startScan(onBeacon: (b) async {
       if (b.kind != 2 || b.status != 2 || b.endsAt == null) return;
       if (b.rssi < -85) return; // not in the same hall
-      if (!b.endsAt!.isAfter(DateTime.now())) return;
+      if (!b.endsAt!.isAfter(ServerClock.now())) return;
       if (native.locked) return;
       // Known session: only that session's beacon counts. Unknown (no contact since
       // check-in): require the proctor's phone to be very close.
       final known = session;
       if (known != null && known.status != 'ended') {
         if (known.bleCode != b.code) return;
+        // Released by the proctor: walking out of coverage must not lock the phone again.
+        if (known.myState == 'finished' || known.myState == 'no_device') return;
       } else if (b.rssi < -65) {
         return;
       }
@@ -248,6 +261,8 @@ class StudentController extends ChangeNotifier {
         bleId: known?.bleId ?? 0,
       );
       native = await LockBridge.instance.state();
+      if (native.locked) _stopBleFallback();
+      if (_disposed) return;
       _updatePhase();
       notifyListeners();
     });
@@ -262,18 +277,16 @@ class StudentController extends ChangeNotifier {
   Future<void> requestPowerOff(bool cancel) async {
     final s = SessionStore.instance.current;
     if (s == null) return;
-    await _sendNow(s.token, cancel ? 'power_cancel' : 'power_request', {});
+    await _sendNow(s, cancel ? 'power_cancel' : 'power_request');
     powerRequested = !cancel;
     notifyListeners();
     await _tick();
   }
 
-  final _queue = EventQueue();
-
-  Future<void> _sendNow(String token, String type, Map<String, dynamic> detail) async {
-    await _queue.add([
-      {'type': type, 'detail': detail, 'battery': battery, 'at': DateTime.now().millisecondsSinceEpoch}
+  Future<void> _sendNow(SessionData s, String type) async {
+    await EventQueue.instance.add(s.account.id, [
+      {'type': type, 'battery': battery, 'at': DateTime.now().millisecondsSinceEpoch}
     ]);
-    await _queue.flush(token);
+    await EventQueue.instance.flush(s.account.id, s.token);
   }
 }

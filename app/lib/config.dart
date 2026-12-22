@@ -59,7 +59,4 @@ class AppConfig {
   static const privacyUrl = String.fromEnvironment('NZ_PRIVACY_URL', defaultValue: 'https://mohammadshaneek99-max.github.io/nazaha/privacy.html');
 
   static const appVersion = '1.0.0';
-
-  // 0xFFFF is the Bluetooth SIG test ID; replace with an assigned company ID before commercial release.
-  static const bleCompanyId = 0xFFFF;
 }
