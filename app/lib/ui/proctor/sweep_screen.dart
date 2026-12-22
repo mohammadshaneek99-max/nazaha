@@ -9,6 +9,7 @@ import '../../core/ble.dart';
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'hall_scan_screen.dart' show ScanHealthNotice;
 
 /// Body sweep: the proctor passes the phone from shoulder to knee. Two signals:
 ///  1. Magnetometer delta from the calibration baseline (speakers carry magnets even when off).
@@ -124,6 +125,10 @@ class _SweepScreenState extends State<SweepScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(children: [
+            ValueListenableBuilder<ScanHealth>(
+              valueListenable: BleService.instance.scanHealth,
+              builder: (_, health, __) => ScanHealthNotice(health),
+            ),
             Text(
               calibrating ? 'ثبّت الهاتف بعيداً عن الطالب للمعايرة...' : 'مرّر الهاتف من الكتف إلى الركبة',
               style: const TextStyle(color: Nz.muted, fontSize: 15),

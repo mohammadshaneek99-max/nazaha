@@ -191,7 +191,7 @@ void main() {
     };
     for (var i = 0; i < 3; i++) {
       r.feed(id: 'buds', name: '', rssi: -48, manufacturerData: md['buds']!);
-      r.feed(id: 'phone', name: '', rssi: -66, manufacturerData: md['phone']!);
+      r.feed(id: 'phone', name: 'HONOR X8', rssi: -66, manufacturerData: md['phone']!);
       r.feed(id: 'laptop', name: '', rssi: -86, manufacturerData: md['laptop']!);
     }
     return r;

@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_ble_peripheral/flutter_ble_peripheral.dart';
 import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
 
@@ -79,6 +79,9 @@ class NzBeacon {
   }
 }
 
+/// Whether the radio is really listening. An empty device list means nothing unless this is [running].
+enum ScanHealth { starting, running, radioOff, noPermission, locationOff, unsupported, failed }
+
 class BleService {
   BleService._();
   static final BleService instance = BleService._();
@@ -86,23 +89,74 @@ class BleService {
   late final _ble = FlutterReactiveBle();
   late final _peripheral = FlutterBlePeripheral();
   StreamSubscription<DiscoveredDevice>? _scanSub;
+  StreamSubscription<BleStatus>? _statusSub;
+  Timer? _retry;
   String? _advertising;
 
+  final ValueNotifier<ScanHealth> scanHealth = ValueNotifier(ScanHealth.starting);
+
+  // Android blocks an app that starts more than 5 scans in 30 s, so retries stay well apart.
+  static const Duration _retryDelay = Duration(seconds: 8);
+
+  static ScanHealth healthOf(BleStatus status) => switch (status) {
+        BleStatus.ready => ScanHealth.running,
+        BleStatus.poweredOff => ScanHealth.radioOff,
+        BleStatus.unauthorized => ScanHealth.noPermission,
+        BleStatus.locationServicesDisabled => ScanHealth.locationOff,
+        BleStatus.unsupported => ScanHealth.unsupported,
+        BleStatus.unknown => ScanHealth.starting,
+      };
+
   /// [onDevice] receives every advertisement; [onBeacon] only Nazaha beacons.
+  /// The scan opens once the radio is ready and reopens by itself if Bluetooth is toggled.
   void startScan({void Function(DiscoveredDevice d)? onDevice, void Function(NzBeacon b)? onBeacon}) {
     stopScan();
-    try {
-      _scanSub = _ble.scanForDevices(withServices: const [], scanMode: ScanMode.lowLatency).listen((d) {
-        onDevice?.call(d);
-        final b = NzBeacon.parse(d);
-        if (b != null) onBeacon?.call(b);
-      }, onError: (_) {});
-    } catch (_) {}
+    scanHealth.value = ScanHealth.starting;
+    var locationOff = false;
+
+    void open() {
+      _closeScan();
+      void onFailure() {
+        scanHealth.value = locationOff ? ScanHealth.locationOff : ScanHealth.failed;
+        _closeScan();
+        _retry = Timer(_retryDelay, open);
+      }
+
+      try {
+        scanHealth.value = ScanHealth.running;
+        _scanSub = _ble.scanForDevices(withServices: const [], scanMode: ScanMode.lowLatency).listen((d) {
+          onDevice?.call(d);
+          final b = NzBeacon.parse(d);
+          if (b != null) onBeacon?.call(b);
+        }, onError: (_) => onFailure());
+      } catch (_) {
+        onFailure();
+      }
+    }
+
+    _statusSub = _ble.statusStream.distinct().listen((status) {
+      // Newer Android can scan with location off, so try before reporting it as the cause.
+      locationOff = status == BleStatus.locationServicesDisabled;
+      if (status == BleStatus.ready || locationOff) {
+        open();
+      } else {
+        _closeScan();
+        scanHealth.value = healthOf(status);
+      }
+    }, onError: (_) => scanHealth.value = ScanHealth.failed);
+  }
+
+  void _closeScan() {
+    _retry?.cancel();
+    _retry = null;
+    _scanSub?.cancel();
+    _scanSub = null;
   }
 
   void stopScan() {
-    _scanSub?.cancel();
-    _scanSub = null;
+    _statusSub?.cancel();
+    _statusSub = null;
+    _closeScan();
   }
 
   Future<void> _advertise(String uuid) async {

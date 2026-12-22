@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -23,6 +24,8 @@ class HallScanScreen extends StatefulWidget {
 
 class _HallScanScreenState extends State<HallScanScreen> {
   late final DeviceRadar _radar = widget.radar ?? DeviceRadar();
+  late final ValueListenable<ScanHealth> _health =
+      widget.startScan ? BleService.instance.scanHealth : ValueNotifier(ScanHealth.running);
   Timer? _tick;
 
   @override
@@ -98,6 +101,10 @@ class _HallScanScreenState extends State<HallScanScreen> {
       ]),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+          ValueListenableBuilder<ScanHealth>(
+            valueListenable: _health,
+            builder: (_, health, __) => ScanHealthNotice(health),
+          ),
           NzCard(
             borderColor: suspicious > 0 ? Nz.amber : null,
             child: Row(children: [
@@ -106,13 +113,13 @@ class _HallScanScreenState extends State<HallScanScreen> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
-                    list.isEmpty ? 'ما في أجهزة غريبة شغّالة' : '${list.length} جهاز غير جوالات نزاهة',
+                    list.isEmpty ? 'ما ظهر أي جهاز' : '${list.length} جهاز غير جوالات نزاهة',
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     list.isEmpty
-                        ? 'بيضل يفحص طول ما الشاشة مفتوحة'
+                        ? 'هاد مش دليل إن القاعة نظيفة، كمّل تفتيش بالعين'
                         : '$suspicious منها جوال أو سماعة أو ساعة · $close قريب منك',
                     style: const TextStyle(color: Nz.muted, fontSize: 13.5),
                   ),
@@ -123,7 +130,7 @@ class _HallScanScreenState extends State<HallScanScreen> {
           const SizedBox(height: 10),
           const _Tip(
             'اختار جهاز وامشِ بين المقاعد: كل ما تقرّب منه بتقوى الإشارة. '
-            'القائمة دليل للتفتيش مش حكم: جوال الطالب اللي على نزاهة نفسه ممكن يطلع فيها، والجهاز المطفي ما بيطلع.',
+            'القائمة دليل للتفتيش مش حكم: جوال الطالب اللي على نزاهة نفسه ممكن يطلع فيها، وفي جوالات بتكون شغّالة وما بتطلع.',
           ),
           if (Platform.isIOS) ...[
             const SizedBox(height: 8),
@@ -141,6 +148,44 @@ class _HallScanScreenState extends State<HallScanScreen> {
                 onIgnore: () => _radar.ignore(d.id),
               ),
             ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Red card shown while the scan is not running, so an empty list is never read as a clean hall.
+class ScanHealthNotice extends StatelessWidget {
+  final ScanHealth health;
+  const ScanHealthNotice(this.health, {super.key});
+
+  static String? message(ScanHealth health) => switch (health) {
+        ScanHealth.running || ScanHealth.starting => null,
+        ScanHealth.radioOff => 'بلوتوث جوالك مطفي. شغّله وبيرجع الفحص لحاله.',
+        ScanHealth.noPermission => 'نزاهة ما معه إذن البلوتوث. افتح إعدادات الجوال، ادخل على نزاهة، وفعّل البلوتوث.',
+        ScanHealth.locationOff => 'خدمة الموقع مطفية بجوالك. شغّلها وبيرجع الفحص لحاله.',
+        ScanHealth.unsupported => 'هالجوال ما بيدعم الفحص. استعمل جوال ثاني.',
+        ScanHealth.failed => 'صار خلل بالفحص، وبنحاول نشغّله من جديد.',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final text = message(health);
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: NzCard(
+        borderColor: Nz.red,
+        child: Row(children: [
+          const Icon(Icons.error_outline_rounded, color: Nz.red),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('الفحص واقف', style: TextStyle(color: Nz.red, fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 4),
+              Text(text, style: const TextStyle(fontSize: 13.5, height: 1.45)),
+            ]),
+          ),
         ]),
       ),
     );
@@ -190,7 +235,12 @@ class _DeviceTile extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(d.kind, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            Text(
+              d.title,
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+            if (d.subtitle != null) Text(d.subtitle!, style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
             const SizedBox(height: 4),
             _SignalBar(level: d.level, color: color),
           ]),
@@ -317,7 +367,7 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
                     : 'بارد… بعيد';
 
     return Scaffold(
-      appBar: AppBar(title: Text(d?.kind ?? 'تتبّع جهاز')),
+      appBar: AppBar(title: Text(d?.title ?? 'تتبّع جهاز')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),

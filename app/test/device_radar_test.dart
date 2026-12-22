@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nazaha/core/ble.dart';
 import 'package:nazaha/core/device_radar.dart';
+import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
 
 Uint8List apple(int sub) => Uint8List.fromList([0x4C, 0x00, sub, 0x05]);
 
@@ -66,6 +68,34 @@ void main() {
     now = now.add(const Duration(seconds: 6));
     r.feed(id: 'a', name: '', rssi: -50, manufacturerData: Uint8List(0));
     expect(r.byId('a')!.rssi, -50);
+  });
+
+  test('shows the broadcast name, and the type under it', () {
+    for (var i = 0; i < 2; i++) {
+      r.feed(id: 'h', name: 'HONOR X8', rssi: -50, manufacturerData: Uint8List(0));
+      r.feed(id: 'u', name: '', rssi: -60, manufacturerData: Uint8List(0));
+    }
+    expect(r.byId('h')!.title, 'HONOR X8');
+    expect(r.byId('h')!.subtitle, 'جوال');
+    expect(r.byId('u')!.title, 'جهاز غير معروف');
+    expect(r.byId('u')!.subtitle, isNull);
+  });
+
+  test('type is worked out again when the maker or name arrives late', () {
+    r.feed(id: 'a', name: '', rssi: -60, manufacturerData: Uint8List(0));
+    expect(r.byId('a')!.suspicious, isFalse);
+    r.feed(id: 'a', name: '', rssi: -60, manufacturerData: Uint8List.fromList([0x75, 0x00]));
+    expect(r.byId('a')!.kind, 'جوال سامسونج');
+    expect(r.byId('a')!.suspicious, isTrue);
+    r.feed(id: 'a', name: 'Galaxy Buds2', rssi: -60, manufacturerData: Uint8List(0));
+    expect(r.byId('a')!.kind, 'سماعة أذن');
+  });
+
+  test('every stopped scan state tells the proctor', () {
+    for (final h in ScanHealth.values) {
+      final silent = h == ScanHealth.running || h == ScanHealth.starting;
+      expect(ScanHealthNotice.message(h) == null, silent, reason: h.name);
+    }
   });
 
   test('classify', () {

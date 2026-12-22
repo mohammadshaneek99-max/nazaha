@@ -26,6 +26,12 @@ class RadarDevice {
     required this.lastSeen,
   });
 
+  /// The name the device broadcasts, or its type when it sends none.
+  String get title => name.isEmpty ? kind : name;
+
+  /// Type line under [title]; null when it would only repeat it.
+  String? get subtitle => name.isEmpty || kind == name ? null : kind;
+
   /// Rough distance from RSSI; bodies and furniture attenuate the signal, so treat it as an estimate.
   String get distance {
     if (rssi >= -55) return 'قريب جداً';
@@ -51,6 +57,7 @@ class DeviceRadar extends ChangeNotifier {
 
   static const int minRssi = -92; // weaker is usually outside the hall
   static const Duration stale = Duration(seconds: 12);
+  static const String unknownKind = 'جهاز غير معروف';
   static const int minHits = 2; // filters one-off noise
 
   void bindSession(String sessionId) => _session = sessionId;
@@ -81,10 +88,13 @@ class DeviceRadar extends ChangeNotifier {
       if (rssi > d.best) d.best = rssi;
       d.hits++;
       d.lastSeen = now;
-      if (name.isNotEmpty && d.name.isEmpty) {
-        final c = classify(name, manufacturerData);
+      // The first packet often lacks the name or the maker; classify again when they arrive.
+      final gotName = name.isNotEmpty && d.name.isEmpty;
+      final gotMaker = manufacturerData.isNotEmpty && d.kind == unknownKind;
+      if (gotName || gotMaker) {
+        if (gotName) d.name = name;
+        final c = classify(d.name, manufacturerData);
         d
-          ..name = name
           ..kind = c.$1
           ..suspicious = c.$2;
       }
@@ -165,7 +175,7 @@ class DeviceRadar extends ChangeNotifier {
       }
     }
     if (name.isNotEmpty) return (name, false);
-    return ('جهاز غير معروف', false);
+    return (unknownKind, false);
   }
 
   static String iconKind(String kind) {
