@@ -77,15 +77,33 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.text('سارة الطالبة'), findsOneWidget);
 
+    bool checked(int i) => t.widget<Checkbox>(find.byType(Checkbox).at(i)).value ?? false;
     await t.tap(find.text('طابقت وجهه واسمه مع هويته'));
-    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(seconds: 1));
+    expect(checked(0), isTrue);
     await t.tap(find.text('تسجيل'));
-    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(seconds: 1));
     expect(c.noDevice, isEmpty);
 
     // Another number drops both the name and the confirmation.
     await t.enterText(find.byType(TextField), '2022119');
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('سارة الطالبة'), findsNothing);
+  });
+
+  testWidgets('no device is recorded once everything is confirmed', (t) async {
+    final c = _FakeController();
+    await _open(t, NoDeviceScreen(controller: c));
+    await t.enterText(find.byType(TextField), '2022118');
+    await t.tap(find.text('ابحث'));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byType(Checkbox).at(0));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byType(Checkbox).at(1));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('تسجيل'));
+    await t.pump(const Duration(seconds: 1));
+    expect(c.noDevice, ['2022118']);
+    await t.pump(const Duration(seconds: 6));
   });
 }
