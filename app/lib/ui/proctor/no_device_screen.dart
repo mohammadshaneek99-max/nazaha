@@ -116,10 +116,7 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
               title: const Text('فتّشته، وجواله مطفي على طاولتي أو ما معه جوال'),
             ),
             const SizedBox(height: 16),
-            Opacity(
-              opacity: _identity && _phoneOff ? 1 : 0.45,
-              child: PrimaryButton('تسجيل', busy: _busy, onPressed: _identity && _phoneOff ? _save : null),
-            ),
+            PrimaryButton('تسجيل', busy: _busy, onPressed: _identity && _phoneOff ? _save : null),
           ],
         ]),
       ),

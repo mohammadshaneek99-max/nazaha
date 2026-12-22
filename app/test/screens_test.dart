@@ -250,7 +250,7 @@ void main() {
     await t.tap(find.text('ابحث'));
     await t.pump(const Duration(seconds: 1));
     await t.tap(find.text('طابقت وجهه واسمه مع هويته'));
-    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/13_no_device_found.png'));
     await t.pumpWidget(const SizedBox());
   });
