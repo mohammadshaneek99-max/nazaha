@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -31,7 +33,7 @@ class _ScanScreenState extends State<ScanScreen> {
     if (raw.isEmpty || !_gate.enter(raw)) return;
     try {
       final r = await widget.controller.checkin(raw);
-      HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
       if (mounted) setState(() => _last = r);
       _gate.leave(done: true);
     } catch (e) {
