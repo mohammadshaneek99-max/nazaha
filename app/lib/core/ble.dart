@@ -90,6 +90,7 @@ class BleService {
   late final _peripheral = FlutterBlePeripheral();
   StreamSubscription<DiscoveredDevice>? _scanSub;
   StreamSubscription<BleStatus>? _statusSub;
+  Timer? _statusPoll;
   Timer? _retry;
   String? _advertising;
 
@@ -134,7 +135,10 @@ class BleService {
       }
     }
 
-    _statusSub = _ble.statusStream.distinct().listen((status) {
+    BleStatus? last;
+    void onStatus(BleStatus status) {
+      if (status == last) return;
+      last = status;
       // Newer Android can scan with location off, so try before reporting it as the cause.
       locationOff = status == BleStatus.locationServicesDisabled;
       if (status == BleStatus.ready || locationOff) {
@@ -143,7 +147,12 @@ class BleService {
         _closeScan();
         scanHealth.value = healthOf(status);
       }
-    }, onError: (_) => scanHealth.value = ScanHealth.failed);
+    }
+
+    _statusSub = _ble.statusStream.listen(onStatus, onError: (_) {});
+    // The stream can miss the first "ready" while the plugin starts. Students lock offline through
+    // this scan, so it must never stay closed: compare with the current status as well.
+    _statusPoll = Timer.periodic(const Duration(seconds: 2), (_) => onStatus(_ble.status));
   }
 
   void _closeScan() {
@@ -156,6 +165,8 @@ class BleService {
   void stopScan() {
     _statusSub?.cancel();
     _statusSub = null;
+    _statusPoll?.cancel();
+    _statusPoll = null;
     _closeScan();
   }
 
