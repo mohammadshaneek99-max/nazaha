@@ -6,7 +6,7 @@ void main() {
   const serverStatuses = [
     'ready', 'asleep', 'locked', 'asleep_check', 'unseen', 'power_requested',
     'violation', 'screen_opened', 'exit_attempt', 'not_locked', 'offline',
-    'unlocked_boot', 'device_detected', 'identity_mismatch', 'unexpected_shutdown',
+    'unlocked_boot', 'device_detected', 'unexpected_shutdown',
     'powered_off', 'battery_dead', 'no_device', 'finished',
   ];
 
@@ -19,7 +19,7 @@ void main() {
   test('only cheating signals ring the alarm', () {
     const alarming = {
       'violation', 'screen_opened', 'exit_attempt', 'not_locked', 'offline',
-      'unlocked_boot', 'device_detected', 'identity_mismatch', 'unexpected_shutdown',
+      'unlocked_boot', 'device_detected', 'unexpected_shutdown',
     };
     for (final s in serverStatuses) {
       expect(StatusInfo.of(s).red, alarming.contains(s), reason: s);

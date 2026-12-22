@@ -4,8 +4,8 @@ import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// Checks in a student who has no working phone. The name is shown first and the ID card is
-/// mandatory, because "I have no phone" is otherwise the easiest way around the whole system.
+/// Checks in a student who has no working phone. The name is shown first, so a mistyped number
+/// is noticed before it is recorded for somebody else.
 class NoDeviceScreen extends StatefulWidget {
   final ProctorController controller;
   const NoDeviceScreen({super.key, required this.controller});
@@ -19,8 +19,6 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
   final _number = TextEditingController();
   Map<String, dynamic>? _student;
   String _reason = _reasons.first;
-  bool _identity = false;
-  bool _phoneOff = false;
   bool _busy = false;
 
   @override
@@ -47,11 +45,7 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
         FocusScope.of(context).unfocus();
         final s = await widget.controller.findStudent(number);
         if (!mounted) return;
-        setState(() {
-          _student = s;
-          _identity = false;
-          _phoneOff = false;
-        });
+        setState(() => _student = s);
       });
 
   Future<void> _save() => _run(() async {
@@ -74,7 +68,7 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _find(),
             onChanged: (_) {
-              // A different number must never keep the previous student's confirmation.
+              // A different number must never be saved under the previous student's name.
               if (_student != null) setState(() => _student = null);
             },
             decoration: const InputDecoration(labelText: 'الرقم الجامعي', prefixIcon: Icon(Icons.badge_outlined)),
@@ -100,23 +94,10 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
               for (final r in _reasons)
                 ChoiceChip(label: Text(r), selected: _reason == r, onSelected: (_) => setState(() => _reason = r)),
             ]),
-            const SizedBox(height: 12),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _identity,
-              onChanged: (v) => setState(() => _identity = v == true),
-              title: const Text('طابقت وجهه واسمه مع هويته'),
-            ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _phoneOff,
-              onChanged: (v) => setState(() => _phoneOff = v == true),
-              title: const Text('فتّشته، وجواله مطفي على طاولتي أو ما معه جوال'),
-            ),
             const SizedBox(height: 16),
-            PrimaryButton('تسجيل', busy: _busy, onPressed: _identity && _phoneOff ? _save : null),
+            const Text('حط جواله مطفي على طاولتك.', style: TextStyle(color: Nz.muted, fontSize: 13)),
+            const SizedBox(height: 16),
+            PrimaryButton('تسجيل', busy: _busy, onPressed: _save),
           ],
         ]),
       ),

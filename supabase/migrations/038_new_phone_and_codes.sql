@@ -1,27 +1,13 @@
--- Impersonation: a sign-in proves who owns the account, not who is sitting the exam.
---  1. The proctor confirms the face against the ID card for every student, with or without a phone.
---  2. The proctor is told when the student signed in on another phone shortly before the exam.
---  3. Activation codes are random, single-use and expire; the server makes them, not the university.
--- Older app versions keep working: they check students in, who then show as "identity not confirmed".
+-- Two protections against signing in as somebody else. Neither adds a step in the exam hall.
+--  1. The proctor is told when a student signed in on another phone shortly before the exam.
+--  2. Activation codes are random, single-use and expire; the server makes them, not the university.
+-- The no-phone form can show the student's name before anything is recorded.
 --
--- Rollback: re-run nz_mark_no_device, do_checkin, nz_session_state (015-031), nz_activate (007),
--- nz_admin_import_students and nz_admin_set_student (004), nz_app_config (032), then drop the columns and
--- the three new functions below.
+-- Rollback: re-run nz_mark_no_device, do_checkin, nz_session_state, nz_admin_session_detail (015-035),
+-- nz_activate (007), nz_admin_import_students and nz_admin_set_student (004), nz_app_config (032),
+-- then drop the two columns and the functions that are new here.
 
-alter table nazaha.session_students
-  add column identity_checked_at timestamptz,
-  add column identity_checked_by uuid references nazaha.accounts(id),
-  add column new_phone boolean not null default false,
-  add column identity_tracked boolean not null default false;
--- Exams held before this change report the identity as unknown, not as unconfirmed.
-alter table nazaha.session_students alter column identity_tracked set default true;
-create index session_students_identity_by_idx on nazaha.session_students (identity_checked_by);
-
-alter table nazaha.session_students drop constraint session_students_alert_check;
-alter table nazaha.session_students add constraint session_students_alert_check check (alert in
-  ('exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','unexpected_shutdown',
-   'identity_mismatch'));
-
+alter table nazaha.session_students add column new_phone boolean not null default false;
 alter table nazaha.accounts add column verify_code_expires_at timestamptz;
 
 -- ---------------------------------------------------------------- check-in
@@ -58,11 +44,6 @@ begin
     set device_id = excluded.device_id, seat = coalesce(excluded.seat, nazaha.session_students.seat),
         checked_in_by = excluded.checked_in_by, relock_requested = true, alert = null,
         new_phone = excluded.new_phone,
-        -- Another phone means the face must be checked again.
-        identity_checked_at = case when nazaha.session_students.device_id = excluded.device_id
-                                   then nazaha.session_students.identity_checked_at end,
-        identity_checked_by = case when nazaha.session_students.device_id = excluded.device_id
-                                   then nazaha.session_students.identity_checked_by end,
         state = case when nazaha.session_students.state in ('no_device','powered_off') then 'checked_in' else nazaha.session_students.state end
   returning * into ss;
   select note into v_med from nazaha.medical_exceptions where account_id = a.id and (valid_until is null or valid_until >= current_date);
@@ -70,34 +51,12 @@ begin
   values (s.id, a.id, c.account_id, 'checked_in', jsonb_build_object('seat', ss.seat, 'new_phone', ss.new_phone), 'proctor');
   return jsonb_build_object('account_id', a.id, 'full_name', a.full_name, 'university_number', a.university_number,
     'faculty', a.faculty, 'seat', ss.seat, 'medical_note', v_med,
-    'new_phone', ss.new_phone, 'identity_ok', ss.identity_checked_at is not null,
+    'new_phone', ss.new_phone,
     'checked_count', (select count(*) from nazaha.session_students where session_id = s.id));
 end $$;
 revoke all on function nazaha.do_checkin(nazaha.ctx, nazaha.sessions, uuid, text) from public, anon, authenticated;
 
--- The proctor compared the face with the ID card. A mismatch raises a red alert and is never silent.
-create or replace function public.nz_confirm_identity(p_token text, p_session_id uuid, p_account_id uuid, p_match boolean)
-returns void language plpgsql security definer set search_path = '' as $$
-declare c nazaha.ctx; s nazaha.sessions;
-begin
-  c := nazaha.auth(p_token, array['proctor','admin']);
-  s := nazaha.proctor_session(c, p_session_id);
-  if s.status = 'ended' then raise exception 'NZ_SESSION_ENDED' using errcode = '55000'; end if;
-  if p_match is null then raise exception 'NZ_BAD_INPUT' using errcode = '22023'; end if;
-  update nazaha.session_students set
-    identity_checked_at = case when p_match then now() end,
-    identity_checked_by = case when p_match then c.account_id end,
-    alert = case when not p_match then 'identity_mismatch' when alert = 'identity_mismatch' then null else alert end,
-    alert_at = case when not p_match then now() else alert_at end
-  where session_id = s.id and account_id = p_account_id;
-  if not found then raise exception 'NZ_NOT_FOUND' using errcode = 'P0002'; end if;
-  insert into nazaha.events(session_id, account_id, actor_id, type, detail, source)
-  values (s.id, p_account_id, c.account_id, case when p_match then 'identity_ok' else 'identity_mismatch' end, '{}'::jsonb, 'proctor');
-end $$;
-revoke all on function public.nz_confirm_identity(text, uuid, uuid, boolean) from public, anon, authenticated;
-grant execute on function public.nz_confirm_identity(text, uuid, uuid, boolean) to anon, authenticated, service_role;
-
--- Name behind a student number, so "no phone" is recorded for a person the proctor has seen.
+-- Name behind a student number, shown before "no phone" is recorded.
 create or replace function public.nz_find_student(p_token text, p_session_id uuid, p_number text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx; s nazaha.sessions; a nazaha.accounts;
@@ -113,39 +72,17 @@ end $$;
 revoke all on function public.nz_find_student(text, uuid, text) from public, anon, authenticated;
 grant execute on function public.nz_find_student(text, uuid, text) to anon, authenticated, service_role;
 
-drop function public.nz_mark_no_device(text, uuid, text, text, text);
-create function public.nz_mark_no_device(
-  p_token text, p_session_id uuid, p_number text, p_seat text default null, p_reason text default null,
-  p_identity_ok boolean default false)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare c nazaha.ctx; s nazaha.sessions; a nazaha.accounts; v_ble int; v_ok boolean := coalesce(p_identity_ok, false);
+-- Suspended and deleted accounts can no longer be recorded as "no phone".
+do $patch$
+declare d text; n text;
 begin
-  c := nazaha.auth(p_token, array['proctor','admin']);
-  s := nazaha.proctor_session(c, p_session_id);
-  select * into a from nazaha.accounts
-  where institution_id = s.institution_id and university_number = trim(p_number)
-    and role = 'student' and active and deleted_at is null;
-  if not found then raise exception 'NZ_NOT_FOUND' using errcode = 'P0002'; end if;
-  if s.status = 'ended' then raise exception 'NZ_SESSION_ENDED' using errcode = '55000'; end if;
-  if exists (select 1 from nazaha.session_students x join nazaha.sessions y on y.id = x.session_id
-             where x.account_id = a.id and y.id <> s.id and y.status <> 'ended' and x.state not in ('finished','no_device')) then
-    raise exception 'NZ_IN_OTHER_SESSION' using errcode = '55000';
-  end if;
-  select coalesce(max(ble_id), 0) + 1 into v_ble from nazaha.session_students where session_id = s.id;
-  insert into nazaha.session_students(session_id, account_id, seat, ble_id, state, checked_in_by, identity_checked_at, identity_checked_by)
-  values (s.id, a.id, nullif(trim(p_seat),''), v_ble, 'no_device', c.account_id,
-          case when v_ok then now() end, case when v_ok then c.account_id end)
-  on conflict (session_id, account_id) do update set state = 'no_device', alert = null,
-    identity_checked_at = coalesce(excluded.identity_checked_at, nazaha.session_students.identity_checked_at),
-    identity_checked_by = coalesce(excluded.identity_checked_by, nazaha.session_students.identity_checked_by);
-  insert into nazaha.events(session_id, account_id, actor_id, type, detail, source)
-  values (s.id, a.id, c.account_id, 'no_device', jsonb_build_object('reason', left(p_reason, 200), 'identity_ok', v_ok), 'proctor');
-  return jsonb_build_object('account_id', a.id, 'full_name', a.full_name, 'university_number', a.university_number);
-end $$;
-revoke all on function public.nz_mark_no_device(text, uuid, text, text, text, boolean) from public, anon, authenticated;
-grant execute on function public.nz_mark_no_device(text, uuid, text, text, text, boolean) to anon, authenticated, service_role;
+  d := pg_get_functiondef('public.nz_mark_no_device(text,uuid,text,text,text)'::regprocedure);
+  n := regexp_replace(d, 'and role = ''student'';', 'and role = ''student'' and active and deleted_at is null;');
+  if n = d then raise exception 'patch did not apply to nz_mark_no_device'; end if;
+  execute n;
+end $patch$;
 
--- The hall list, the university's session page and the alarm ranking learn the new facts.
+-- The hall list and the university's session page show the new-phone flag.
 do $patch$
 declare
   r record; v_def text; v_new text;
@@ -153,14 +90,10 @@ begin
   for r in select * from (values
     ('public.nz_session_state(text,uuid)'::regprocedure,
      $a$'violation', ss.violation,$a$,
-     $b$'identity_ok', case when ss.identity_tracked then ss.identity_checked_at is not null end, 'new_phone', ss.new_phone, 'violation', ss.violation,$b$),
+     $b$'new_phone', ss.new_phone, 'violation', ss.violation,$b$),
     ('public.nz_admin_session_detail(text,uuid)'::regprocedure,
      $a$'violation', x.violation,$a$,
-     $b$'identity_ok', case when x.identity_tracked then x.identity_checked_at is not null end, 'new_phone', x.new_phone, 'violation', x.violation,$b$),
-    ('nazaha.status_rank(text)'::regprocedure,
-     $a$'device_detected',$a$, $b$'device_detected','identity_mismatch',$b$),
-    ('public.nz_admin_report(text,date,date)'::regprocedure,
-     $a$'sweep_detected',$a$, $b$'sweep_detected','identity_mismatch',$b$)
+     $b$'new_phone', x.new_phone, 'violation', x.violation,$b$)
   ) t(fn, old, new) loop
     v_def := pg_get_functiondef(r.fn);
     v_new := replace(v_def, r.old, r.new);

@@ -1,4 +1,4 @@
--- Identity gate, new-phone flag and one-time codes. Everything is rolled back; CHECK_OK is swallowed.
+-- New-phone flag and one-time codes. Everything is rolled back; CHECK_OK is swallowed.
 -- Run on a database that has all migrations. Builds its own university, so it needs no existing data.
 do $t$
 declare
@@ -51,55 +51,30 @@ begin
     exception when others then if sqlerrm <> 'NZ_USE_UNIVERSITY_LOGIN' then raise exception 'C6b FAIL %', sqlerrm; end if; end;
     update nazaha.institutions set login_method = 'password' where id = i;
 
-    -- I1: first phone is not "new"; identity starts unconfirmed
+    -- N1: the first phone is not "new"; a second one shortly after is
     r := public.nz_session_open(tp, null, 'فحص', 'قاعة', 60);
     v_sess := coalesce((r->>'id')::uuid, (r->>'session_id')::uuid, (r->'session'->>'id')::uuid);
     r := nazaha.do_checkin(nazaha.auth(tp, array['proctor']), (select s from nazaha.sessions s where id = v_sess), dev, '5');
-    if (r->>'new_phone')::boolean or (r->>'identity_ok')::boolean then raise exception 'I1 FAIL %', r; end if;
-    -- I2: confirm, and who confirmed
-    perform public.nz_confirm_identity(tp, v_sess, acc, true);
-    if not exists (select 1 from nazaha.session_students where session_id = v_sess and account_id = acc
-      and identity_checked_at is not null and identity_checked_by is not null) then raise exception 'I2 FAIL'; end if;
-    if not exists (select 1 from nazaha.events where session_id = v_sess and type = 'identity_ok' and actor_id is not null) then raise exception 'I2b FAIL'; end if;
-    -- I3: same phone scanned again keeps it, another phone clears it and is flagged
-    r := nazaha.do_checkin(nazaha.auth(tp, array['proctor']), (select s from nazaha.sessions s where id = v_sess), dev, null);
-    if not (r->>'identity_ok')::boolean then raise exception 'I3 FAIL %', r; end if;
+    if (r->>'new_phone')::boolean then raise exception 'N1 FAIL %', r; end if;
     update nazaha.devices set created_at = now() - interval '30 days' where id = dev;
     insert into nazaha.devices select (jsonb_populate_record(d, jsonb_build_object('id', gen_random_uuid(), 'created_at', now()))).*
       from nazaha.devices d where id = dev returning id into dev2;
     r := nazaha.do_checkin(nazaha.auth(tp, array['proctor']), (select s from nazaha.sessions s where id = v_sess), dev2, null);
-    if (r->>'identity_ok')::boolean or not (r->>'new_phone')::boolean then raise exception 'I3b FAIL %', r; end if;
-    -- I4: mismatch is red in the hall list; a later match clears it
-    perform public.nz_confirm_identity(tp, v_sess, acc, false);
+    if not (r->>'new_phone')::boolean then raise exception 'N1b FAIL %', r; end if;
     st := public.nz_session_state(tp, v_sess);
-    select x into r from jsonb_array_elements(st->'students') x where x->>'account_id' = acc::text;
-    if r->>'status' <> 'identity_mismatch' or (r->>'identity_ok')::boolean or not (r->>'new_phone')::boolean then raise exception 'I4 FAIL %', r; end if;
-    if nazaha.status_rank('identity_mismatch') <> 0 then raise exception 'I4b FAIL'; end if;
-    perform public.nz_confirm_identity(tp, v_sess, acc, true);
-    if (select alert from nazaha.session_students where session_id = v_sess and account_id = acc) is not null then raise exception 'I4c FAIL'; end if;
-    -- I5: students and other universities' proctors cannot confirm or look up
+    if not (st->'students'->0->>'new_phone')::boolean then raise exception 'N2 FAIL %', st->'students'->0; end if;
+    if not (public.nz_admin_session_detail(ta, v_sess)->'students'->0->>'new_phone')::boolean then raise exception 'N2b FAIL'; end if;
+    -- N3: students and other universities' proctors cannot look a name up
     foreach q in array array[ts, tb, 'bad'] loop
-      begin perform public.nz_confirm_identity(q, v_sess, acc, true); raise exception 'I5 FAIL';
-      exception when others then if sqlerrm = 'I5 FAIL' or sqlerrm not like 'NZ_%' then raise exception 'I5 FAIL %', sqlerrm; end if; end;
-      begin perform public.nz_find_student(q, v_sess, '3'); raise exception 'I5b FAIL';
-      exception when others then if sqlerrm = 'I5b FAIL' or sqlerrm not like 'NZ_%' then raise exception 'I5b FAIL %', sqlerrm; end if; end;
+      begin perform public.nz_find_student(q, v_sess, '3'); raise exception 'N3 FAIL';
+      exception when others then if sqlerrm = 'N3 FAIL' or sqlerrm not like 'NZ_%' then raise exception 'N3 FAIL %', sqlerrm; end if; end;
     end loop;
-    -- I6: no phone. Build 27 sends five arguments and stays unconfirmed
-    if public.nz_find_student(tp, v_sess, ' 3 ')->>'full_name' <> 'ج' then raise exception 'I6 FAIL'; end if;
-    perform public.nz_mark_no_device(p_token => tp, p_session_id => v_sess, p_number => '3', p_seat => null, p_reason => 'x');
-    if (select identity_checked_at from nazaha.session_students x join nazaha.accounts a on a.id = x.account_id where session_id = v_sess and university_number = '3') is not null then raise exception 'I6b FAIL'; end if;
-    perform public.nz_mark_no_device(tp, v_sess, '3', null, 'x', true);
-    if (select identity_checked_at from nazaha.session_students x join nazaha.accounts a on a.id = x.account_id where session_id = v_sess and university_number = '3') is null then raise exception 'I6c FAIL'; end if;
+    -- N4: no phone, and not for suspended accounts
+    if public.nz_find_student(tp, v_sess, ' 3 ')->>'full_name' <> 'ج' then raise exception 'N4 FAIL'; end if;
+    perform public.nz_mark_no_device(tp, v_sess, '3', null, 'x');
     update nazaha.accounts set active = false where institution_id = i and university_number = '2';
-    begin perform public.nz_mark_no_device(tp, v_sess, '2', null, 'x', true); raise exception 'I6d FAIL';
-    exception when others then if sqlerrm <> 'NZ_NOT_FOUND' then raise exception 'I6d FAIL %', sqlerrm; end if; end;
-    -- I7: the university sees both facts; the report still runs
-    r := public.nz_admin_session_detail(ta, v_sess);
-    if not (r->'students'->0 ? 'identity_ok') or not (r->'students'->0 ? 'new_phone') then raise exception 'I7 FAIL %', r->'students'->0; end if;
-    -- I8: a row from before this change is unknown, not unconfirmed
-    update nazaha.session_students set identity_tracked = false where session_id = v_sess;
-    if public.nz_admin_session_detail(ta, v_sess)->'students'->0->>'identity_ok' is not null then raise exception 'I8 FAIL'; end if;
-    perform public.nz_admin_report(ta, current_date - 1, current_date + 1);
+    begin perform public.nz_mark_no_device(tp, v_sess, '2', null, 'x'); raise exception 'N4b FAIL';
+    exception when others then if sqlerrm <> 'NZ_NOT_FOUND' then raise exception 'N4b FAIL %', sqlerrm; end if; end;
     -- C7: no new code in the middle of an exam; afterwards it signs the student out
     begin perform public.nz_admin_issue_codes(ta, acc); raise exception 'C7 FAIL';
     exception when others then if sqlerrm <> 'NZ_IN_EXAM' then raise exception 'C7 FAIL %', sqlerrm; end if; end;

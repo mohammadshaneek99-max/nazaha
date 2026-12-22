@@ -132,7 +132,7 @@ class _SessionScreenState extends State<SessionScreen> {
     try {
       final r = await _c.checkinManual(num.text.trim(), code.text.trim());
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => StudentFoundScreen(controller: _c, student: r)));
+      await showScanResult(context, _c, r);
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {

@@ -31,7 +31,6 @@ class StatusInfo {
     'offline': StatusInfo('انقطع الاتصال', Nz.red, red: true),
     'unlocked_boot': StatusInfo('اشتغل الجهاز بدون حجز', Nz.red, red: true),
     'device_detected': StatusInfo('تم رصد جهاز', Nz.red, red: true),
-    'identity_mismatch': StatusInfo('مش نفس الشخص اللي بالهوية', Nz.red, red: true),
     'unexpected_shutdown': StatusInfo('أُطفئ بدون إذن', Nz.red, red: true),
     'powered_off': StatusInfo('مطفأ بإذن', Nz.gray),
     'battery_dead': StatusInfo('نفدت البطارية', Nz.gray),

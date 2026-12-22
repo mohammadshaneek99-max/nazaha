@@ -426,7 +426,7 @@ const ago = iso => {
   if (s < 86400) return `قبل ${Math.floor(s/3600)} س`; return `قبل ${Math.floor(s/86400)} يوم`;
 };
 const EVFEED = {exit_attempt:['طلع من التطبيق','red'],screen_opened:['فتح جواله','red'],boot_unlocked:['شغّل جواله بدون حجز','red'],
-  lock_failed:['فشل القفل','red'],shutdown:['طفّى جواله','red'],sweep_detected:['رُصد جهاز قريب','red'],identity_mismatch:['مش نفس الشخص اللي بالهوية','red'],power_request:['طلب إطفاء الجهاز','amber'],
+  lock_failed:['فشل القفل','red'],shutdown:['طفّى جواله','red'],sweep_detected:['رُصد جهاز قريب','red'],power_request:['طلب إطفاء الجهاز','amber'],
   decision_violation:['سُجّلت مخالفة','red'],decision_excuse:['قُبل عذر','navy'],decision_clear_violation:['أُلغيت مخالفة','navy'],
   decision_release:['أُخرج من الامتحان','navy'],decision_reactivate:['أُعيد تفعيله','navy'],decision_approve_power:['وافق على الإطفاء','navy'],decision_deny_power:['رفض الإطفاء','navy']};
 function liveCard(s){
@@ -499,7 +499,7 @@ async function overview(){
 
 const STATUS = {locked:['الشاشة شغّالة','amber'],asleep:['الشاشة مطفأة','green'],asleep_check:['الشاشة مطفأة، تحقّق منه','amber'],ready:['تم المسح','green'],violation:['مخالفة مسجّلة','red'],
   exit_attempt:['طلع من التطبيق','red'],screen_opened:['فتح جواله','red'],not_locked:['خارج نزاهة','red'],offline:['انقطع الاتصال','red'],unlocked_boot:['اشتغل الجهاز بدون حجز','red'],
-  device_detected:['تم رصد جهاز','red'],identity_mismatch:['مش نفس الشخص','red'],unexpected_shutdown:['أُطفئ بدون إذن','red'],power_requested:['يطلب إطفاء الجهاز','amber'],unseen:['جهازه ما ظهر قريب','amber'],
+  device_detected:['تم رصد جهاز','red'],unexpected_shutdown:['أُطفئ بدون إذن','red'],power_requested:['يطلب إطفاء الجهاز','amber'],unseen:['جهازه ما ظهر قريب','amber'],
   powered_off:['مطفأ بإذن',''],battery_dead:['نفدت البطارية',''],no_device:['بلا جهاز',''],finished:['انتهى','']};
 const chip = s => { const [t,c] = STATUS[s] || [s,'']; return `<span class="chip ${c}">${t}</span>`; };
 
@@ -520,7 +520,7 @@ async function sessionDetail(id){
       const last = x.last_seen, a = last ? Math.round((Date.now()+serverSkew-new Date(last).getTime())/1000) : null;
       const ageCls = a==null?'':a>90?'old':a>40?'mid':'';
       return `<tr style="cursor:pointer" onclick="studentProfile('${x.account_id}')">
-        <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}${idChips(x)}</td>
+        <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}${newPhoneChip(x)}</td>
         <td class="muted num">${esc(x.university_number||'—')}</td>
         <td class="muted">${esc(x.seat || '—')}</td>
         <td>${chip(x.status)}</td>
@@ -541,7 +541,6 @@ async function sessionDetail(id){
         ${nRed?`<span class="pill red"><b class="num">${nRed}</b> يحتاج تدخّل</span>`:''}
         ${nAmber?`<span class="pill amber"><b class="num">${nAmber}</b> تحقّق</span>`:''}
         ${nGrey?`<span class="pill"><b class="num">${nGrey}</b> بلا جهاز/مطفأ</span>`:''}
-        ${all.some(x=>x.identity_ok===false)?`<span class="pill amber"><b class="num">${all.filter(x=>x.identity_ok===false).length}</b> هوية مش مؤكدة</span>`:''}
         <span class="pill green"><b class="num">${nOk}</b> سليم</span>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
@@ -556,9 +555,9 @@ async function sessionDetail(id){
   clearInterval(timer);
   timer = setInterval(() => !$('#dlg').open && document.querySelector('.strip') && render(), 5000);
 }
-// Facts the exams office reviews after the exam: identity never confirmed, or a phone that changed just before it.
-const idChips = x => `${x.identity_ok===false?' <span class="chip amber" style="font-size:11px">الهوية مش مؤكدة</span>':''}${x.new_phone?' <span class="chip amber" style="font-size:11px">جوال جديد</span>':''}`;
-const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','identity_mismatch','unexpected_shutdown'].includes(s)?0
+// The student signed in on another phone shortly before the exam.
+const newPhoneChip = x => `${x.new_phone?' <span class="chip amber" style="font-size:11px">جوال جديد</span>':''}`;
+const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','unexpected_shutdown'].includes(s)?0
   :['power_requested','unseen','asleep_check'].includes(s)?1:['no_device','powered_off','battery_dead'].includes(s)?2:3);
 
 // ===================== Student profile =====================
@@ -1120,7 +1119,7 @@ async function refreshAppealCount(){
   try { const n = (await api('nz_admin_appeals', {p_status:'pending'})).length;
     const b = $('#apCount'); b.textContent = n; b.classList.toggle('hidden', !n); } catch {}
 }
-const EVA = {exit_attempt:'طلع من التطبيق', screen_opened:'فتح جواله', boot_unlocked:'شغّل جواله بدون حجز', sweep_detected:'رُصد جهاز قريب منه', identity_mismatch:'مش نفس الشخص اللي بالهوية',
+const EVA = {exit_attempt:'طلع من التطبيق', screen_opened:'فتح جواله', boot_unlocked:'شغّل جواله بدون حجز', sweep_detected:'رُصد جهاز قريب منه',
   lock_failed:'فشل القفل', shutdown:'طفّى جواله', decision_violation:'سُجّلت مخالفة', decision_excuse:'قُبل عذر', decision_clear_violation:'أُلغيت المخالفة'};
 async function appeals(){
   try {
@@ -1203,8 +1202,7 @@ async function sessions(){
   } catch(e) { $('#main').innerHTML = header('الجلسات والمحاضر') + rangeBar('sessions') + `<div class="empty">${errMsg(e)}</div>`; }
 }
 
-const FINAL = s => s.violation ? ['مخالفة','red'] : s.excused ? ['عذر مقبول',''] : s.status === 'no_device' ? ['بلا جهاز','']
-  : s.status === 'identity_mismatch' ? ['هوية غير مطابقة','red'] : s.identity_ok === false ? ['بدون مخالفة',''] : ['سليم',''];
+const FINAL = s => s.violation ? ['مخالفة','red'] : s.excused ? ['عذر مقبول',''] : s.status === 'no_device' ? ['بلا جهاز',''] : ['سليم',''];
 const fmtFull = iso => iso ? new Date(iso).toLocaleString('ar-JO', {year:'numeric', month:'2-digit', day:'2-digit', hour:'numeric', minute:'2-digit', numberingSystem:'latn'}) : '—';
 const fmtClock = iso => iso ? new Date(iso).toLocaleTimeString('ar-JO', {hour:'numeric', minute:'2-digit', second:'2-digit', numberingSystem:'latn'}) : '—';
 async function printRecord(id){
@@ -1228,8 +1226,8 @@ async function printRecord(id){
     <div class="sum"><div><b class="num">${st.length}</b>طالب مسجّل</div><div><b class="num">${st.length - viol - nod}</b>بدون مخالفة</div>
       <div><b class="num">${viol}</b>مخالفة مسجّلة</div><div><b class="num">${exc}</b>عذر مقبول</div><div><b class="num">${nod}</b>بلا جهاز</div></div>
     <h2>ثالثاً: كشف الطلاب</h2>
-    <table><thead><tr><th>#</th><th>اسم الطالب</th><th>الرقم الجامعي</th><th>المقعد</th><th>الهوية</th><th>النتيجة</th></tr></thead><tbody>
-    ${st.map((x,i) => { const [t,c] = FINAL(x); return `<tr><td class="num">${i+1}</td><td>${esc(x.full_name)}</td><td class="num">${esc(x.university_number || '—')}</td><td>${esc(x.seat || '—')}</td><td>${x.identity_ok===false?'لم تؤكد':x.identity_ok?'مؤكدة':'—'}</td><td class="${c}">${t}</td></tr>`; }).join('') || '<tr><td colspan="6">لا يوجد طلاب</td></tr>'}
+    <table><thead><tr><th>#</th><th>اسم الطالب</th><th>الرقم الجامعي</th><th>المقعد</th><th>النتيجة</th></tr></thead><tbody>
+    ${st.map((x,i) => { const [t,c] = FINAL(x); return `<tr><td class="num">${i+1}</td><td>${esc(x.full_name)}</td><td class="num">${esc(x.university_number || '—')}</td><td>${esc(x.seat || '—')}</td><td class="${c}">${t}</td></tr>`; }).join('') || '<tr><td colspan="5">لا يوجد طلاب</td></tr>'}
     </tbody></table>
     <h2>رابعاً: سجل الأحداث</h2>
     <table><thead><tr><th>الوقت</th><th>الحدث</th><th>الطالب</th><th>بواسطة</th></tr></thead><tbody>
@@ -1246,7 +1244,7 @@ async function printRecord(id){
 
 // ===================== Reports =====================
 let lastReport = null;
-const EVSHORT = {exit_attempt:'خروج من التطبيق',screen_opened:'فتح الجوال',boot_unlocked:'تشغيل بدون حجز',sweep_detected:'رصد جهاز',identity_mismatch:'هوية غير مطابقة',lock_failed:'فشل القفل',shutdown:'إطفاء الجهاز',
+const EVSHORT = {exit_attempt:'خروج من التطبيق',screen_opened:'فتح الجوال',boot_unlocked:'تشغيل بدون حجز',sweep_detected:'رصد جهاز',lock_failed:'فشل القفل',shutdown:'إطفاء الجهاز',
   decision_violation:'مخالفات مسجّلة',decision_excuse:'أعذار مقبولة',decision_clear_violation:'مخالفات ملغاة',decision_release:'إخراج من الامتحان',decision_reactivate:'إعادة تفعيل',decision_approve_power:'موافقة إطفاء',decision_deny_power:'رفض إطفاء'};
 const pct = (a,b) => b ? (a*100/b).toFixed(1) + '%' : '0%';
 async function reports(){
@@ -1304,7 +1302,7 @@ const EV = {decision_release:'إخراج طالب من الامتحان',decisio
   shutdown:'إطفاء الجهاز',sweep_detected:'رصد جهاز',sweep_clear:'فحص الجهاز: سليم',sweep_skipped:'تخطّى فحص الجهاز',no_device:'بلا جهاز',session_started:'بدء امتحان',session_ended:'إنهاء امتحان',power_request:'طلب إطفاء',
   power_approved:'وافق المراقب على الإطفاء',powered_off:'أطفأ جواله بإذن',checked_in:'تم مسحه ودخل القاعة',lock_started:'بدأ القفل',lock_ended:'انتهى القفل',relock:'أُعيد قفله',screen_on:'أضاء الشاشة',screen_off:'أطفأ الشاشة',heartbeat:'نبضة',
   appeal_submitted:'اعتراض من الطالب',appeal_accepted:'قبول الاعتراض وإلغاء المخالفة',appeal_rejected:'رفض الاعتراض',medical_viewed:'عرض الملاحظة الطبية',
-  identity_ok:'تأكدت الهوية',identity_mismatch:'مش نفس الشخص اللي بالهوية',codes_issued:'إصدار أكواد تفعيل',student_changed:'تعديل حساب طالب'};
+  codes_issued:'إصدار أكواد تفعيل',student_changed:'تعديل حساب طالب'};
 async function log(only=false){
   try {
     const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:300});

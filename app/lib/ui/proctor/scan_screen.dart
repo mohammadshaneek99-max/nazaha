@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
-import 'identity_gate.dart';
-import 'sweep_screen.dart';
 
-/// Returns to the camera after each student so a queue can be checked in quickly.
+/// Checks a queue of students in without a single tap: the camera stays open and the name of the
+/// last student appears under it.
 class ScanScreen extends StatefulWidget {
   final ProctorController controller;
   const ScanScreen({super.key, required this.controller});
@@ -17,7 +17,8 @@ class ScanScreen extends StatefulWidget {
 
 class _ScanScreenState extends State<ScanScreen> {
   final _cam = MobileScannerController(detectionSpeed: DetectionSpeed.noDuplicates, formats: const [BarcodeFormat.qrCode]);
-  bool _handling = false;
+  final _gate = ScanGate();
+  Map<String, dynamic>? _last;
 
   @override
   void dispose() {
@@ -26,32 +27,74 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Future<void> _onDetect(BarcodeCapture cap) async {
-    if (_handling) return;
     final raw = cap.barcodes.map((b) => b.rawValue).whereType<String>().firstWhere((v) => v.startsWith('NZ1.'), orElse: () => '');
-    if (raw.isEmpty) return;
-    _handling = true;
-    await _cam.stop();
+    if (raw.isEmpty || !_gate.enter(raw)) return;
     try {
       final r = await widget.controller.checkin(raw);
-      if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => StudentFoundScreen(controller: widget.controller, student: r)));
+      HapticFeedback.mediumImpact();
+      if (mounted) setState(() => _last = r);
+      _gate.leave(done: true);
     } catch (e) {
       if (mounted) showError(context, e);
-      await Future.delayed(const Duration(milliseconds: 1200));
-    } finally {
-      _handling = false;
-      if (mounted) await _cam.start();
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      _gate.leave(done: false);
     }
   }
 
   @override
+  Widget build(BuildContext context) => ScanLayout(
+        controller: widget.controller,
+        camera: MobileScanner(controller: _cam, onDetect: _onDetect),
+        last: _last,
+      );
+}
+
+/// Decides which codes reach the server. The code on a phone changes every few seconds, so the
+/// phone itself is remembered: a student who lingers in front of the camera is checked in once.
+class ScanGate {
+  static const _repeat = Duration(seconds: 15);
+
+  final DateTime Function() _now;
+  ScanGate({DateTime Function()? clock}) : _now = clock ?? DateTime.now;
+
+  final Map<String, DateTime> _done = {};
+  String? _current;
+
+  /// [raw] is `NZ1.<device>.<step>.<signature>`.
+  bool enter(String raw) {
+    if (_current != null) return false;
+    final parts = raw.split('.');
+    final device = parts.length > 1 ? parts[1] : raw;
+    final at = _done[device];
+    if (at != null && _now().difference(at) < _repeat) return false;
+    _current = device;
+    return true;
+  }
+
+  void leave({required bool done}) {
+    final device = _current;
+    if (done && device != null) _done[device] = _now();
+    _current = null;
+  }
+}
+
+class ScanLayout extends StatelessWidget {
+  final ProctorController controller;
+  final Widget camera;
+  final Map<String, dynamic>? last;
+  const ScanLayout({super.key, required this.controller, required this.camera, this.last});
+
+  @override
   Widget build(BuildContext context) {
+    final l = last;
     return Scaffold(
-      appBar: AppBar(title: Text('تم المسح: ${widget.controller.students.length}')),
+      appBar: AppBar(
+        title: AnimatedBuilder(animation: controller, builder: (_, __) => Text('تم المسح: ${controller.students.length}')),
+      ),
       body: Column(children: [
         Expanded(
           child: Stack(fit: StackFit.expand, children: [
-            MobileScanner(controller: _cam, onDetect: _onDetect),
+            camera,
             Center(
               child: Container(
                 width: 240, height: 240,
@@ -64,194 +107,89 @@ class _ScanScreenState extends State<ScanScreen> {
           color: Colors.white,
           width: double.infinity,
           padding: const EdgeInsets.all(20),
-          child: const Text('وجّه الكاميرا نحو رمز QR على هاتف الطالب', textAlign: TextAlign.center, style: TextStyle(color: Nz.muted)),
+          child: SafeArea(
+            top: false,
+            child: l == null
+                ? const Text('وجّه الكاميرا على كود الطالب', textAlign: TextAlign.center, style: TextStyle(color: Nz.muted))
+                : ScanResult(key: ValueKey(l['account_id']), controller: controller, student: l),
+          ),
         ),
       ]),
     );
   }
 }
 
-class StudentFoundScreen extends StatefulWidget {
+/// The student who was just checked in. Informs only: nothing here waits for the proctor.
+class ScanResult extends StatelessWidget {
   final ProctorController controller;
   final Map<String, dynamic> student;
-  const StudentFoundScreen({super.key, required this.controller, required this.student});
-  @override
-  State<StudentFoundScreen> createState() => _StudentFoundScreenState();
-}
+  const ScanResult({super.key, required this.controller, required this.student});
 
-class _StudentFoundScreenState extends State<StudentFoundScreen> {
-  late final _seat = TextEditingController(text: widget.student['seat'] as String?);
-  late bool _identityOk = widget.student['identity_ok'] == true;
-  bool _confirming = false;
-  bool _going = false;
-
-  String get _accountId => widget.student['account_id'] as String;
-
-  @override
-  void dispose() {
-    _seat.dispose();
-    super.dispose();
-  }
-
-  Future<bool> _confirm({required bool match}) async {
-    setState(() => _confirming = true);
-    try {
-      await widget.controller.confirmIdentity(_accountId, match: match);
-      return true;
-    } catch (e) {
-      if (mounted) showError(context, e);
-      return false;
-    } finally {
-      if (mounted) setState(() => _confirming = false);
+  HallStudent? get _live {
+    for (final s in controller.students) {
+      if (s.accountId == student['account_id']) return s;
     }
-  }
-
-  Future<void> _match() async {
-    if (await _confirm(match: true) && mounted) setState(() => _identityOk = true);
-  }
-
-  Future<void> _mismatch() async {
-    final sure = await confirm(
-      context,
-      'مش نفس الشخص؟',
-      'رح يتسجّل تنبيه أحمر باسم الطالب بمحضر الامتحان. ما تخلّيه يبلّش قبل ما تراجع المسؤول.',
-      ok: 'سجّل',
-      danger: true,
-    );
-    if (!sure || !mounted) return;
-    if (await _confirm(match: false) && mounted) Navigator.of(context).pop();
-  }
-
-  /// Leaving is possible, for example when the connection drops, but never by accident.
-  Future<void> _leaveUnchecked(bool didPop, Object? _) async {
-    if (didPop) return;
-    final sure = await confirm(
-      context,
-      'ما أكدت هويته',
-      'إذا طلعت هلأ، رح يضل مكتوب جنب اسمه «الهوية مش مؤكدة» لحد ما تأكدها من القائمة.',
-      ok: 'اطلع',
-    );
-    if (sure && mounted) Navigator.of(context).pop();
-  }
-
-  Future<void> _next() async {
-    if (_going) return;
-    _going = true;
-    final seat = _seat.text.trim();
-    if (seat.isNotEmpty && seat != widget.student['seat']) {
-      try {
-        await widget.controller.setSeat(_accountId, seat);
-      } catch (_) {}
-    }
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(MaterialPageRoute(
-      builder: (_) => SweepScreen(
-        controller: widget.controller,
-        accountId: _accountId,
-        name: widget.student['full_name'] as String,
-        seat: seat.isEmpty ? null : seat,
-      ),
-    ));
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.student;
-    final med = s['medical_note'] as String?;
-    return PopScope(
-      canPop: _identityOk,
-      onPopInvokedWithResult: _leaveUnchecked,
-      child: Scaffold(
-      appBar: AppBar(title: Text(widget.controller.session?.title ?? '')),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(children: [
-            const Spacer(),
-            // Green only once the face is confirmed: a scanned code alone proves nothing.
-            Icon(
-              _identityOk ? Icons.check_circle_outline : Icons.badge_outlined,
-              size: 72,
-              color: _identityOk ? Nz.green : Nz.amber,
+    final med = student['medical_note'] as String?;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        const Icon(Icons.check_circle_rounded, size: 40, color: Nz.green),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(student['full_name'] as String, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+            Text(
+              [student['university_number'], student['faculty']].whereType<String>().join(' · '),
+              style: const TextStyle(color: Nz.muted, fontSize: 13.5),
             ),
-            const SizedBox(height: 16),
-            Text(s['full_name'] as String, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Text('${s['university_number']}${s['faculty'] != null ? ' · ${s['faculty']}' : ''}',
-                style: const TextStyle(color: Nz.muted)),
-            const SizedBox(height: 14),
-            // Live confirmation that the student's phone actually locked (polled every 3 s).
+            // Confirms that the phone itself entered exam mode (the hall list is polled).
             AnimatedBuilder(
-              animation: widget.controller,
+              animation: controller,
               builder: (_, __) {
-                HallStudent? st;
-                for (final x in widget.controller.students) {
-                  if (x.accountId == _accountId) st = x;
-                }
-                final locked = st?.lockedNow == true;
-                final failed = st != null && StatusInfo.of(st.status).red;
-                final color = locked ? Nz.green : failed ? Nz.red : Nz.amber;
-                final text = locked
-                    ? 'جواله داخل نزاهة ✓'
-                    : failed
-                        ? StatusInfo.of(st.status).label
-                        : 'بانتظار جواله…';
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: color.withValues(alpha: 0.45)),
-                  ),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(locked ? Icons.verified_user_rounded : failed ? Icons.error_outline_rounded : Icons.hourglass_top_rounded,
-                        size: 18, color: color),
-                    const SizedBox(width: 6),
-                    Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
-                  ]),
+                final s = _live;
+                final locked = s?.lockedNow == true;
+                final red = s != null && StatusInfo.of(s.status).red;
+                return Text(
+                  locked ? 'جواله داخل نزاهة' : red ? StatusInfo.of(s.status).label : 'بانتظار جواله…',
+                  style: TextStyle(color: locked ? Nz.green : red ? Nz.red : Nz.muted, fontSize: 13.5, fontWeight: FontWeight.w600),
                 );
               },
             ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: 160,
-              child: TextField(
-                controller: _seat,
-                textAlign: TextAlign.center,
-                decoration: const InputDecoration(labelText: 'المقعد'),
-              ),
-            ),
-            if (med != null) ...[
-              const SizedBox(height: 16),
-              MedicalNote(med),
-            ],
-            const Spacer(),
-            if (_identityOk) ...[
-              PrimaryButton('افحص', onPressed: _next),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () async {
-                  try {
-                    await widget.controller.sweep(_accountId, 'skipped', {});
-                  } catch (e) {
-                    if (context.mounted) showError(context, e);
-                    return;
-                  }
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-                child: const Text('تخطي الفحص', style: TextStyle(color: Nz.muted)),
-              ),
-            ] else
-              IdentityGate(
-                newPhone: s['new_phone'] == true,
-                busy: _confirming,
-                onMatch: _match,
-                onMismatch: _mismatch,
-              ),
           ]),
         ),
-      ),
-      ),
-    );
+      ]),
+      if (student['new_phone'] == true) ...[const SizedBox(height: 12), const NewPhoneNotice()],
+      if (med != null) ...[const SizedBox(height: 12), MedicalNote(med)],
+    ]);
   }
 }
+
+class NewPhoneNotice extends StatelessWidget {
+  const NewPhoneNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Row(children: [
+        Icon(Icons.phonelink_setup_rounded, size: 20, color: Nz.amber),
+        SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'جوال جديد: دخل على حسابه منه قبل أقل من 3 أيام',
+            style: TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ]);
+}
+
+/// Same result after typing the six-digit code instead of scanning.
+Future<void> showScanResult(BuildContext context, ProctorController controller, Map<String, dynamic> student) =>
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => SafeArea(
+        child: Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), child: ScanResult(controller: controller, student: student)),
+      ),
+    );

@@ -9,8 +9,9 @@ import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
 import '../theme.dart';
 import '../widgets.dart';
-import 'identity_gate.dart';
 import 'presence_label.dart';
+import 'scan_screen.dart';
+import 'sweep_screen.dart';
 
 /// Running exam: countdown and roster, red statuses first.
 class LiveView extends StatefulWidget {
@@ -79,8 +80,12 @@ class _LiveViewState extends State<LiveView> {
             ],
             if (s.newPhone) ...[const SizedBox(height: 10), const NewPhoneNotice()],
             const SizedBox(height: 20),
-            if (!s.identityOk && s.status != 'finished') ...[
-              PrimaryButton('الوجه مطابق للهوية', icon: Icons.how_to_reg_rounded, onPressed: () => Navigator.pop(c, 'identity')),
+            if (s.status != 'finished') ...[
+              Row(children: [
+                Expanded(child: SecondaryButton('رقم المقعد', onPressed: () => Navigator.pop(c, 'seat'))),
+                const SizedBox(width: 8),
+                Expanded(child: SecondaryButton('تفتيش', onPressed: () => Navigator.pop(c, 'sweep'))),
+              ]),
               const SizedBox(height: 8),
             ],
             if (s.status != 'finished' && s.status != 'no_device') ...[
@@ -106,6 +111,13 @@ class _LiveViewState extends State<LiveView> {
       ),
     );
     if (decision == null || !mounted) return;
+    if (decision == 'seat') return _editSeat(s);
+    if (decision == 'sweep') {
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => SweepScreen(controller: widget.controller, accountId: s.accountId, name: s.fullName, seat: s.seat),
+      ));
+      return;
+    }
     if (decision == 'release') {
       final ok = await confirm(context, 'إخراج من الامتحان', 'ستتوقف مراقبة جوال ${s.fullName} الآن ويخرج من الامتحان.', ok: 'إخراج');
       if (!ok) return;
@@ -117,15 +129,33 @@ class _LiveViewState extends State<LiveView> {
     }
     _deciding = true;
     try {
-      if (decision == 'identity') {
-        await widget.controller.confirmIdentity(s.accountId, match: true);
-      } else {
-        await widget.controller.decide(s.accountId, decision);
-      }
+      await widget.controller.decide(s.accountId, decision);
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
       _deciding = false;
+    }
+  }
+
+  Future<void> _editSeat(HallStudent s) async {
+    final field = TextEditingController(text: s.seat);
+    final seat = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('رقم المقعد'),
+        content: TextField(controller: field, autofocus: true, textAlign: TextAlign.center),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(c, field.text.trim()), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (seat == null || seat.isEmpty || seat == s.seat) return;
+    try {
+      await widget.controller.setSeat(s.accountId, seat);
+      await widget.controller.refresh();
+    } catch (e) {
+      if (mounted) showError(context, e);
     }
   }
 
@@ -173,8 +203,6 @@ class _LiveViewState extends State<LiveView> {
                         Text(s.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
                         Text(s.seat != null ? 'المقعد ${s.seat}' : (s.number ?? ''), style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
                         if (s.status != 'finished' && s.status != 'no_device') PresenceLabel(c.presence, s.bleId),
-                        if (!s.identityOk && s.status != 'finished')
-                          const Text('الهوية مش مؤكدة', style: TextStyle(color: Nz.amber, fontSize: 12.5, fontWeight: FontWeight.w600)),
                       ]),
                     ),
                     Text(info.label, style: TextStyle(color: info.color, fontSize: 13, fontWeight: strong ? FontWeight.w600 : FontWeight.w400)),

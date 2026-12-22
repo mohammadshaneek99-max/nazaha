@@ -156,7 +156,7 @@ void main() {
       ..students = [
         HallStudent.fromJson(st('2', 'سارة الطالبة', '2022118', 'A2', 'screen_opened', 64)),
         HallStudent.fromJson(st('3', 'خالد يوسف', '2023104', 'B7', 'unseen', 88)),
-        HallStudent.fromJson({...st('1', 'محمد الطالب', '2021453', 'A1', 'asleep', 80), 'identity_ok': false}),
+        HallStudent.fromJson(st('1', 'محمد الطالب', '2021453', 'A1', 'asleep', 80)),
       ]
       ..redCount = 1;
     c.presence
@@ -224,21 +224,28 @@ void main() {
     await _shot(t, HallScanScreen(controller: c, radar: demoRadar(), startScan: false), '9_hall_scan');
   });
 
-  testWidgets('identity gate', (t) async {
+  // The camera has no picture in tests; a plain dark surface stands in for it.
+  testWidgets('scan', (t) async {
     SessionStore.instance.current = _session('proctor');
+    HallStudent st(int id, String status, {bool locked = false}) =>
+        HallStudent.fromJson({'account_id': '$id', 'full_name': 'x', 'ble_id': id, 'status': status, 'locked_now': locked});
+    final c = ProctorController('s1')..students = [st(1, 'locked', locked: true), st(2, 'locked')];
+    const camera = ColoredBox(color: Color(0xFF2A2F3A));
+    await _shot(t, ScanLayout(controller: c, camera: camera), '11_scan_ready');
     await _shot(
       t,
-      StudentFoundScreen(controller: ProctorController('s1'), student: const {
-        'account_id': '1', 'full_name': 'محمد الطالب', 'university_number': '2021453',
-        'faculty': 'كلية الهندسة', 'seat': 'A1', 'new_phone': true, 'identity_ok': false,
+      ScanLayout(controller: c, camera: camera, last: const {
+        'account_id': '1', 'full_name': 'محمد الطالب', 'university_number': '2021453', 'faculty': 'كلية الهندسة',
       }),
-      '11_identity_gate',
+      '12_scan_done',
     );
-  });
-
-  testWidgets('no device', (t) async {
-    SessionStore.instance.current = _session('proctor');
-    await _shot(t, NoDeviceScreen(controller: ProctorController('s1')), '12_no_device');
+    await _shot(
+      t,
+      ScanLayout(controller: c, camera: camera, last: const {
+        'account_id': '2', 'full_name': 'سارة الطالبة', 'university_number': '2022118', 'faculty': 'كلية الهندسة', 'new_phone': true,
+      }),
+      '13_scan_new_phone',
+    );
   });
 
   testWidgets('no device, student found', (t) async {
@@ -249,9 +256,7 @@ void main() {
     await t.enterText(find.byType(TextField), '2022118');
     await t.tap(find.text('ابحث'));
     await t.pump(const Duration(seconds: 1));
-    await t.tap(find.text('طابقت وجهه واسمه مع هويته'));
-    await t.pumpAndSettle();
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/13_no_device_found.png'));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/14_no_device.png'));
     await t.pumpWidget(const SizedBox());
   });
 
