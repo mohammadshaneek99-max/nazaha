@@ -1,9 +1,7 @@
--- =====================================================================
 -- 003: public API (public.nz_*)
--- Every function takes p_token and checks the caller's role before doing anything.
--- =====================================================================
+-- Every function takes p_token and checks the caller's role first.
 
--- ======================= Sign-in =======================
+-- Sign-in
 
 create or replace function public.nz_institutions()
 returns jsonb language sql stable security definer set search_path = '' as $$
@@ -147,7 +145,7 @@ begin
   insert into nazaha.events(account_id, actor_id, type, source) values (c.account_id, c.account_id, 'account_deleted', 'system');
 end $$;
 
--- ======================= Student =======================
+-- Student
 
 -- Heartbeat and state, called every few seconds by the student device.
 create or replace function public.nz_student_state(
@@ -259,7 +257,7 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- ======================= Proctor =======================
+-- Proctor
 
 create or replace function public.nz_proctor_home(p_token text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -459,7 +457,7 @@ begin
   return jsonb_build_object('account_id', a.id, 'full_name', a.full_name, 'university_number', a.university_number);
 end $$;
 
--- Result of the magnetometer/Bluetooth body sweep.
+-- Magnetometer/Bluetooth body sweep.
 create or replace function public.nz_sweep(
   p_token text, p_session_id uuid, p_account_id uuid, p_result text, p_detail jsonb default '{}'::jsonb)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -522,7 +520,6 @@ begin
   insert into nazaha.events(session_id, actor_id, type, source) values (s.id, c.account_id, 'session_ended', 'proctor');
 end $$;
 
--- Live hall state for the proctor.
 create or replace function public.nz_session_state(p_token text, p_session_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx; s nazaha.sessions; v_students jsonb;
@@ -560,7 +557,6 @@ begin
       'locked', (select count(*) from jsonb_array_elements(v_students) e where e->>'status' in ('locked','asleep','ready'))));
 end $$;
 
--- Proctor decision on a student alert.
 create or replace function public.nz_decide(
   p_token text, p_session_id uuid, p_account_id uuid, p_decision text, p_note text default null)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -601,7 +597,7 @@ begin
           jsonb_build_object('note', p_note, 'status_before', v_status), 'proctor');
 end $$;
 
--- Heartbeats relayed over Bluetooth by the proctor's phone (students without internet).
+-- Heartbeats of students without internet, relayed by the proctor's phone.
 -- p_items: [{"b": ble_id, "bat": 0-100, "f": flags}]; flags: bit0 locked, bit1 screen on
 create or replace function public.nz_ble_seen(p_token text, p_session_id uuid, p_items jsonb)
 returns int language plpgsql security definer set search_path = '' as $$

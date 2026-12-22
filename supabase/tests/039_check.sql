@@ -74,6 +74,7 @@ begin
     if x.alert is not null or x.state <> 'powered_off' then raise exception 'P1b FAIL %', x.alert; end if;
     perform public.nz_student_event(tu, 'boot_locked');
     -- P2: the phone cannot approve its own reboot
+    update nazaha.events set at = at - interval '10 minutes' where account_id = su and type = 'boot_locked';
     perform public.nz_student_event(tu, 'boot_locked', '{"approved":true}');
     if (select alert from nazaha.session_students where session_id = s1 and account_id = su) is distinct from 'unexpected_shutdown' then raise exception 'P2 FAIL'; end if;
     perform public.nz_decide(tp, s1, su, 'reactivate');

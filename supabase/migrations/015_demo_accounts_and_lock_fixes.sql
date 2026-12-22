@@ -1,9 +1,5 @@
--- 015:
---  1. Each demo sign-in creates a fresh account so concurrent testers (and app reviewers)
---     do not sign each other out. Capped at 300/day; purged after 2 days.
---  2. A student checked in to a preparing session cannot sign in on a second device,
---     which would strand the first phone locked and disconnected.
---  3. `not_locked` clears itself once the phone reports an enforced lock.
+-- 015: a fresh account per demo sign-in, and no second sign-in while checked in
+-- Shared demo accounts signed each other out. A second sign-in stranded the first phone locked.
 
 alter table nazaha.accounts add column if not exists is_demo boolean not null default false;
 

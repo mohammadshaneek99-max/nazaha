@@ -1,8 +1,5 @@
--- =====================================================================
 -- 012: one-tap demo sign-in
--- Restricted to the `demo` institution and never issues admin sessions.
--- Production builds only show the entry point when the owner enables it (see 032).
--- =====================================================================
+-- Restricted to the `demo` institution; never issues admin sessions.
 
 create or replace function public.nz_demo_login(p_role text, p_device jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$

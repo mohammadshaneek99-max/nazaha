@@ -1,6 +1,6 @@
 -- 030: student appeals, and a public verification code for each exam record
 
--- ========== Appeals ==========
+-- Appeals
 create table if not exists nazaha.appeals (
   id uuid primary key default gen_random_uuid(),
   institution_id uuid not null references nazaha.institutions(id) on delete cascade,
@@ -114,7 +114,7 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- ========== Record verification ==========
+-- Record verification
 alter table nazaha.sessions add column if not exists verify_code text;
 update nazaha.sessions set verify_code = upper(substr(encode(extensions.gen_random_bytes(8), 'hex'), 1, 12)) where verify_code is null;
 alter table nazaha.sessions alter column verify_code set default upper(substr(encode(extensions.gen_random_bytes(8), 'hex'), 1, 12));

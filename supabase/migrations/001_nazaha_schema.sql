@@ -1,14 +1,12 @@
--- =====================================================================
 -- Nazaha: exam integrity platform
 -- 001: schema and tables
 -- All tables live in the `nazaha` schema, which is not exposed through the API.
 -- The only access path is the SECURITY DEFINER public.nz_* functions.
--- =====================================================================
 
 create schema if not exists nazaha;
 revoke all on schema nazaha from public, anon, authenticated;
 
--- ---------- Institutions ----------
+-- Institutions
 create table nazaha.institutions (
   id            uuid primary key default gen_random_uuid(),
   code          text not null unique check (code ~ '^[a-z0-9-]{2,32}$'),
@@ -18,7 +16,7 @@ create table nazaha.institutions (
   created_at    timestamptz not null default now()
 );
 
--- ---------- Accounts ----------
+-- Accounts
 create table nazaha.accounts (
   id                 uuid primary key default gen_random_uuid(),
   institution_id     uuid not null references nazaha.institutions(id) on delete cascade,
@@ -38,7 +36,7 @@ create table nazaha.accounts (
 create unique index accounts_email_uq on nazaha.accounts (institution_id, lower(email)) where email is not null;
 create index accounts_role_idx on nazaha.accounts (institution_id, role);
 
--- ---------- Devices (one active device per account) ----------
+-- Devices (one active device per account)
 create table nazaha.devices (
   id           uuid primary key default gen_random_uuid(),
   account_id   uuid not null references nazaha.accounts(id) on delete cascade,
@@ -53,7 +51,7 @@ create table nazaha.devices (
 );
 create index devices_account_idx on nazaha.devices (account_id) where revoked_at is null;
 
--- ---------- Auth sessions ----------
+-- Auth sessions
 create table nazaha.auth_sessions (
   token_hash   bytea primary key,  -- sha256 of the bearer token; the token itself is never stored
   account_id   uuid not null references nazaha.accounts(id) on delete cascade,
@@ -73,7 +71,7 @@ create table nazaha.login_attempts (
 );
 create index login_attempts_key_idx on nazaha.login_attempts (key, at desc);
 
--- ---------- Halls and exams ----------
+-- Halls and exams
 create table nazaha.halls (
   id              uuid primary key default gen_random_uuid(),
   institution_id  uuid not null references nazaha.institutions(id) on delete cascade,
@@ -97,7 +95,7 @@ create table nazaha.exams (
 );
 create index exams_inst_time_idx on nazaha.exams (institution_id, starts_at);
 
--- ---------- Medical exemptions ----------
+-- Medical exemptions
 create table nazaha.medical_exceptions (
   account_id   uuid primary key references nazaha.accounts(id) on delete cascade,
   note         text not null,
@@ -106,7 +104,7 @@ create table nazaha.medical_exceptions (
   created_at   timestamptz not null default now()
 );
 
--- ---------- Exam sessions ----------
+-- Exam sessions
 create table nazaha.sessions (
   id              uuid primary key default gen_random_uuid(),
   institution_id  uuid not null references nazaha.institutions(id) on delete cascade,
@@ -134,7 +132,6 @@ create table nazaha.session_proctors (
   primary key (session_id, account_id)
 );
 
--- Per-student state within a session.
 create table nazaha.session_students (
   session_id        uuid not null references nazaha.sessions(id) on delete cascade,
   account_id        uuid not null references nazaha.accounts(id) on delete cascade,
@@ -164,7 +161,7 @@ create table nazaha.session_students (
 );
 create index session_students_account_idx on nazaha.session_students (account_id);
 
--- Append-only audit trail of events and proctor decisions.
+-- Append-only audit trail.
 create table nazaha.events (
   id           bigserial primary key,
   session_id   uuid references nazaha.sessions(id) on delete cascade,
@@ -179,7 +176,7 @@ create table nazaha.events (
 create index events_session_idx on nazaha.events (session_id, at desc);
 create index events_account_idx on nazaha.events (account_id, at desc);
 
--- Defence in depth: RLS on with no policies, so direct table access is denied.
+-- RLS on with no policies: direct table access is denied.
 do $$
 declare t text;
 begin

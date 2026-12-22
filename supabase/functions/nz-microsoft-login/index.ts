@@ -1,11 +1,5 @@
-// Microsoft Entra ID sign-in.
-// Verifies the id_token signature against Microsoft's keys, then issues a Nazaha session.
-//
-// Environment:
-//   NZ_MS_CLIENT_ID   Entra application (client) id; public, not a secret
-// Tenants are registered per institution (institutions.ms_tenant_ids); tokens from any other tenant
-// are rejected and the email must match the institution domain. Students auto-enrol when ms_auto_enroll is on.
-//   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   provided by the platform
+// Microsoft Entra ID sign-in: verifies the id_token and issues a Nazaha session.
+// The database checks that the tenant is registered and the email is on the institution's domain.
 
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
 
@@ -30,18 +24,18 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "NZ_METHOD" }, 405);
 
-  // The "Nazaha" registration in the HU tenant; overridable through the environment.
+  // Public id of the "Nazaha" app registration in the HU tenant.
   const clientId = Deno.env.get("NZ_MS_CLIENT_ID") ?? "aab2d0aa-31d7-461c-9c29-bc0c19f82602";
+  // jose skips the audience check when it is empty.
   if (!clientId) return json({ error: "NZ_MS_NOT_CONFIGURED" }, 503);
 
-  // mode: "app" (default) or "panel" (web institution/owner console)
-  let body: { id_token?: string; device?: Record<string, unknown>; mode?: string };
+  let body: { id_token?: string; device?: Record<string, unknown>; mode?: "app" | "panel" };
   try {
     body = await req.json();
   } catch {
     return json({ error: "NZ_BAD_INPUT" }, 400);
   }
-  if (!body.id_token || typeof body.id_token !== "string" || body.id_token.length > 8192) {
+  if (!body?.id_token || typeof body.id_token !== "string" || body.id_token.length > 8192) {
     return json({ error: "NZ_BAD_INPUT" }, 400);
   }
 
@@ -57,15 +51,15 @@ Deno.serve(async (req) => {
     tid = String(payload.tid ?? "").toLowerCase();
     const iss = String(payload.iss ?? "");
     if (!/^[0-9a-f-]{36}$/.test(tid)) throw new Error("tenant");
-    // Issuer must match the token's own tenant; the database then checks the tenant is registered.
+    // The keys endpoint is shared by all tenants, so the issuer must match the token's own tenant.
     if (iss !== `https://login.microsoftonline.com/${tid}/v2.0`) throw new Error("issuer");
     name = typeof payload.name === "string" ? payload.name : null;
-    // oid is immutable even if the email changes; owner tokens are bound to it.
+    // Owner tokens are bound to oid, which survives an email change.
     oid = String(payload.oid ?? "").toLowerCase();
     // preferred_username is the sign-in name; the `email` claim is user-editable and not trusted.
     email = String(payload.preferred_username ?? payload.upn ?? "").trim().toLowerCase();
     if (!email.includes("@")) throw new Error("email");
-  } catch (_e) {
+  } catch {
     return json({ error: "NZ_MS_TOKEN_INVALID" }, 401);
   }
 
@@ -83,12 +77,11 @@ Deno.serve(async (req) => {
     const err = res.ok ? null : (typeof data?.message === "string" && data.message.startsWith("NZ_") ? data.message : "NZ_LOGIN_FAILED");
     return { ok: res.ok, data, err };
   };
-  // Owner token is independent of any student session.
   const owner = await rpc("nz_owner_issue", { p_email: email, p_platform: platform, p_tenant: tid, p_oid: oid });
   const ownerPart = owner.ok ? owner.data : null;
 
   if (body.mode === "panel") {
-    // Web panel never signs in students (that would sign them out on their phone).
+    // Never falls through to the student sign-in, which would sign the student out on the phone.
     const admin = await rpc("nz_panel_login_external", { p_email: email, p_tenant: tid, p_device: device });
     if (admin.ok) return json(ownerPart ? { ...admin.data, ...ownerPart } : admin.data);
     if (ownerPart) return json(ownerPart);
@@ -97,8 +90,8 @@ Deno.serve(async (req) => {
 
   const login = await rpc("nz_login_external", { p_email: email, p_device: device, p_tenant: tid, p_name: name });
   if (!login.ok) {
-    const msg = login.err!;
-    return json({ error: msg }, msg === "NZ_NOT_ENROLLED" || msg === "NZ_MS_TENANT_UNKNOWN" || msg === "NZ_STAFF_NOT_ADDED" ? 403 : 400);
+    const denied = ["NZ_NOT_ENROLLED", "NZ_MS_TENANT_UNKNOWN", "NZ_STAFF_NOT_ADDED"].includes(login.err!);
+    return json({ error: login.err }, denied ? 403 : 400);
   }
   return json(ownerPart ? { ...login.data, ...ownerPart } : login.data);
 });

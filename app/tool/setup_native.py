@@ -79,6 +79,30 @@ def android():
 
 
 # ---------------- iOS ----------------
+def add_privacy_manifest(s):
+    """Apple reads PrivacyInfo.xcprivacy from the app bundle, so it goes next to Assets.xcassets."""
+    if "PrivacyInfo.xcprivacy" in s:
+        return s
+    ref, build = "4E5A000000000000000000A1", "4E5A000000000000000000A2"
+    edits = [
+        ("/* Begin PBXBuildFile section */\n",
+         f"\t\t{build} /* PrivacyInfo.xcprivacy in Resources */ = {{isa = PBXBuildFile; fileRef = {ref} /* PrivacyInfo.xcprivacy */; }};\n"),
+        ("/* Begin PBXFileReference section */\n",
+         f"\t\t{ref} /* PrivacyInfo.xcprivacy */ = {{isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = \"<group>\"; }};\n"),
+    ]
+    for anchor, line in edits:
+        if s.count(anchor) != 1:
+            raise SystemExit(f"project.pbxproj: لم أجد {anchor.strip()}")
+        s = s.replace(anchor, anchor + line)
+    s, group = re.subn(r"(\t\t\t\t[0-9A-F]{24} /\* Assets\.xcassets \*/,\n)",
+                       rf"\1\t\t\t\t{ref} /* PrivacyInfo.xcprivacy */,\n", s, count=1)
+    s, phase = re.subn(r"(\t\t\t\t[0-9A-F]{24} /\* Assets\.xcassets in Resources \*/,\n)",
+                       rf"\1\t\t\t\t{build} /* PrivacyInfo.xcprivacy in Resources */,\n", s, count=1)
+    if (group, phase) != (1, 1):
+        raise SystemExit("project.pbxproj: لم أجد Assets.xcassets")
+    return s
+
+
 def ios():
     plist_path = p("ios", "Runner", "Info.plist")
     if not os.path.exists(plist_path):
@@ -91,6 +115,7 @@ def ios():
     pl["CFBundleLocalizations"] = ["ar"]
     pl["NSBluetoothAlwaysUsageDescription"] = "يتواصل نزاهة مع جهاز المراقب بالبلوتوث أثناء الامتحان حتى بدون إنترنت، ويكشف الأجهزة القريبة عند الفحص."
     pl["NSCameraUsageDescription"] = "يستخدم المراقب الكاميرا لمسح رمز QR الخاص بالطالب."
+    pl["NSMotionUsageDescription"] = "يستخدم نزاهة حساس الحركة وقت الامتحان لينبّه المراقب إذا انرفع الجوال، ولمعايرة كاشف الأجهزة."
     modes = set(pl.get("UIBackgroundModes", []))
     modes.update(["bluetooth-peripheral", "bluetooth-central", "audio"])
     pl["UIBackgroundModes"] = sorted(modes)
@@ -137,6 +162,7 @@ def ios():
                 f"PRODUCT_BUNDLE_IDENTIFIER = {SCHEME};",
                 f"CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = {SCHEME};",
             )
+        s = add_privacy_manifest(s)
         write(pbx, s)
         ok.append("آيفون: الهدف 16.0 + Runner.entitlements")
     warn.append("آيفون: أضف في Xcode هدف «Device Activity Monitor Extension» باسم NazahaMonitor واستبدل ملفه بـ ios/NazahaMonitor/NazahaMonitor.swift (انظر docs/SETUP.md)")

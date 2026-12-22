@@ -19,6 +19,7 @@ import 'package:nazaha/ui/proctor/live_view.dart';
 import 'package:nazaha/ui/proctor/no_device_screen.dart';
 import 'package:nazaha/ui/proctor/proctor_home.dart';
 import 'package:nazaha/ui/proctor/scan_screen.dart';
+import 'package:nazaha/ui/proctor/session_stages.dart';
 import 'package:nazaha/ui/student/locked_screen.dart';
 import 'package:nazaha/ui/student/student_home.dart';
 import 'package:nazaha/ui/theme.dart';
@@ -177,6 +178,30 @@ void main() {
       ..feed(2, -64)
       ..feed(1, -74);
     await _shot(t, Scaffold(body: LiveView(controller: c)), '6_proctor_live');
+  });
+
+  ProctorController hall(String status, List<Map<String, dynamic>> students) => ProctorController('s1')
+    ..session = HallSession.fromJson({
+      'id': 's1', 'status': status, 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+      'duration_min': 120, 'join_code': '468662', 'ble_code': 14925,
+    })
+    ..students = [for (final s in students) HallStudent.fromJson(s)];
+
+  testWidgets('roster before the start', (t) async {
+    final c = hall('preparing', [
+      {'account_id': '2', 'full_name': 'سارة الطالبة', 'university_number': '2022118', 'status': 'screen_opened'},
+      {'account_id': '1', 'full_name': 'محمد الطالب', 'university_number': '2021453', 'status': 'ready'},
+    ]);
+    await _shot(t, RosterScreen(controller: c), '10_roster');
+  });
+
+  testWidgets('ended with undecided alerts', (t) async {
+    final c = hall('ended', [
+      {'account_id': '2', 'full_name': 'سارة الطالبة', 'status': 'finished', 'open_alert': 'screen_opened'},
+      {'account_id': '3', 'full_name': 'خالد يوسف', 'status': 'violation', 'violation': true},
+      {'account_id': '1', 'full_name': 'محمد الطالب', 'status': 'finished'},
+    ]);
+    await _shot(t, Scaffold(body: SafeArea(child: EndedView(controller: c))), '11_ended');
   });
 
   // Checked in and locked before the exam starts.

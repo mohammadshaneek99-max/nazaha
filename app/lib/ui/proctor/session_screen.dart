@@ -13,6 +13,7 @@ import 'hall_scan_screen.dart';
 import 'live_view.dart';
 import 'no_device_screen.dart';
 import 'scan_screen.dart';
+import 'session_stages.dart';
 
 /// Hall session lifecycle: preparing → running → ended.
 class SessionScreen extends StatefulWidget {
@@ -235,68 +236,10 @@ class _SessionScreenState extends State<SessionScreen> {
                 child: SecondaryButton('إنهاء الامتحان', icon: Icons.stop_circle_outlined, color: Nz.red, busy: _busy, onPressed: _end),
               ),
             ]),
-          'ended' => _Ended(controller: _c),
-          _ => _Preparing(controller: _c, busy: _busy, onStart: _start),
+          'ended' => EndedView(controller: _c),
+          _ => PreparingView(controller: _c, busy: _busy, onStart: _start),
         },
       ),
-    );
-  }
-}
-
-class _Preparing extends StatelessWidget {
-  final ProctorController controller;
-  final bool busy;
-  final VoidCallback onStart;
-  const _Preparing({required this.controller, required this.busy, required this.onStart});
-
-  @override
-  Widget build(BuildContext context) {
-    final n = controller.students.length;
-    final red = controller.redCount;
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(children: [
-        const Spacer(),
-        Text('$n', style: const TextStyle(fontSize: 72, fontWeight: FontWeight.w700, color: Nz.navy, height: 1)),
-        const SizedBox(height: 8),
-        const Text('تم المسح', style: TextStyle(color: Nz.muted, fontSize: 16)),
-        if (red > 0) ...[
-          const SizedBox(height: 12),
-          Text('$red بحاجة لمراجعة', style: const TextStyle(color: Nz.red, fontWeight: FontWeight.w600)),
-        ],
-        const Spacer(),
-        PrimaryButton('مسح طالب', icon: Icons.qr_code_scanner, onPressed: () {
-          Navigator.of(context).push(MaterialPageRoute(builder: (_) => ScanScreen(controller: controller)));
-        }),
-        const SizedBox(height: 10),
-        SecondaryButton('ابدأ الامتحان', busy: busy, onPressed: n == 0 ? null : onStart),
-      ]),
-    );
-  }
-}
-
-class _Ended extends StatelessWidget {
-  final ProctorController controller;
-  const _Ended({required this.controller});
-
-  @override
-  Widget build(BuildContext context) {
-    final total = controller.students.length;
-    final v = controller.students.where((s) => s.violation).length;
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(children: [
-        const Spacer(),
-        const Icon(Icons.task_alt, size: 64, color: Nz.green),
-        const SizedBox(height: 16),
-        const Text('انتهى الامتحان', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        Text('$total طالب · $v مخالفة مسجّلة', style: const TextStyle(color: Nz.muted)),
-        const SizedBox(height: 4),
-        const Text('توقفت المراقبة وانحفظ سجل الامتحان', style: TextStyle(color: Nz.muted)),
-        const Spacer(),
-        PrimaryButton('العودة', onPressed: () => Navigator.of(context).pop()),
-      ]),
     );
   }
 }

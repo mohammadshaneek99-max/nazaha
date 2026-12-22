@@ -1,10 +1,7 @@
 -- 013: input limits against storage abuse
---  * Event detail must be a JSON object of at most 2 KB.
---  * At most 60 events per minute per student, by server time.
---  * Bluetooth relays: at most 500 items per call, validated before parsing.
 
 alter table nazaha.events add column if not exists created_at timestamptz not null default now();
-update nazaha.events set created_at = at where created_at <> at;  -- backfill
+update nazaha.events set created_at = at where created_at <> at;
 create index if not exists events_account_created_idx on nazaha.events (account_id, created_at desc);
 
 create or replace function nazaha.clip_detail(j jsonb) returns jsonb

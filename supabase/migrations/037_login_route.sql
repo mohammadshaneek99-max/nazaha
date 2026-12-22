@@ -1,8 +1,8 @@
--- One login for every university: the app sends the typed address and learns how that university signs in.
+-- 037: one login for every university; the typed address decides how it signs in
 -- Rollback: drop function public.nz_login_route(text); drop table nazaha.university_domains;
 --   alter table nazaha.institutions drop column login_method;
 
--- How students of a joined university sign in. Having a Microsoft tenant is not enough to assume it.
+-- A Microsoft tenant alone does not mean that its students sign in with Microsoft.
 alter table nazaha.institutions add column login_method text not null default 'password'
   check (login_method in ('microsoft', 'password'));
 update nazaha.institutions set login_method = 'microsoft' where cardinality(ms_tenant_ids) > 0;
@@ -22,8 +22,7 @@ end $patch$;
 
 -- Known universities, so an address from one that has not joined gets a clear answer.
 -- Listing here grants nothing: signing in still needs a row in nazaha.institutions.
--- Source: github.com/Hipo/university-domains-list; addresses with no DNS record removed and current ones
--- added on 2026-12-22. Each university is checked again when it joins.
+-- Source: github.com/Hipo/university-domains-list, checked against DNS on 2026-12-22.
 create table nazaha.university_domains (
   domain  text primary key check (domain = lower(domain)),
   name    text not null,
@@ -206,7 +205,7 @@ insert into nazaha.university_domains (domain, name, country) values
   ('ut.edu.sa', 'University of Tabuk', 'SA'),
   ('yu.edu.sa', 'Al Yamamah University', 'SA');
 
--- Returns only public facts about the university, never whether the address itself has an account.
+-- Never reveals whether the address itself has an account.
 create or replace function public.nz_login_route(p_email text)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare

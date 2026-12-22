@@ -24,7 +24,7 @@
 • شاشة بسيطة فيها اسم المادة والوقت المتبقي.
 • بدون أي إعدادات: بس اعرض رمزك للمراقب.
 
-الخصوصية: نزاهة ما بتقرأ صورك ولا رسائلك ولا أي محتوى على جوالك. بتسجّل بس إذا طلعت من التطبيق وقت الامتحان.
+الخصوصية: نزاهة ما بتقرأ صورك ولا رسائلك ولا أي محتوى على جوالك. من وقت المسح لنهاية الامتحان بتسجّل بس: الخروج من التطبيق، فتح الشاشة، البطارية، رفع الجوال، وإنه في مكالمة (بدون الرقم).
 
 الحسابات بتصدرها الجامعة.
 
@@ -37,19 +37,21 @@ For proctors: a live view of every student's status, a Bluetooth device scanner 
 
 For students: a simple screen with the course and the remaining time. The phone is released automatically when the exam ends.
 
-Privacy: Nazaha never reads your photos, messages or any content on your phone. It only records the lock status and exit attempts during the exam. Accounts are issued by the institution.
+Privacy: Nazaha never reads your photos, messages or any content on your phone. From check-in to the end of the exam it records only: leaving the app, unlocking the screen, battery level, lifting the phone, and that a call was connected (never the number). Accounts are issued by the institution.
 
 ## الكلمات المفتاحية (Keywords)
 امتحان,غش,جامعة,مراقب,قفل,نزاهة,exam,proctor,university,lock
 
 ## ملاحظات للمراجع (App Review Information → Notes)
+(قبل الإرسال: شغّل زر التجربة من لوحة المالك، وخلّيه شغّال لحد ما تخلص المراجعة.)
+
 Sign-in is not required for review. On the login screen tap «تجربة سريعة» (Quick demo):
 - «كدكتور» opens the proctor demo (start a session, scan, live view, device scanner).
 - «كطالب» opens the student demo (QR code, then the exam screen).
 
 To test the full flow you need two devices: open the proctor demo on one, tap «مسح طالب», and scan the QR code shown on the student demo on the other.
 
-On iPhone there is no setup for the student. During an exam the app only knows whether it is in the foreground; if the student leaves it, that is reported to the proctor. Nazaha does not read any content on the device and cannot see which app the student opened.
+On iPhone there is no setup for the student. From check-in until the exam ends, the app reports to the proctor: leaving the app, unlocking the screen, battery level, the phone being lifted (accelerometer), and that a call was connected (CXCallObserver, no numbers). A silent audio session keeps this monitoring running while the screen is off; it starts at check-in and stops when the exam ends, and the privacy policy explains it. Nazaha does not read any content on the device and cannot see which app the student opened.
 
 Accounts in production are issued by the institution (Hashemite University, Jordan).
 
@@ -59,7 +61,9 @@ Accounts in production are issued by the institution (Hashemite University, Jord
 | الاسم + الرقم الجامعي (Name, User ID) | نعم | نعم | لا | App Functionality |
 | معرّف الجهاز (Device ID) | نعم | نعم | لا | App Functionality, Security |
 | بيانات الاستخدام: أحداث الامتحان (Product Interaction) | نعم | نعم | لا | App Functionality |
-| بيانات التشخيص | لا | | | |
+| البريد الجامعي (Email Address) | نعم | نعم | لا | App Functionality |
+| العذر الطبي اللي بتسجّله الجامعة (Health) | نعم | نعم | لا | App Functionality |
+| البطارية وأخطاء الدخول (Other Diagnostic Data) | نعم | نعم | لا | App Functionality |
 | الموقع، جهات الاتصال، الصور، الرسائل | لا | | | |
 
 - Tracking: **No**.

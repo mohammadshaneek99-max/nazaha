@@ -1,6 +1,4 @@
--- =====================================================================
 -- 004: institution admin API
--- =====================================================================
 
 create or replace function public.nz_admin_overview(p_token text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -286,7 +284,7 @@ begin
     where e.session_id = p_session_id), '[]'::jsonb));
 end $$;
 
--- ======================= Grants =======================
+-- Grants
 do $$
 declare f record;
 begin

@@ -1,21 +1,16 @@
--- 036: licence billing — the owner invoices each institution for its Nazaha subscription.
--- Pricing is either per active student in a period (the same usage basis shown in nz_owner_overview)
--- or a flat amount. No money moves through the app: an invoice records what is owed and whether the
--- owner has confirmed receipt of a bank transfer. Amounts are always computed server-side from usage,
--- never trusted from the client.
+-- 036: licence billing, per active student or a flat amount
+-- No money moves through the app: an invoice records what is owed and whether the transfer arrived.
 
--- 1. Pricing per institution (owner-set).
-alter table nazaha.institutions add column if not exists bill_model    text          not null default 'per_active'; -- 'per_active' | 'flat'
-alter table nazaha.institutions add column if not exists bill_rate     numeric(12,2) not null default 0;           -- price per active student
-alter table nazaha.institutions add column if not exists bill_flat     numeric(12,2) not null default 0;           -- flat price per invoice
+alter table nazaha.institutions add column if not exists bill_model    text          not null default 'per_active';
+alter table nazaha.institutions add column if not exists bill_rate     numeric(12,2) not null default 0;
+alter table nazaha.institutions add column if not exists bill_flat     numeric(12,2) not null default 0;  -- per invoice
 alter table nazaha.institutions add column if not exists bill_currency text          not null default 'JOD';
-alter table nazaha.institutions add column if not exists bill_bank     text;                                       -- transfer details the university pays to
+alter table nazaha.institutions add column if not exists bill_bank     text;  -- transfer details shown to the university
 alter table nazaha.institutions
   drop constraint if exists institutions_bill_model_check;
 alter table nazaha.institutions
   add constraint institutions_bill_model_check check (bill_model in ('per_active','flat'));
 
--- 2. Invoices. RLS on with no policy: reachable only through the SECURITY DEFINER functions below.
 create table if not exists nazaha.invoices (
   id             uuid primary key default gen_random_uuid(),
   institution_id uuid not null references nazaha.institutions(id) on delete cascade,
@@ -23,19 +18,19 @@ create table if not exists nazaha.invoices (
   period_to      date not null,
   model          text not null,
   rate           numeric(12,2) not null default 0,
-  basis_count    integer not null default 0,      -- active students counted for this invoice
+  basis_count    integer not null default 0,  -- active students counted
   amount         numeric(12,2) not null,
   currency       text not null default 'JOD',
-  status         text not null default 'due',     -- 'due' | 'submitted' | 'paid' | 'void'
+  status         text not null default 'due',
   note           text,
-  issued_by      text,                            -- owner email
+  issued_by      text,  -- owner email
   issued_at      timestamptz not null default now(),
-  submit_ref     text,                            -- transfer reference the university enters when it claims payment
+  submit_ref     text,  -- transfer reference from the university
   submit_note    text,
   submitted_at   timestamptz,
   paid_method    text,
   paid_ref       text,
-  confirmed_by   text,                            -- owner email who confirmed receipt
+  confirmed_by   text,  -- owner email
   paid_at        timestamptz,
   created_at     timestamptz not null default now(),
   constraint invoices_status_check check (status in ('due','submitted','paid','void')),
@@ -45,7 +40,7 @@ alter table nazaha.invoices enable row level security;
 create index if not exists invoices_inst_idx   on nazaha.invoices(institution_id, status);
 create index if not exists invoices_period_idx on nazaha.invoices(institution_id, period_from);
 
--- Active students (distinct) who sat an exam in a period — the billing basis, matching nz_owner_overview.
+-- Distinct students who sat an exam in the period: the billing basis.
 create or replace function nazaha.active_students(p_institution uuid, p_from date, p_to date)
 returns integer language sql stable security definer set search_path = '' as $$
   select count(distinct ss.account_id)::int
@@ -56,7 +51,6 @@ returns integer language sql stable security definer set search_path = '' as $$
     and s.created_at >= p_from and s.created_at < (p_to + 1);
 $$;
 
--- 3a. Owner: set an institution's pricing and the transfer details students' university pays to.
 create or replace function public.nz_owner_set_billing(
   p_token text, p_institution uuid, p_model text, p_rate numeric, p_flat numeric, p_currency text, p_bank text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -77,7 +71,7 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- 3b. Owner: issue an invoice for a period. The amount is computed from usage, never passed in.
+-- The amount is computed from usage, never passed in.
 create or replace function public.nz_owner_issue_invoice(
   p_token text, p_institution uuid, p_from date, p_to date)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -97,7 +91,6 @@ begin
   return jsonb_build_object('id', v_id, 'amount', v_amount, 'basis_count', v_basis, 'currency', i.bill_currency);
 end $$;
 
--- 3c. Owner: confirm receipt of a transfer (marks an invoice paid). Records the confirmation; moves no money.
 create or replace function public.nz_owner_confirm_payment(
   p_token text, p_invoice uuid, p_method text, p_ref text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -114,7 +107,7 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- 3d. Owner: void an invoice issued by mistake. Paid invoices stay for the record.
+-- Paid invoices stay for the record.
 create or replace function public.nz_owner_void_invoice(p_token text, p_invoice uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_owner text;
@@ -127,7 +120,6 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- 3e. Owner: the whole billing picture — pricing, totals and every invoice.
 create or replace function public.nz_owner_billing(p_token text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_owner text;
@@ -152,7 +144,6 @@ begin
   );
 end $$;
 
--- 4a. University admin or dean: see this university's own invoices and how to pay.
 create or replace function public.nz_admin_invoices(p_token text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx; i nazaha.institutions;
@@ -173,7 +164,7 @@ begin
   );
 end $$;
 
--- 4b. University admin: claim an invoice as paid, with the transfer reference. The owner then confirms.
+-- The university claims payment; the owner then confirms it.
 create or replace function public.nz_admin_submit_payment(p_token text, p_invoice uuid, p_ref text, p_note text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx;
@@ -189,7 +180,6 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- 5. Grants: each function checks its own token; expose like the other panel functions.
 revoke all on function public.nz_owner_set_billing(text,uuid,text,numeric,numeric,text,text) from public;
 revoke all on function public.nz_owner_issue_invoice(text,uuid,date,date)                     from public;
 revoke all on function public.nz_owner_confirm_payment(text,uuid,text,text)                   from public;
@@ -205,26 +195,22 @@ grant execute on function public.nz_owner_billing(text)                         
 grant execute on function public.nz_admin_invoices(text)                                         to anon, authenticated;
 grant execute on function public.nz_admin_submit_payment(text,uuid,text,text)                    to anon, authenticated;
 
--- 6. Self-check: amount math, the active-students basis, and that a paid invoice cannot be voided.
---    All test rows are rolled back by raising CHECK_OK.
+-- Self-check: raises CHECK_OK on success, so every row it writes is rolled back.
 do $$
 declare v_inst uuid; v_basis int; v_amt numeric; v_ok boolean;
 begin
   insert into nazaha.institutions(code, name) values ('zz-bill-chk', 'Billing Check U') returning id into v_inst;
   update nazaha.institutions set bill_model = 'per_active', bill_rate = 2.50, bill_currency = 'JOD' where id = v_inst;
 
-  -- No sessions yet → basis 0.
   v_basis := nazaha.active_students(v_inst, current_date - 30, current_date);
   if v_basis <> 0 then raise exception 'CHK_BASIS %', v_basis; end if;
 
-  -- Amount is rate times basis.
   v_amt := round(10 * 2.50, 2);
   if v_amt <> 25.00 then raise exception 'CHK_AMT %', v_amt; end if;
 
   insert into nazaha.invoices(institution_id, period_from, period_to, model, rate, basis_count, amount, status)
   values (v_inst, current_date - 30, current_date, 'per_active', 2.50, 10, 25.00, 'paid');
 
-  -- A paid invoice must not void.
   update nazaha.invoices set status = 'void' where institution_id = v_inst and status <> 'paid';
   select exists(select 1 from nazaha.invoices where institution_id = v_inst and status = 'paid') into v_ok;
   if not v_ok then raise exception 'CHK_PAID_LOST'; end if;

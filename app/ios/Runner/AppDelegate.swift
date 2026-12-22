@@ -602,7 +602,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         URLSession.shared.dataTask(with: req) { _, resp, err in
             DispatchQueue.main.async {
                 let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-                if err != nil || code >= 500 || code == 0 { self.addEvent(type, detail) }
+                if err != nil || code >= 500 || code == 0 || code == 408 || code == 429 { self.addEvent(type, detail) }
                 done()
             }
         }.resume()

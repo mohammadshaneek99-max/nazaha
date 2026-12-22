@@ -104,7 +104,8 @@ class StudentController extends ChangeNotifier {
       native = await LockBridge.instance.state();
 
       await EventQueue.instance.add(s.account.id, await LockBridge.instance.drainEvents());
-      await EventQueue.instance.flush(s.account.id, s.token);
+      // A phone set to the wrong time would file its events under another exam.
+      if (ServerClock.synced) await EventQueue.instance.flush(s.account.id, s.token);
 
       final t0 = DateTime.now();
       Map<String, dynamic> res;
@@ -117,7 +118,9 @@ class StudentController extends ChangeNotifier {
           'p_screen_on': native.screenOn,
         }, const Duration(seconds: 8)) as Map);
         if (_isStale(s)) return;
+        final firstSync = !ServerClock.synced;
         ServerClock.sync(res['server_now'], rtt: DateTime.now().difference(t0));
+        if (firstSync) await EventQueue.instance.flush(s.account.id, s.token);
         _netFailures = 0;
         online = true;
         _stopBleFallback();
@@ -261,7 +264,11 @@ class StudentController extends ChangeNotifier {
         bleId: known?.bleId ?? 0,
       );
       native = await LockBridge.instance.state();
-      if (native.locked) _stopBleFallback();
+      if (native.locked) {
+        // The beacon says the exam is running, so leaving the app rings here too.
+        await LockBridge.instance.setRunning(true);
+        _stopBleFallback();
+      }
       if (_disposed) return;
       _updatePhase();
       notifyListeners();

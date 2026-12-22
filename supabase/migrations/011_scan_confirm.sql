@@ -1,9 +1,5 @@
--- =====================================================================
 -- 011: lock confirmation at check-in; screen-off is normal
---  1. After scanning, the proctor sees whether the phone actually locked (locked_now).
---  2. Screen-off is green on iOS too; a reboot mid-exam is caught at next launch
---     (boot_unlocked, red).
--- =====================================================================
+-- A reboot mid-exam is caught at the next launch (boot_unlocked), so screen-off can be green on iOS.
 
 create or replace function nazaha.student_status(ss nazaha.session_students, s nazaha.sessions)
 returns text language plpgsql stable set search_path = '' as $$

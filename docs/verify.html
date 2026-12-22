@@ -16,7 +16,7 @@
   h1{font-size:21px;margin:18px 0 6px}
   p{color:var(--muted);margin:0 0 18px;line-height:1.7}
   form{display:flex;gap:8px}
-  input{flex:1;font:inherit;font-size:17px;letter-spacing:2px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;direction:ltr;text-align:center;text-transform:uppercase}
+  input{flex:1;min-width:0;font:inherit;font-size:17px;letter-spacing:2px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;direction:ltr;text-align:center;text-transform:uppercase}
   input:focus{outline:2px solid var(--navy);outline-offset:1px}
   button{font:inherit;font-weight:600;background:var(--navy);color:#fff;border:0;border-radius:10px;padding:0 18px;cursor:pointer}
   .res{margin-top:20px;border-radius:12px;padding:16px;display:none}
@@ -54,8 +54,9 @@ async function check(code){
   try {
     const res = await fetch(`${URL_}/rest/v1/rpc/nz_verify_record`, {method:'POST',
       headers:{apikey:KEY, 'Content-Type':'application/json'}, body:JSON.stringify({p_code:code})});
+    if (!res.ok) throw new Error(res.status);
     const d = await res.json();
-    if (!d || !d.valid) {
+    if (!d.valid) {
       r.className = 'res bad';
       r.innerHTML = '<h2>الرمز غير صحيح</h2><div>ما في محضر بهذا الرمز. تأكد من الرمز، وإذا المحضر مطبوع بدون رمز صحيح فهو مش صادر من نزاهة.</div>';
       return;
@@ -72,7 +73,7 @@ async function check(code){
       <dt>المخالفات</dt><dd class="num">${d.violations}</dd>
       <dt>الأعذار</dt><dd class="num">${d.excused}</dd>
       <dt>الاعتراضات</dt><dd class="num">${d.appeals}</dd></dl>
-      <div class="note">الرمز لحاله مش كافي: ممكن حدا ينسخ رمز صحيح على ورقة معدّلة. قارن هاي الأرقام بالمحضر المطبوع، وإذا شكّيت باسم طالب، اطلب المحضر من لوحة الجامعة مباشرة. إذا اختلفت، يمكن صار تعديل بعد الطباعة (مثلاً قبول اعتراض) بتاريخ ${when(d.last_change)}، أو المحضر معدّل يدوياً. أسماء الطلاب ما بتظهر هون حفاظاً على خصوصيتهم.</div>`;
+      <div class="note">الرمز لحاله مش كافي: ممكن حدا ينسخ رمز صحيح على ورقة معدّلة. قارن هاي الأرقام بالمحضر المطبوع، وإذا شكّيت باسم طالب، اطلب المحضر من لوحة الجامعة مباشرة. إذا المحضر مطبوع لكلية وحدة، أرقامه بتكون أقل لأنه هاي الصفحة بتعرض الجلسة كاملة. غير هيك، إذا اختلفت الأرقام يمكن صار تعديل بعد الطباعة (مثلاً قبول اعتراض) بتاريخ ${when(d.last_change)}، أو المحضر معدّل يدوياً. أسماء الطلاب ما بتظهر هون حفاظاً على خصوصيتهم.</div>`;
   } catch {
     r.className = 'res bad'; r.innerHTML = '<h2>تعذّر الاتصال</h2><div>تأكد من الإنترنت وحاول مرة ثانية.</div>';
   }

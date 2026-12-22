@@ -114,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
           : LoginRoute.byNumber(institution: all.first.code, name: all.first.name));
       return;
     }
-    final picked = await showModalBottomSheet<({String code, String name})>(
+    final picked = await showModalBottomSheet<({String code, String name, bool microsoft})>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -167,6 +167,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Activation takes the student number only, never an address.
   void _activate(LoginRoute route) {
+    if (AppConfig.microsoftEnabled && AppConfig.universities.any((u) => u.code == route.institution && u.microsoft)) {
+      showInfo(context, 'طلاب جامعتك بيدخلوا بحساب مايكروسوفت، بدون تفعيل');
+      setState(() {
+        _form = null;
+        _otherWay = false;
+      });
+      return;
+    }
     final number = RegExp(r'^\d+$').hasMatch(_identifier) ? _identifier : null;
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => ActivateScreen(number: number, institution: route.institution)));

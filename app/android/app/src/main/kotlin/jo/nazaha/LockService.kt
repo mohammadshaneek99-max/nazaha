@@ -57,6 +57,7 @@ class LockService : Service() {
     private var awakeUntilMs = 0L
     @Volatile private var destroyed = false
     private var serverOffsetMs = 0L
+    private var clockKnown = false
 
     private val beat = Runnable { heartbeat() }
 
@@ -295,7 +296,8 @@ class LockService : Service() {
 
     private fun heartbeat() {
         val token = store.token ?: return
-        flushEvents()
+        // A phone set to the wrong time would file its events under another exam.
+        if (clockKnown) flushEvents()
         try {
             val body = JSONObject()
                 .put("p_token", token)
@@ -307,7 +309,13 @@ class LockService : Service() {
             if (code in 200..299) {
                 val res = JSONObject(txt)
                 val server = parseIso(res.optString("server_now", ""))
-                if (server > 0) serverOffsetMs = server - System.currentTimeMillis()
+                if (server > 0) {
+                    serverOffsetMs = server - System.currentTimeMillis()
+                    if (!clockKnown) {
+                        clockKnown = true
+                        flushEvents()
+                    }
+                }
                 val s = res.optJSONObject("session")
                 val sid = store.sessionId
                 val bleOnly = sid == null || sid.startsWith("ble-")

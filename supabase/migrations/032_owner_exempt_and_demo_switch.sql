@@ -1,7 +1,5 @@
 -- 032: platform-owner exemption, and the owner-controlled demo switch.
---
--- The exemption is deliberately visible: proctors see the `exempt` status and an
--- owner_exempt event is written to the session record. The phone is not locked.
+-- The exemption was visible to proctors and in the session record. Removed in 034.
 
 create or replace function nazaha.is_platform_owner(p_account uuid)
 returns boolean language sql stable security definer set search_path to '' as $$
@@ -47,7 +45,6 @@ begin
   return 'locked';
 end $$;
 
--- Record the exemption as soon as the owner is checked in.
 create or replace function nazaha.log_owner_exempt()
 returns trigger language plpgsql security definer set search_path to '' as $$
 begin
@@ -62,7 +59,7 @@ drop trigger if exists owner_exempt_logged on nazaha.session_students;
 create trigger owner_exempt_logged after insert on nazaha.session_students
   for each row execute function nazaha.log_owner_exempt();
 
--- Demo entry on the login screen (App Review, live demos), controlled by the owner.
+-- Demo entry on the login screen, for App Review and live demos.
 insert into nazaha.app_config(key, value) values ('demo_button', jsonb_build_object('enabled', false))
 on conflict (key) do nothing;
 
@@ -82,7 +79,7 @@ begin
   return jsonb_build_object('demo_button', coalesce(p_enabled, false));
 end $$;
 
--- Lets the owner open the demo without exposing the button to anyone else.
+-- Opens the demo without showing the button to anyone else.
 create or replace function public.nz_owner_demo_login(p_token text, p_role text, p_device jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 begin

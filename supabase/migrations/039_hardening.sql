@@ -1,8 +1,6 @@
--- Fixes from the four-angle review of 2026-12-22 (cheating student, attacker, web panel, exam hall).
--- Apply after 038. App build 27 keeps working: every existing signature is unchanged.
---
--- Rollback: restore the replaced functions from 001-038, then drop the columns, table column and
--- constraints added here. No existing data is removed except expired sign-in attempts.
+-- 039: proctor warnings, event ids, power-off approval and stricter sign-in limits
+-- Existing signatures are unchanged. Rollback: restore the functions from 001-038, then drop the
+-- columns and constraints added here.
 
 create or replace function nazaha._patch(p_fn regprocedure, p_from text, p_to text) returns void
 language plpgsql set search_path = '' as $$
@@ -12,7 +10,7 @@ begin
   execute replace(d, p_from, p_to);
 end $$;
 
--- ================================================================ data
+-- Data
 
 alter table nazaha.session_students
   add column warning text check (warning in
@@ -33,7 +31,7 @@ alter table nazaha.events add constraint events_source_check
 
 alter table nazaha.login_attempts add column ip text;
 
--- ================================================================ status
+-- Status
 
 -- Amber: the proctor should look, nobody is accused.
 create or replace function nazaha.status_rank(p text)
@@ -93,7 +91,7 @@ begin
   return 'locked';
 end $$;
 
--- ================================================================ student phone
+-- Student phone
 
 create or replace function public.nz_student_state(
   p_token text, p_battery int default null, p_status text default null, p_locked boolean default false, p_screen_on boolean default true)
@@ -222,7 +220,7 @@ returns int language sql immutable set search_path = '' as $$
 $$;
 revoke all on function nazaha.alert_weight(text) from public, anon, authenticated;
 
--- What the beacon says about the screen counts when the phone has lost the internet.
+-- Without internet, the beacon decides whether the screen is on.
 select nazaha._patch('public.nz_ble_seen(text,uuid,jsonb)'::regprocedure,
   $a$    screen_on = (items.f & 2) = 2,
     state = case when ss.state = 'powered_off' then 'checked_in' else ss.state end$a$,
@@ -231,7 +229,7 @@ select nazaha._patch('public.nz_ble_seen(text,uuid,jsonb)'::regprocedure,
                        then case when (items.f & 2) = 2 then 'screen_on' else 'screen_off' end else ss.last_status end,
     state = case when ss.state = 'powered_off' and ss.power_approved_at is null then 'checked_in' else ss.state end$b$);
 
--- ================================================================ hall
+-- Hall
 
 -- Two proctors scanning together must not hand out the same Bluetooth number.
 select nazaha._patch('nazaha.do_checkin(nazaha.ctx,nazaha.sessions,uuid,text)'::regprocedure,
@@ -339,7 +337,7 @@ begin
   execute n;
 end $patch$;
 
--- ================================================================ accounts
+-- Accounts
 
 -- An admin who has not passed two-step verification acts as a plain proctor: only halls they joined.
 select nazaha._patch('nazaha.auth(text,text[])'::regprocedure,
@@ -349,7 +347,7 @@ select nazaha._patch('nazaha.auth(text,text[])'::regprocedure,
   end if;
   return r;$b$);
 
--- Counted per account and address, so a classmate cannot lock somebody else out from another place;
+-- Counted per account and address, so a classmate cannot lock somebody out from another place;
 -- a high total per account still stops guessing from many addresses.
 create or replace function nazaha.client_ip()
 returns text language plpgsql stable set search_path = '' as $$
@@ -395,7 +393,7 @@ select nazaha._patch('public.nz_admin_upsert_staff(text,uuid,text,text,text,text
 select nazaha._patch('public.nz_admin_2fa_reset(text,uuid)'::regprocedure,
   $a$and role = 'admin')$a$, $b$and role in ('admin','dean'))$b$);
 
--- The phone names itself; nothing in that name may reach a web page as markup.
+-- The phone names itself; that name must not reach a web page as markup.
 select nazaha._patch('nazaha.issue_login(uuid,jsonb)'::regprocedure,
   $a$left(p_device->>'model', 120), left(p_device->>'app_version', 40)$a$,
   $b$left(regexp_replace(p_device->>'model', '[<>"''&`]', '', 'g'), 120), left(regexp_replace(p_device->>'app_version', '[<>"''&`]', '', 'g'), 40)$b$);
@@ -409,7 +407,7 @@ select nazaha._patch('public.nz_delete_account(text)'::regprocedure,
   delete from nazaha.medical_exceptions where account_id = c.account_id;
   update nazaha.auth_sessions set revoked_at = now() where account_id = c.account_id$b$);
 
--- ================================================================ demo
+-- Demo
 
 -- Old demo halls keep their proctor alive through a foreign key, so they go first.
 create or replace function nazaha.purge_demo()

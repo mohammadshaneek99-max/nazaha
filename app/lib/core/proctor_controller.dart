@@ -20,6 +20,9 @@ class HallStudent {
   final String status;
   final int? battery;
   final bool violation;
+
+  /// The alert nobody has decided on. After the end [status] is `finished` for everyone.
+  final String? openAlert;
   final bool hasMedical;
 
   /// Signed in on another phone shortly before check-in.
@@ -37,6 +40,7 @@ class HallStudent {
         status = j['status'] as String,
         battery = (j['battery'] as num?)?.toInt(),
         violation = j['violation'] == true,
+        openAlert = j['open_alert'] as String?,
         hasMedical = j['has_medical'] == true,
         newPhone = j['new_phone'] == true,
         lockedNow = j['locked_now'] == true;

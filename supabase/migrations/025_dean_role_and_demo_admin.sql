@@ -1,10 +1,9 @@
 -- 025: faculty-scoped `dean` role, and a read-only demo admin sign-in
 
--- 1. New role
 alter table nazaha.accounts drop constraint accounts_role_check;
 alter table nazaha.accounts add constraint accounts_role_check check (role in ('student','proctor','admin','dean'));
 
--- 2. Targeted patches to existing functions; nazaha._patch fails loudly if the anchor text is missing.
+-- Edits a live function in place; fails if the anchor text is missing.
 create or replace function nazaha._patch(p_fn regprocedure, p_from text, p_to text) returns void
 language plpgsql set search_path to '' as $$
 declare d text;
@@ -38,7 +37,7 @@ select nazaha._patch('public.nz_admin_list(text,text,text,integer)'::regprocedur
         and a.deleted_at is null$a$, $b$a.institution_id = c.institution_id and a.role in ('proctor','admin','dean')
         and a.deleted_at is null$b$);
 
--- 3. Demo admin is read-only.
+-- The demo admin is read-only.
 create or replace function nazaha.deny_demo_write(c nazaha.ctx) returns void
 language plpgsql stable security definer set search_path to '' as $$
 begin
@@ -77,7 +76,7 @@ end $$;
 revoke all on function public.nz_demo_admin_login(jsonb) from public, anon, authenticated;
 grant execute on function public.nz_demo_admin_login(jsonb) to anon, authenticated;
 
--- 4. Reports: admins see the institution, deans only their faculty's students.
+-- Admins see the institution, deans only their faculty's students.
 create or replace function nazaha.scope_faculty(c nazaha.ctx) returns text
 language sql stable security definer set search_path to '' as $$
   select case when c.role = 'dean' then (select coalesce(faculty,'') from nazaha.accounts where id = c.account_id) end

@@ -1,8 +1,4 @@
--- Two protections against signing in as somebody else. Neither adds a step in the exam hall.
---  1. The proctor is told when a student signed in on another phone shortly before the exam.
---  2. Activation codes are random, single-use and expire; the server makes them, not the university.
--- The no-phone form can show the student's name before anything is recorded.
---
+-- 038: new-phone flag for the proctor, and random single-use activation codes
 -- Rollback: re-run nz_mark_no_device, do_checkin, nz_session_state, nz_admin_session_detail (015-035),
 -- nz_activate (007), nz_admin_import_students and nz_admin_set_student (004), nz_app_config (032),
 -- then drop the two columns and the functions that are new here.
@@ -10,9 +6,8 @@
 alter table nazaha.session_students add column new_phone boolean not null default false;
 alter table nazaha.accounts add column verify_code_expires_at timestamptz;
 
--- ---------------------------------------------------------------- check-in
+-- Check-in
 
--- Signed in less than three days ago after having used another sign-in before.
 -- A first sign-in is not flagged, or every new student would be.
 create or replace function nazaha.is_new_phone(p_device uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -102,9 +97,9 @@ begin
   end loop;
 end $patch$;
 
--- ---------------------------------------------------------------- activation codes
+-- Activation codes
 
--- 10 characters from 32 that cannot be confused with each other (no 0/O, 1/I): 50 random bits.
+-- 50 random bits, without 0/O and 1/I.
 create or replace function nazaha.new_activation_code()
 returns text language sql volatile set search_path = '' as $$
   select string_agg(substr('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', (get_byte(b, i) & 31) + 1, 1), '' order by i)
@@ -113,8 +108,8 @@ $$;
 revoke all on function nazaha.new_activation_code() from public, anon, authenticated;
 
 -- Codes are returned once, for printing, and stored only as a hash.
---   p_account_id null: up to 500 students who have neither a password nor a live code; call until empty.
---   p_account_id set:  a fresh code for one student, which also ends the old password and sign-in.
+-- Without p_account_id: up to 500 students who have no password and no live code; call until empty.
+-- With it: a fresh code for one student, which also ends the old password and sign-in.
 create or replace function public.nz_admin_issue_codes(p_token text, p_account_id uuid default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx; r record; v_code text; v_out jsonb := '[]'::jsonb; v_until timestamptz := now() + interval '14 days';
