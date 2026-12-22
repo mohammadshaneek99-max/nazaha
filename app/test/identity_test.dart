@@ -65,7 +65,7 @@ void main() {
   });
 
   testWidgets('a recently changed phone is announced', (t) async {
-    await _open(t, StudentFoundScreen(controller: _FakeController(), student: {..._student, 'new_phone': true}));
+    await _open(t, StudentFoundScreen(controller: _FakeController(), student: const {..._student, 'new_phone': true}));
     expect(find.textContaining('جوال جديد'), findsOneWidget);
   });
 

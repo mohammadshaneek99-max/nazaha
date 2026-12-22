@@ -45,9 +45,9 @@ class NewPhoneNotice extends StatelessWidget {
   const NewPhoneNotice({super.key});
 
   @override
-  Widget build(BuildContext context) => NzCard(
+  Widget build(BuildContext context) => const NzCard(
         borderColor: Nz.amber,
-        child: const Row(children: [
+        child: Row(children: [
           Icon(Icons.phonelink_setup_rounded, color: Nz.amber),
           SizedBox(width: 12),
           Expanded(
