@@ -1,16 +1,33 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nazaha/config.dart';
 import 'package:nazaha/ui/auth/login_screen.dart';
+import 'package:nazaha/ui/theme.dart';
 import 'package:nazaha/ui/widgets.dart';
 
 void main() {
+  // The default test font is far wider and taller than the real one.
+  setUpAll(() async {
+    final font = FontLoader('Plex');
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      final bytes = File('assets/fonts/IBMPlexSansArabic-$w.ttf').readAsBytesSync();
+      font.addFont(Future.value(ByteData.view(bytes.buffer)));
+    }
+    await font.load();
+  });
+
   Future<void> open(WidgetTester t) async {
     t.view.physicalSize = const Size(1179, 2556);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     addTearDown(() => AppConfig.microsoftEnabled = false);
-    await t.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await t.pumpWidget(MaterialApp(
+      theme: Nz.theme(),
+      home: const Directionality(textDirection: TextDirection.rtl, child: LoginScreen()),
+    ));
     await t.pump(const Duration(seconds: 1));
   }
 

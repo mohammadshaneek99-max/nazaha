@@ -430,7 +430,9 @@ class _Header extends StatelessWidget {
           SafeArea(
             bottom: false,
             child: LayoutBuilder(
-              builder: (context, box) => Center(
+              builder: (context, box) => FittedBox(
+                // While the keyboard slides in, the outgoing layout shrinks with the space it has.
+                fit: BoxFit.scaleDown,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
                   child: box.maxHeight < 230
