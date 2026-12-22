@@ -37,9 +37,11 @@ void main() {
     expect(find.text('الدخول بحساب مايكروسوفت'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     await t.tap(find.text('طريقة ثانية للدخول'));
+    await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(TextField), findsOneWidget);
     await t.tap(find.text('رجوع لحساب مايكروسوفت'));
+    await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(TextField), findsNothing);
     await t.pumpWidget(const SizedBox());
