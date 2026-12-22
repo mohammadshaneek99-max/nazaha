@@ -1,5 +1,24 @@
 -- One login for every university: the app sends the typed address and learns how that university signs in.
 -- Rollback: drop function public.nz_login_route(text); drop table nazaha.university_domains;
+--   alter table nazaha.institutions drop column login_method;
+
+-- How students of a joined university sign in. Having a Microsoft tenant is not enough to assume it.
+alter table nazaha.institutions add column login_method text not null default 'password'
+  check (login_method in ('microsoft', 'password'));
+update nazaha.institutions set login_method = 'microsoft' where cardinality(ms_tenant_ids) > 0;
+
+-- A university added from the owner panel with a Microsoft tenant signs in with Microsoft.
+do $patch$
+declare d text; n text;
+begin
+  d := pg_get_functiondef('public.nz_owner_create_institution(text,text,text,text,text,boolean)'::regprocedure);
+  n := replace(replace(d, 'ms_domains, ms_auto_enroll)', 'ms_domains, ms_auto_enroll, login_method)'),
+    'coalesce(p_auto_enroll, true))', 'coalesce(p_auto_enroll, true), case when v_tenant is null then ''password'' else ''microsoft'' end)');
+  if n not like '%ms_auto_enroll, login_method)%' or n not like '%''microsoft'' end)%' then
+    raise exception 'patch did not apply to nz_owner_create_institution';
+  end if;
+  execute n;
+end $patch$;
 
 -- Known universities, so an address from one that has not joined gets a clear answer.
 -- Listing here grants nothing: signing in still needs a row in nazaha.institutions.
@@ -211,7 +230,7 @@ begin
       'status', 'joined',
       'institution', i.code,
       'name', i.name,
-      'method', case when cardinality(i.ms_tenant_ids) > 0 then 'microsoft' else 'password' end,
+      'method', i.login_method,
       'tenant', i.ms_tenant_ids[1]);
   end if;
 

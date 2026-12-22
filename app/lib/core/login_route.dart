@@ -12,9 +12,9 @@ class LoginRoute {
 
   const LoginRoute({required this.institution, this.name, required this.method, required this.tenant});
 
-  /// The university this build was made for; used by the number form and by servers without routing.
-  factory LoginRoute.builtIn(LoginMethod method) =>
-      LoginRoute(institution: AppConfig.institution, method: method, tenant: AppConfig.msTenant);
+  /// Number-and-password sign-in; without a [name] it is the university this build was made for.
+  factory LoginRoute.byNumber({String institution = AppConfig.institution, String? name}) =>
+      LoginRoute(institution: institution, name: name, method: LoginMethod.password, tenant: AppConfig.msTenant);
 
   factory LoginRoute.fromJson(Map<String, dynamic> j) {
     if (j['status'] != 'joined') {

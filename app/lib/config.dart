@@ -33,9 +33,19 @@ class AppConfig {
 
   static bool get showDemo => institution == 'demo' || demoButton;
 
+  /// Joined universities, for students who sign in by number and have no university address.
+  static List<({String code, String name})> universities = const [];
+
   /// Applies server config; malformed values are ignored rather than trusted.
   static void applyRemote(Map<String, dynamic> j) {
     demoButton = j['demo_button'] == true;
+    final u = j['universities'];
+    if (u is List) {
+      universities = [
+        for (final x in u)
+          if (x is Map && x['code'] is String && x['name'] is String) (code: x['code'] as String, name: x['name'] as String),
+      ];
+    }
     final m = j['microsoft'];
     if (m is! Map) return;
     final id = m['client_id'], t = m['tenant'];

@@ -15,7 +15,9 @@ import 'package:nazaha/core/student_controller.dart';
 import 'package:nazaha/ui/auth/login_screen.dart';
 import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
 import 'package:nazaha/ui/proctor/live_view.dart';
+import 'package:nazaha/ui/proctor/no_device_screen.dart';
 import 'package:nazaha/ui/proctor/proctor_home.dart';
+import 'package:nazaha/ui/proctor/scan_screen.dart';
 import 'package:nazaha/ui/student/locked_screen.dart';
 import 'package:nazaha/ui/student/student_home.dart';
 import 'package:nazaha/ui/theme.dart';
@@ -147,7 +149,7 @@ void main() {
       ..students = [
         HallStudent.fromJson(st('2', 'سارة الطالبة', '2022118', 'A2', 'screen_opened', 64)),
         HallStudent.fromJson(st('3', 'خالد يوسف', '2023104', 'B7', 'unseen', 88)),
-        HallStudent.fromJson(st('1', 'محمد الطالب', '2021453', 'A1', 'asleep', 80)),
+        HallStudent.fromJson({...st('1', 'محمد الطالب', '2021453', 'A1', 'asleep', 80), 'identity_ok': false}),
       ]
       ..redCount = 1;
     c.presence
@@ -213,6 +215,23 @@ void main() {
       ..feed(2, -64)
       ..feed(1, -74);
     await _shot(t, HallScanScreen(controller: c, radar: demoRadar(), startScan: false), '9_hall_scan');
+  });
+
+  testWidgets('identity gate', (t) async {
+    SessionStore.instance.current = _session('proctor');
+    await _shot(
+      t,
+      StudentFoundScreen(controller: ProctorController('s1'), student: const {
+        'account_id': '1', 'full_name': 'محمد الطالب', 'university_number': '2021453',
+        'faculty': 'كلية الهندسة', 'seat': 'A1', 'new_phone': true, 'identity_ok': false,
+      }),
+      '11_identity_gate',
+    );
+  });
+
+  testWidgets('no device', (t) async {
+    SessionStore.instance.current = _session('proctor');
+    await _shot(t, NoDeviceScreen(controller: ProctorController('s1')), '12_no_device');
   });
 
   testWidgets('device finder', (t) async {

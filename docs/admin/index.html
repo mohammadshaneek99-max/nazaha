@@ -267,6 +267,7 @@ const CFG = {
   key: 'sb_publishable_K8YPHAg4TvQguB7V8s_tSg_DEQ5eZX0',
 };
 const ERR = {
+  NZ_USE_UNIVERSITY_LOGIN:'طلاب جامعتك بيدخلوا بحسابهم الجامعي، ما بيحتاجوا أكواد', NZ_IN_EXAM:'الطالب بامتحان هلأ. استنى لحد ما يخلص',
   NZ_BAD_LOGIN:'البيانات غير صحيحة', NZ_RATE:'محاولات كثيرة، حاول بعد 15 دقيقة', NZ_AUTH:'انتهت الجلسة',
   NZ_FORBIDDEN:'هذه اللوحة للمدير فقط', NZ_WEAK_PASSWORD:'كلمة المرور 8 أحرف على الأقل', NZ_NOT_FOUND:'غير موجود',
   NZ_BAD_DURATION:'المدة بين 5 و 480 دقيقة', NZ_SELF_LOCKOUT:'لا يمكنك إيقاف حسابك', NZ_NETWORK:'تعذّر الاتصال',
@@ -425,7 +426,7 @@ const ago = iso => {
   if (s < 86400) return `قبل ${Math.floor(s/3600)} س`; return `قبل ${Math.floor(s/86400)} يوم`;
 };
 const EVFEED = {exit_attempt:['طلع من التطبيق','red'],screen_opened:['فتح جواله','red'],boot_unlocked:['شغّل جواله بدون حجز','red'],
-  lock_failed:['فشل القفل','red'],shutdown:['طفّى جواله','red'],sweep_detected:['رُصد جهاز قريب','red'],power_request:['طلب إطفاء الجهاز','amber'],
+  lock_failed:['فشل القفل','red'],shutdown:['طفّى جواله','red'],sweep_detected:['رُصد جهاز قريب','red'],identity_mismatch:['مش نفس الشخص اللي بالهوية','red'],power_request:['طلب إطفاء الجهاز','amber'],
   decision_violation:['سُجّلت مخالفة','red'],decision_excuse:['قُبل عذر','navy'],decision_clear_violation:['أُلغيت مخالفة','navy'],
   decision_release:['أُخرج من الامتحان','navy'],decision_reactivate:['أُعيد تفعيله','navy'],decision_approve_power:['وافق على الإطفاء','navy'],decision_deny_power:['رفض الإطفاء','navy']};
 function liveCard(s){
@@ -498,7 +499,7 @@ async function overview(){
 
 const STATUS = {locked:['الشاشة شغّالة','amber'],asleep:['الشاشة مطفأة','green'],asleep_check:['الشاشة مطفأة، تحقّق منه','amber'],ready:['تم المسح','green'],violation:['مخالفة مسجّلة','red'],
   exit_attempt:['طلع من التطبيق','red'],screen_opened:['فتح جواله','red'],not_locked:['خارج نزاهة','red'],offline:['انقطع الاتصال','red'],unlocked_boot:['اشتغل الجهاز بدون حجز','red'],
-  device_detected:['تم رصد جهاز','red'],unexpected_shutdown:['أُطفئ بدون إذن','red'],power_requested:['يطلب إطفاء الجهاز','amber'],unseen:['جهازه ما ظهر قريب','amber'],
+  device_detected:['تم رصد جهاز','red'],identity_mismatch:['مش نفس الشخص','red'],unexpected_shutdown:['أُطفئ بدون إذن','red'],power_requested:['يطلب إطفاء الجهاز','amber'],unseen:['جهازه ما ظهر قريب','amber'],
   powered_off:['مطفأ بإذن',''],battery_dead:['نفدت البطارية',''],no_device:['بلا جهاز',''],finished:['انتهى','']};
 const chip = s => { const [t,c] = STATUS[s] || [s,'']; return `<span class="chip ${c}">${t}</span>`; };
 
@@ -519,7 +520,7 @@ async function sessionDetail(id){
       const last = x.last_seen, a = last ? Math.round((Date.now()+serverSkew-new Date(last).getTime())/1000) : null;
       const ageCls = a==null?'':a>90?'old':a>40?'mid':'';
       return `<tr style="cursor:pointer" onclick="studentProfile('${x.account_id}')">
-        <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}</td>
+        <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}${idChips(x)}</td>
         <td class="muted num">${esc(x.university_number||'—')}</td>
         <td class="muted">${esc(x.seat || '—')}</td>
         <td>${chip(x.status)}</td>
@@ -540,6 +541,7 @@ async function sessionDetail(id){
         ${nRed?`<span class="pill red"><b class="num">${nRed}</b> يحتاج تدخّل</span>`:''}
         ${nAmber?`<span class="pill amber"><b class="num">${nAmber}</b> تحقّق</span>`:''}
         ${nGrey?`<span class="pill"><b class="num">${nGrey}</b> بلا جهاز/مطفأ</span>`:''}
+        ${all.some(x=>x.identity_ok===false)?`<span class="pill amber"><b class="num">${all.filter(x=>x.identity_ok===false).length}</b> هوية مش مؤكدة</span>`:''}
         <span class="pill green"><b class="num">${nOk}</b> سليم</span>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
@@ -554,7 +556,9 @@ async function sessionDetail(id){
   clearInterval(timer);
   timer = setInterval(() => !$('#dlg').open && document.querySelector('.strip') && render(), 5000);
 }
-const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','unexpected_shutdown'].includes(s)?0
+// Facts the exams office reviews after the exam: identity never confirmed, or a phone that changed just before it.
+const idChips = x => `${x.identity_ok===false?' <span class="chip amber" style="font-size:11px">الهوية مش مؤكدة</span>':''}${x.new_phone?' <span class="chip amber" style="font-size:11px">جوال جديد</span>':''}`;
+const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','identity_mismatch','unexpected_shutdown'].includes(s)?0
   :['power_requested','unseen','asleep_check'].includes(s)?1:['no_device','powered_off','battery_dead'].includes(s)?2:3);
 
 // ===================== Student profile =====================
@@ -718,17 +722,49 @@ async function students(q=''){
       <td>${s.medical_note?`<span class="chip amber" title="${esc(s.medical_note)}">استثناء طبي</span>`:''}</td>
       <td style="white-space:nowrap"><button class="btn ghost sm" onclick="studentProfile('${s.id}')">الملف</button>
       <button class="btn ghost sm" onclick='medicalDialog(${esc(JSON.stringify(s))})'>طبي</button>
-      ${s.activated?`<button class="btn ghost sm" onclick="resetStudent('${s.id}')">إعادة تفعيل</button>`:''}</td></tr>`).join('');
-    $('#main').innerHTML = header('الطلاب', 'اضغط اسم الطالب لفتح ملفه الكامل. استورد القائمة من ملف CSV', `<button class="btn" onclick="importDialog()">استيراد CSV</button>`) +
+      ${s.activated?`<button class="btn ghost sm" onclick="reissueCode('${s.id}')">كود جديد</button>`:''}</td></tr>`).join('');
+    $('#main').innerHTML = header('الطلاب', 'اضغط اسم الطالب لفتح ملفه الكامل. استورد القائمة من ملف CSV', `<button class="btn" onclick="importDialog()">استيراد CSV</button><button class="btn ghost" onclick="issueCodes()">أكواد التفعيل</button>`) +
       `<div class="toolbar"><input id="sq" placeholder="بحث بالرقم أو الاسم" value="${esc(q)}"></div>` +
       (rows ? `<table><thead><tr><th>الاسم</th><th>الرقم</th><th>الكلية</th><th>الحساب</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا يوجد طلاب</div>');
     const sq = $('#sq'); sq.focus(); sq.setSelectionRange(q.length, q.length);
     sq.addEventListener('input', () => { clearTimeout(sq._t); sq._t = setTimeout(() => students(sq.value.trim()), 350); });
   } catch(e) { $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
 }
-async function resetStudent(id){
-  if (!confirm('سيُطلب من الطالب التفعيل من جديد برمز التفعيل. متابعة؟')) return;
-  try { await api('nz_admin_set_student', {p_account_id:id, p_reset_password:true}); toast('تم'); students($('#sq')?.value || ''); } catch(e) { toast(errMsg(e)); }
+// Codes are shown once: the server keeps only a hash, so a lost file means issuing new ones.
+function saveCodes(codes, until){
+  // A leading = + - @ would run as a formula when the file is opened in Excel.
+  const cell = v => { const t = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(t) ? "'" + t : t).replace(/"/g,'""')}"`; };
+  const lines = [['الرقم الجامعي','الاسم','الكلية','كود التفعيل','صالح حتى'],
+    ...codes.map(c => [c.number, c.name, c.faculty, c.code, until.slice(0,10)])].map(r => r.map(cell).join(','));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'}));
+  a.download = `nazaha-codes-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function issueCodes(){
+  if (!confirm('رح نطلّع كود لكل طالب ما فعّل حسابه وما معه كود شغّال. الملف بينزل مرة وحدة، وكل كود بيشتغل مرة وبينتهي بعد 14 يوم. متابعة؟')) return;
+  const all = []; let until = '', failed = false;
+  try {
+    for (;;) {
+      const r = await api('nz_admin_issue_codes', {});
+      if (!r.codes.length) break;
+      all.push(...r.codes); until = r.expires_at; toast(`جارٍ... ${all.length}`);
+    }
+  } catch(e) { failed = true; toast(errMsg(e)); }
+  // Codes already issued are saved even if a later batch failed; they cannot be fetched again.
+  if (all.length) { saveCodes(all, until); toast(`نزل ملف فيه ${all.length} كود. سلّم كل طالب كوده بعد ما تشوف هويته، وبعدها احذف الملف`); }
+  else if (!failed) toast('كل الطلاب مفعّلين أو معهم أكواد شغّالة');
+}
+async function reissueCode(id){
+  if (!confirm('كلمة مرور الطالب الحالية بتتوقف وبيطلع من جواله، وبنعطيه كود جديد. تأكدت من هويته؟')) return;
+  try {
+    const r = await api('nz_admin_issue_codes', {p_account_id:id}), c = r.codes[0], d = $('#dlg');
+    $('#dlgBody').innerHTML = `<h3>كود التفعيل</h3><p class="muted" style="margin:0">${esc(c.name)} · <span class="num">${esc(c.number)}</span></p>
+      <p class="num" dir="ltr" style="font-size:28px;font-weight:700;text-align:center;letter-spacing:2px;margin:18px 0">${esc(c.code)}</p>
+      <p class="muted" style="margin:0;line-height:1.7">ما بيظهر مرة ثانية. بيشتغل مرة وحدة وبينتهي بعد 14 يوم.</p>
+      <div class="actions"><button class="btn" value="cancel" formnovalidate>تمام</button></div>`;
+    d.showModal(); students($('#sq')?.value || '');
+  } catch(e) { toast(errMsg(e)); }
 }
 function medicalDialog(s){
   const d = $('#dlg'), b = $('#dlgBody');
@@ -760,8 +796,8 @@ function parseCsv(text){
 function importDialog(){
   const d = $('#dlg'), b = $('#dlgBody');
   b.innerHTML = `<h3>استيراد الطلاب</h3>
-    <p class="muted" style="margin:0 0 8px;line-height:1.7">ملف CSV بالأعمدة بالترتيب:<br><span class="num">number, name, faculty, email, verify_code</span><br>
-    رمز التفعيل (verify_code) يستخدمه الطالب أول مرة، مثل الرقم الوطني. البريد يلزم للدخول بحساب الجامعة.</p>
+    <p class="muted" style="margin:0 0 8px;line-height:1.7">ملف CSV بالأعمدة بالترتيب:<br><span class="num">number, name, faculty, email</span><br>
+    البريد يلزم للدخول بحساب الجامعة. أكواد التفعيل بيطلّعها نزاهة لحاله من زر «أكواد التفعيل».</p>
     <input id="iFile" type="file" accept=".csv,text/csv" style="padding-top:8px">
     <div class="err" id="iErr"></div>
     <div class="actions"><button class="btn" id="iGo">استيراد</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
@@ -770,7 +806,7 @@ function importDialog(){
     const f = $('#iFile').files[0]; if (!f) return;
     let rows = parseCsv(await f.text());
     if (rows.length && !/^\d/.test(rows[0][0].trim())) rows = rows.slice(1); // skip header row
-    const data = rows.map(r => ({number:r[0]?.trim(), name:r[1]?.trim(), faculty:r[2]?.trim(), email:r[3]?.trim(), verify_code:r[4]?.trim()}));
+    const data = rows.map(r => ({number:r[0]?.trim(), name:r[1]?.trim(), faculty:r[2]?.trim(), email:r[3]?.trim()}));
     $('#iGo').disabled = true;
     try {
       let n = 0, u = 0;
@@ -1084,7 +1120,7 @@ async function refreshAppealCount(){
   try { const n = (await api('nz_admin_appeals', {p_status:'pending'})).length;
     const b = $('#apCount'); b.textContent = n; b.classList.toggle('hidden', !n); } catch {}
 }
-const EVA = {exit_attempt:'طلع من التطبيق', screen_opened:'فتح جواله', boot_unlocked:'شغّل جواله بدون حجز', sweep_detected:'رُصد جهاز قريب منه',
+const EVA = {exit_attempt:'طلع من التطبيق', screen_opened:'فتح جواله', boot_unlocked:'شغّل جواله بدون حجز', sweep_detected:'رُصد جهاز قريب منه', identity_mismatch:'مش نفس الشخص اللي بالهوية',
   lock_failed:'فشل القفل', shutdown:'طفّى جواله', decision_violation:'سُجّلت مخالفة', decision_excuse:'قُبل عذر', decision_clear_violation:'أُلغيت المخالفة'};
 async function appeals(){
   try {
@@ -1191,8 +1227,8 @@ async function printRecord(id){
     <div class="sum"><div><b class="num">${st.length}</b>طالب مسجّل</div><div><b class="num">${st.length - viol - nod}</b>بدون مخالفة</div>
       <div><b class="num">${viol}</b>مخالفة مسجّلة</div><div><b class="num">${exc}</b>عذر مقبول</div><div><b class="num">${nod}</b>بلا جهاز</div></div>
     <h2>ثالثاً: كشف الطلاب</h2>
-    <table><thead><tr><th>#</th><th>اسم الطالب</th><th>الرقم الجامعي</th><th>المقعد</th><th>النتيجة</th></tr></thead><tbody>
-    ${st.map((x,i) => { const [t,c] = FINAL(x); return `<tr><td class="num">${i+1}</td><td>${esc(x.full_name)}</td><td class="num">${esc(x.university_number || '—')}</td><td>${esc(x.seat || '—')}</td><td class="${c}">${t}</td></tr>`; }).join('') || '<tr><td colspan="5">لا يوجد طلاب</td></tr>'}
+    <table><thead><tr><th>#</th><th>اسم الطالب</th><th>الرقم الجامعي</th><th>المقعد</th><th>الهوية</th><th>النتيجة</th></tr></thead><tbody>
+    ${st.map((x,i) => { const [t,c] = FINAL(x); return `<tr><td class="num">${i+1}</td><td>${esc(x.full_name)}</td><td class="num">${esc(x.university_number || '—')}</td><td>${esc(x.seat || '—')}</td><td>${x.identity_ok===false?'لم تؤكد':x.identity_ok?'مؤكدة':'—'}</td><td class="${c}">${t}</td></tr>`; }).join('') || '<tr><td colspan="6">لا يوجد طلاب</td></tr>'}
     </tbody></table>
     <h2>رابعاً: سجل الأحداث</h2>
     <table><thead><tr><th>الوقت</th><th>الحدث</th><th>الطالب</th><th>بواسطة</th></tr></thead><tbody>
@@ -1209,7 +1245,7 @@ async function printRecord(id){
 
 // ===================== Reports =====================
 let lastReport = null;
-const EVSHORT = {exit_attempt:'خروج من التطبيق',screen_opened:'فتح الجوال',boot_unlocked:'تشغيل بدون حجز',sweep_detected:'رصد جهاز',lock_failed:'فشل القفل',shutdown:'إطفاء الجهاز',
+const EVSHORT = {exit_attempt:'خروج من التطبيق',screen_opened:'فتح الجوال',boot_unlocked:'تشغيل بدون حجز',sweep_detected:'رصد جهاز',identity_mismatch:'هوية غير مطابقة',lock_failed:'فشل القفل',shutdown:'إطفاء الجهاز',
   decision_violation:'مخالفات مسجّلة',decision_excuse:'أعذار مقبولة',decision_clear_violation:'مخالفات ملغاة',decision_release:'إخراج من الامتحان',decision_reactivate:'إعادة تفعيل',decision_approve_power:'موافقة إطفاء',decision_deny_power:'رفض إطفاء'};
 const pct = (a,b) => b ? (a*100/b).toFixed(1) + '%' : '0%';
 async function reports(){
@@ -1266,7 +1302,8 @@ const EV = {decision_release:'إخراج طالب من الامتحان',decisio
   decision_deny_power:'رفض الإطفاء',decision_clear_violation:'إلغاء مخالفة',exit_attempt:'خروج من التطبيق',screen_opened:'فتح الجوال وقت الامتحان',boot_unlocked:'تشغيل بدون حجز',lock_failed:'فشل القفل',
   shutdown:'إطفاء الجهاز',sweep_detected:'رصد جهاز',sweep_clear:'فحص الجهاز: سليم',sweep_skipped:'تخطّى فحص الجهاز',no_device:'بلا جهاز',session_started:'بدء امتحان',session_ended:'إنهاء امتحان',power_request:'طلب إطفاء',
   power_approved:'وافق المراقب على الإطفاء',powered_off:'أطفأ جواله بإذن',checked_in:'تم مسحه ودخل القاعة',lock_started:'بدأ القفل',lock_ended:'انتهى القفل',relock:'أُعيد قفله',screen_on:'أضاء الشاشة',screen_off:'أطفأ الشاشة',heartbeat:'نبضة',
-  appeal_submitted:'اعتراض من الطالب',appeal_accepted:'قبول الاعتراض وإلغاء المخالفة',appeal_rejected:'رفض الاعتراض',medical_viewed:'عرض الملاحظة الطبية'};
+  appeal_submitted:'اعتراض من الطالب',appeal_accepted:'قبول الاعتراض وإلغاء المخالفة',appeal_rejected:'رفض الاعتراض',medical_viewed:'عرض الملاحظة الطبية',
+  identity_ok:'تأكدت الهوية',identity_mismatch:'مش نفس الشخص اللي بالهوية',codes_issued:'إصدار أكواد تفعيل',student_changed:'تعديل حساب طالب'};
 async function log(only=false){
   try {
     const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:300});

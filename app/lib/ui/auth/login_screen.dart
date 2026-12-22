@@ -103,8 +103,37 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Student numbers repeat between universities, so the student says which one first.
+  Future<void> _byNumber() async {
+    final all = AppConfig.universities;
+    if (all.length < 2) {
+      setState(() => _form = LoginRoute.byNumber(name: all.isEmpty ? null : all.first.name));
+      return;
+    }
+    final picked = await showModalBottomSheet<({String code, String name})>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.7),
+          child: ListView(shrinkWrap: true, children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text('اختار جامعتك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            ),
+            for (final u in all) ListTile(title: Text(u.name), onTap: () => Navigator.pop(c, u)),
+          ]),
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _form = LoginRoute.byNumber(institution: picked.code, name: picked.name));
+    }
+  }
+
   Future<void> _passwordLogin() async {
-    final route = _form ?? LoginRoute.builtIn(LoginMethod.password);
+    final route = _form ?? LoginRoute.byNumber();
     if (_id.text.trim().isEmpty || _pw.text.isEmpty) return;
     setState(() => _busy = true);
     try {
@@ -313,7 +342,7 @@ class _LoginScreenState extends State<LoginScreen> {
             obscureText: _hidePw,
             onSubmitted: (_) => _passwordLogin(),
             decoration: InputDecoration(
-              labelText: 'كلمة المرور',
+              labelText: 'كلمة مرور نزاهة',
               prefixIcon: const Icon(Icons.lock_outline_rounded),
               suffixIcon: IconButton(
                 icon: Icon(_hidePw ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Nz.muted),
@@ -351,7 +380,7 @@ class _LoginScreenState extends State<LoginScreen> {
           PrimaryButton('متابعة', busy: _busy, onPressed: _continue),
           const SizedBox(height: 4),
           TextButton(
-            onPressed: _busy ? null : () => setState(() => _form = LoginRoute.builtIn(LoginMethod.password)),
+            onPressed: _busy ? null : _byNumber,
             child: const Text('الدخول بالرقم الجامعي', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
           ),
           ..._demo(),

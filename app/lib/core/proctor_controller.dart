@@ -24,6 +24,12 @@ class HallStudent {
   final String? medicalNote;
   final bool hasMedical;
 
+  /// The proctor matched the face with the ID card.
+  final bool identityOk;
+
+  /// Signed in on another phone shortly before check-in.
+  final bool newPhone;
+
   /// Reported enforced-locked within the last 30 s.
   final bool lockedNow;
 
@@ -39,6 +45,9 @@ class HallStudent {
         violation = j['violation'] == true,
         medicalNote = j['medical_note'] as String?,
         hasMedical = j['has_medical'] == true || j['medical_note'] != null,
+        // Servers that do not report it yet must not mark a whole hall as unchecked.
+        identityOk = j['identity_ok'] != false,
+        newPhone = j['new_phone'] == true,
         lockedNow = j['locked_now'] == true;
 }
 
@@ -94,6 +103,7 @@ class ProctorController extends ChangeNotifier {
     'unexpected_shutdown': 'طفّى جواله بدون إذن',
     'unlocked_boot': 'شغّل جواله بدون حجز',
     'device_detected': 'انرصد معه جهاز',
+    'identity_mismatch': 'مش نفس الشخص اللي بالهوية',
     'power_requested': 'يطلب إطفاء جواله',
   };
   Set<String>? _alarmed; // null until first load: existing alerts do not ring
@@ -257,11 +267,28 @@ class ProctorController extends ChangeNotifier {
     return Map<String, dynamic>.from(r as Map);
   }
 
+  /// Name behind a student number, shown before anything is recorded.
+  Future<Map<String, dynamic>> findStudent(String number) async {
+    final r = await Api.instance.rpc('nz_find_student', {
+      'p_token': _token, 'p_session_id': sessionId, 'p_number': number,
+    });
+    return Map<String, dynamic>.from(r as Map);
+  }
+
+  /// Called only after the proctor matched the student with the ID card.
   Future<void> markNoDevice(String number, String reason) async {
     await Api.instance.rpc('nz_mark_no_device', {
       'p_token': _token, 'p_session_id': sessionId, 'p_number': number, 'p_seat': null, 'p_reason': reason,
+      'p_identity_ok': true,
     });
     await refresh();
+  }
+
+  Future<void> confirmIdentity(String accountId, {required bool match}) async {
+    await Api.instance.rpc('nz_confirm_identity', {
+      'p_token': _token, 'p_session_id': sessionId, 'p_account_id': accountId, 'p_match': match,
+    });
+    unawaited(refresh());
   }
 
   Future<void> setSeat(String accountId, String seat) => Api.instance.rpc('nz_set_seat', {

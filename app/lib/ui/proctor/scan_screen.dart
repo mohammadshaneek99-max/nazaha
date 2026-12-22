@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'identity_gate.dart';
 import 'sweep_screen.dart';
 
 /// Returns to the camera after each student so a queue can be checked in quickly.
@@ -80,12 +81,57 @@ class StudentFoundScreen extends StatefulWidget {
 
 class _StudentFoundScreenState extends State<StudentFoundScreen> {
   late final _seat = TextEditingController(text: widget.student['seat'] as String?);
+  late bool _identityOk = widget.student['identity_ok'] == true;
+  bool _confirming = false;
   bool _going = false;
+
+  String get _accountId => widget.student['account_id'] as String;
 
   @override
   void dispose() {
     _seat.dispose();
     super.dispose();
+  }
+
+  Future<bool> _confirm({required bool match}) async {
+    setState(() => _confirming = true);
+    try {
+      await widget.controller.confirmIdentity(_accountId, match: match);
+      return true;
+    } catch (e) {
+      if (mounted) showError(context, e);
+      return false;
+    } finally {
+      if (mounted) setState(() => _confirming = false);
+    }
+  }
+
+  Future<void> _match() async {
+    if (await _confirm(match: true) && mounted) setState(() => _identityOk = true);
+  }
+
+  Future<void> _mismatch() async {
+    final sure = await confirm(
+      context,
+      'مش نفس الشخص؟',
+      'رح يتسجّل تنبيه أحمر باسم الطالب بمحضر الامتحان. ما تخلّيه يبلّش قبل ما تراجع المسؤول.',
+      ok: 'سجّل',
+      danger: true,
+    );
+    if (!sure || !mounted) return;
+    if (await _confirm(match: false) && mounted) Navigator.of(context).pop();
+  }
+
+  /// Leaving is possible, for example when the connection drops, but never by accident.
+  Future<void> _leaveUnchecked(bool didPop, Object? _) async {
+    if (didPop) return;
+    final sure = await confirm(
+      context,
+      'ما أكدت هويته',
+      'إذا طلعت هلأ، رح يضل مكتوب جنب اسمه «الهوية مش مؤكدة» لحد ما تأكدها من القائمة.',
+      ok: 'اطلع',
+    );
+    if (sure && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _next() async {
@@ -94,14 +140,14 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
     final seat = _seat.text.trim();
     if (seat.isNotEmpty && seat != widget.student['seat']) {
       try {
-        await widget.controller.setSeat(widget.student['account_id'] as String, seat);
+        await widget.controller.setSeat(_accountId, seat);
       } catch (_) {}
     }
     if (!mounted) return;
     Navigator.of(context).pushReplacement(MaterialPageRoute(
       builder: (_) => SweepScreen(
         controller: widget.controller,
-        accountId: widget.student['account_id'] as String,
+        accountId: _accountId,
         name: widget.student['full_name'] as String,
         seat: seat.isEmpty ? null : seat,
       ),
@@ -112,7 +158,10 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
   Widget build(BuildContext context) {
     final s = widget.student;
     final med = s['medical_note'] as String?;
-    return Scaffold(
+    return PopScope(
+      canPop: _identityOk,
+      onPopInvokedWithResult: _leaveUnchecked,
+      child: Scaffold(
       appBar: AppBar(title: Text(widget.controller.session?.title ?? '')),
       body: SafeArea(
         child: Padding(
@@ -132,7 +181,7 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
               builder: (_, __) {
                 HallStudent? st;
                 for (final x in widget.controller.students) {
-                  if (x.accountId == s['account_id']) st = x;
+                  if (x.accountId == _accountId) st = x;
                 }
                 final locked = st?.lockedNow == true;
                 final failed = st != null && StatusInfo.of(st.status).red;
@@ -172,22 +221,31 @@ class _StudentFoundScreenState extends State<StudentFoundScreen> {
               MedicalNote(med),
             ],
             const Spacer(),
-            PrimaryButton('افحص', onPressed: _next),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () async {
-                try {
-                  await widget.controller.sweep(s['account_id'] as String, 'skipped', {});
-                } catch (e) {
-                  if (context.mounted) showError(context, e);
-                  return;
-                }
-                if (context.mounted) Navigator.of(context).pop();
-              },
-              child: const Text('تخطي الفحص', style: TextStyle(color: Nz.muted)),
-            ),
+            if (_identityOk) ...[
+              PrimaryButton('افحص', onPressed: _next),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () async {
+                  try {
+                    await widget.controller.sweep(_accountId, 'skipped', {});
+                  } catch (e) {
+                    if (context.mounted) showError(context, e);
+                    return;
+                  }
+                  if (context.mounted) Navigator.of(context).pop();
+                },
+                child: const Text('تخطي الفحص', style: TextStyle(color: Nz.muted)),
+              ),
+            ] else
+              IdentityGate(
+                newPhone: s['new_phone'] == true,
+                busy: _confirming,
+                onMatch: _match,
+                onMismatch: _mismatch,
+              ),
           ]),
         ),
+      ),
       ),
     );
   }
