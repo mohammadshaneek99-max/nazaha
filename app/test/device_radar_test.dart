@@ -11,7 +11,7 @@ import 'package:nazaha/core/hall_presence.dart';
 import 'package:nazaha/core/signal.dart';
 import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
 
-Uint8List apple(int sub) => Uint8List.fromList([0x4C, 0x00, sub, 0x05]);
+Uint8List apple(int sub) => Uint8List.fromList([0x4C, 0x00, sub, 0x01, 0x00]);
 
 void main() {
   late DateTime now;
@@ -38,7 +38,7 @@ void main() {
     r.feed(id: 'a', name: '', rssi: -60, manufacturerData: apple(0x10));
     expect(r.visible(), isEmpty, reason: 'a burst in one instant is a single event');
     hear('a', -60, md: apple(0x10));
-    expect(r.visible().single.kind, 'آيفون أو جهاز آبل');
+    expect(r.visible().single.kind, 'آيفون أو آيباد');
   });
 
   test('nazaha beacons, weak and invalid signals are skipped', () {
@@ -158,7 +158,7 @@ void main() {
     r.feed(id: 'a', name: '', rssi: -60, manufacturerData: Uint8List(0));
     expect(r.byId('a')!.suspicious, isFalse);
     r.feed(id: 'a', name: '', rssi: -60, manufacturerData: Uint8List.fromList([0x75, 0x00]));
-    expect(r.byId('a')!.kind, 'جوال سامسونج');
+    expect(r.byId('a')!.kind, 'جهاز سامسونج');
     expect(r.byId('a')!.suspicious, isTrue);
     r.feed(id: 'a', name: 'Galaxy Buds2', rssi: -60, manufacturerData: Uint8List(0));
     expect(r.byId('a')!.kind, 'سماعة أذن');
@@ -264,11 +264,13 @@ void main() {
   });
 
   test('classify', () {
-    expect(DeviceKind.of('', apple(0x07)).$1, 'سماعة آبل (AirPods)');
-    expect(DeviceKind.of('', Uint8List.fromList([0x75, 0x00])).$1, 'جوال سامسونج');
+    expect(DeviceKind.of('', apple(0x07)).$1, 'سماعة آبل (AirPods أو Beats)');
+    expect(DeviceKind.of('', Uint8List.fromList([0x75, 0x00])).$1, 'جهاز سامسونج');
     expect(DeviceKind.of('Mi Band 7', Uint8List(0)).$1, 'ساعة ذكية');
     expect(DeviceKind.of('', Uint8List(0)), ('جهاز غير معروف', false));
     expect(DeviceKind.of('', Uint8List.fromList([0x06, 0x00])), ('لابتوب / كمبيوتر', true));
+    expect(DeviceKind.of('', Uint8List.fromList([0x06, 0x00, 0x01, 0x2F])).$1, 'لابتوب');
+    expect(DeviceKind.of('', Uint8List.fromList([0x06, 0x00, 0x01, 0x09])).$1, 'كمبيوتر مكتبي');
     expect(DeviceKind.of("Mohammad's MacBook Pro", Uint8List(0)).$1, 'لابتوب / كمبيوتر');
     expect(DeviceKind.of('Galaxy Tab S9', Uint8List(0)).$1, 'تابلت');
     expect(DeviceKind.of('iPhone', Uint8List(0)).$1, 'آيفون');
@@ -279,5 +281,28 @@ void main() {
     expect(DeviceKind.icon('سماعة أذن'), 'earbuds');
     expect(DeviceKind.icon('لابتوب / كمبيوتر'), 'laptop');
     expect(DeviceKind.icon('جهاز غير معروف'), 'other');
+  });
+
+  test('apple devices are told apart by what they broadcast', () {
+    Uint8List ad(List<int> messages) => Uint8List.fromList([0x4C, 0x00, ...messages]);
+    expect(DeviceKind.of('', ad([0x07, 0x05, 0x01, 0x0E, 0x20, 0x55, 0x00])), ('سماعة AirPods Pro', true));
+    expect(DeviceKind.of('', ad([0x07, 0x03, 0x01, 0x99, 0x20])).$1, 'سماعة آبل (AirPods أو Beats)');
+    expect(DeviceKind.of('', ad([0x10, 0x05, 0x03, 0x1C, 0x00, 0x00, 0x00])).$1, 'آيفون أو آيباد');
+    expect(DeviceKind.of('', ad([0x10, 0x05, 0x0B, 0x1C, 0x00, 0x00, 0x00])).$1, 'آيفون أو آيباد، شاشته شغّالة');
+    expect(DeviceKind.of('', ad([0x10, 0x05, 0x3A, 0x1C, 0x00, 0x00, 0x00])).$1, 'ساعة آبل');
+    // Hand-off first, then the message that says more.
+    expect(DeviceKind.of('', ad([0x0C, 0x02, 0x00, 0x00, 0x10, 0x02, 0x0E, 0x00])).$1, 'آيفون، عليه مكالمة');
+    expect(DeviceKind.of('', ad([0x12, 0x02, 0x00, 0x00])).$1, 'جهاز آبل أو AirTag');
+    expect(DeviceKind.of('', ad([0x02, 0x15, ...List.filled(21, 0)])), ('بيكون ثابت', false));
+    expect(DeviceKind.of('', ad([0x10, 0x09, 0x03])).$1, 'جهاز آبل', reason: 'a cut-off message is not read');
+    expect(DeviceKind.of('', ad([])).$1, 'جهاز آبل');
+  });
+
+  test('services name trackers, bands and keyboards', () {
+    expect(DeviceKind.of('', Uint8List(0), {0xFEED}), ('متعقّب Tile', false));
+    expect(DeviceKind.of('', Uint8List(0), {0xFEE0}), ('ساعة أو سوار شاومي', true));
+    expect(DeviceKind.of('', Uint8List(0), {0x1812}), ('كيبورد أو ماوس', true));
+    expect(DeviceKind.icon('لابتوب'), 'laptop');
+    expect(DeviceKind.icon('ساعة آبل'), 'watch');
   });
 }

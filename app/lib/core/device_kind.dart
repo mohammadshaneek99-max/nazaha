@@ -29,7 +29,7 @@ abstract final class DeviceKind {
     0x01E0: _hearing, // WS Audiology (Widex, Signia)
     0x0282: _hearing, // Sonova (Phonak)
     // Phones
-    0x0075: 'جوال سامسونج',
+    0x0075: 'جهاز سامسونج', // phones, earbuds and watches share it
     0x00E0: 'جوال أندرويد',
     0x038F: 'جوال شاومي',
     0x027D: 'جوال هواوي',
@@ -42,7 +42,36 @@ abstract final class DeviceKind {
     // Watches and computers
     0x0087: 'ساعة Garmin',
     0x0157: 'ساعة Amazfit',
-    0x0006: 'لابتوب / كمبيوتر',
+    0x0171: 'جهاز أمازون',
+    0x02E5: 'قطعة إلكترونية (ESP32)',
+  };
+
+  /// Services that name the kind of device, and whether a student should not have it.
+  static const Map<int, (String, bool)> _services = {
+    0x184E: (_earbuds, true), // LE Audio
+    0x1850: (_earbuds, true),
+    0x1853: (_earbuds, true),
+    0xFE2C: ('سماعة أو ملحق', true), // Google Fast Pair
+    0x180D: ('ساعة ذكية', true), // heart rate
+    0xFEE0: ('ساعة أو سوار شاومي', true),
+    0xFEF3: ('جوال أندرويد', true), // Google Nearby
+    0x1812: ('كيبورد أو ماوس', true),
+    0xFEED: ('متعقّب Tile', false),
+    0xFEEC: ('متعقّب Tile', false),
+    0xFD5A: ('متعقّب SmartTag', false),
+    0xFEAA: ('بيكون ثابت', false), // Eddystone
+    0xFE95: ('جهاز شاومي', false),
+  };
+
+  // Models in Apple's pairing broadcast, which AirPods and Beats send with the case open or in the ear.
+  static const Map<int, String> _airpods = {
+    0x2002: 'AirPods',
+    0x200F: 'AirPods 2',
+    0x2013: 'AirPods 3',
+    0x200E: 'AirPods Pro',
+    0x2014: 'AirPods Pro 2',
+    0x2024: 'AirPods Pro 2',
+    0x200A: 'AirPods Max',
   };
 
   static final _names = <(RegExp, String, bool)>[
@@ -77,34 +106,74 @@ abstract final class DeviceKind {
     for (final (pattern, kind, suspicious) in _names) {
       if (pattern.hasMatch(n)) return (kind, suspicious);
     }
-    // LE Audio services, then Google Fast Pair, which headsets broadcast so a phone can offer to connect.
-    if (services.any(const {0x184E, 0x1850, 0x1853}.contains)) return (_earbuds, true);
-    if (services.contains(0xFE2C)) return ('سماعة أو ملحق', true);
-    if (services.contains(0x180D)) return ('ساعة ذكية', true); // heart rate
+    for (final service in services) {
+      final known = _services[service];
+      if (known != null) return known;
+    }
     if (maker.length >= 2) {
       final company = maker[0] | (maker[1] << 8);
-      if (company == 0x004C) return (_apple(maker.length >= 3 ? maker[2] : 0), true);
+      if (company == 0x004C) return _apple(maker);
+      if (company == 0x0006) return (_microsoft(maker), true);
       final kind = _makers[company];
       if (kind != null) return (kind, true);
     }
     return (name.isEmpty ? unknown : name, false);
   }
 
-  static String _apple(int message) => switch (message) {
-        0x07 => 'سماعة آبل (AirPods)',
-        0x10 || 0x0C || 0x0F => 'آيفون أو جهاز آبل',
-        0x12 => 'جهاز آبل (قريب)',
-        _ => 'جهاز آبل',
+  /// Apple packs several messages into one broadcast, each as type, length, payload.
+  /// The most telling one names the device.
+  static (String, bool) _apple(List<int> maker) {
+    final messages = <int, List<int>>{};
+    for (var i = 2; i + 1 < maker.length;) {
+      final end = i + 2 + maker[i + 1];
+      if (end > maker.length) break;
+      messages[maker[i]] = maker.sublist(i + 2, end);
+      i = end;
+    }
+    final pairing = messages[0x07];
+    if (pairing != null) {
+      final model = pairing.length >= 3 ? _airpods[pairing[1] | (pairing[2] << 8)] : null;
+      return (model == null ? 'سماعة آبل (AirPods أو Beats)' : 'سماعة $model', true);
+    }
+    if (messages.containsKey(0x0B)) return ('ساعة آبل', true);
+    final nearby = messages[0x10];
+    if (nearby != null && nearby.isNotEmpty) {
+      return switch (nearby[0] & 0x0F) {
+        0x0A => ('ساعة آبل', true), // on the wrist, unlocked
+        0x0E => ('آيفون، عليه مكالمة', true),
+        0x07 || 0x09 || 0x0B => ('آيفون أو آيباد، شاشته شغّالة', true),
+        _ => ('آيفون أو آيباد', true),
+      };
+    }
+    if (messages.containsKey(0x0E) || messages.containsKey(0x0D)) return ('آيفون أو آيباد', true); // hotspot
+    if (messages.containsKey(0x0C) || messages.containsKey(0x0F) || messages.containsKey(0x05)) {
+      return ('آيفون أو جهاز آبل', true);
+    }
+    if (messages.containsKey(0x12)) return ('جهاز آبل أو AirTag', true); // Find My
+    if (messages.containsKey(0x02)) return ('بيكون ثابت', false); // iBeacon
+    if (messages.containsKey(0x09) || messages.containsKey(0x06)) return ('جهاز آبل للبيت (تلفزيون أو سماعة)', false);
+    return ('جهاز آبل', true);
+  }
+
+  /// Windows and Xbox say what they are in the low five bits of the second byte.
+  static String _microsoft(List<int> maker) => switch (maker.length >= 4 ? maker[3] & 0x1F : 0) {
+        1 => 'Xbox',
+        6 => 'آيفون',
+        7 => 'آيباد',
+        8 => 'جوال أندرويد',
+        9 => 'كمبيوتر مكتبي',
+        15 => 'لابتوب',
+        _ => 'لابتوب / كمبيوتر',
       };
 
   static String icon(String kind) {
     if (kind == 'سماعة') return 'speaker';
     if (kind.contains('سماعة')) return 'earbuds';
     if (kind.contains('ساعة')) return 'watch';
-    if (kind.contains('لابتوب')) return 'laptop';
-    if (kind.contains('تابلت')) return 'tablet';
-    if (kind.contains('شاشة')) return 'tv';
-    if (kind.contains('آيفون') || kind.contains('جوال') || kind.contains('آبل')) return 'phone';
+    if (kind.contains('لابتوب') || kind.contains('كمبيوتر')) return 'laptop';
+    if (kind.contains('تابلت') || kind == 'آيباد') return 'tablet';
+    if (kind.contains('شاشة') || kind.contains('تلفزيون')) return 'tv';
+    if (kind.contains('آيفون') || kind.contains('جوال') || kind.contains('آبل') || kind.contains('آيباد')) return 'phone';
     return 'other';
   }
 }
