@@ -9,6 +9,7 @@ import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'presence_label.dart';
 
 /// Running exam: countdown and roster, red statuses first.
 class LiveView extends StatefulWidget {
@@ -161,6 +162,7 @@ class _LiveViewState extends State<LiveView> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(s.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
                         Text(s.seat != null ? 'المقعد ${s.seat}' : (s.number ?? ''), style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
+                        if (s.status != 'finished' && s.status != 'no_device') PresenceLabel(c.presence, s.bleId),
                       ]),
                     ),
                     Text(info.label, style: TextStyle(color: info.color, fontSize: 13, fontWeight: strong ? FontWeight.w600 : FontWeight.w400)),

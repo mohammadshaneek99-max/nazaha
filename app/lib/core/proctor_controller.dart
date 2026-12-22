@@ -5,6 +5,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'api.dart';
 import 'ble.dart';
+import 'hall_presence.dart';
 import 'lock_bridge.dart';
 import 'server_clock.dart';
 import 'session_store.dart';
@@ -75,6 +76,9 @@ class ProctorController extends ChangeNotifier {
   List<HallStudent> students = [];
   int redCount = 0;
   bool online = true;
+
+  /// Who is near this phone, by name, from the students' own beacons.
+  final HallPresence presence = HallPresence();
   String? lastError;
 
   /// Set when the token is rejected; the screen returns to sign-in.
@@ -171,6 +175,7 @@ class ProctorController extends ChangeNotifier {
   void handleBeacon(NzBeacon b) {
     if (b.kind == 1 && session != null && b.code == session!.bleCode && b.bleId > 0) {
       _seen[b.bleId] = {'bat': b.battery, 'f': b.flags};
+      presence.feed(b.bleId, b.rssi);
     }
   }
 

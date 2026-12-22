@@ -10,6 +10,7 @@ import '../../core/device_radar.dart';
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'presence_label.dart';
 
 /// Hall device detector. The UI deliberately never names the detection method,
 /// so students glancing at the screen learn nothing about how to evade it.
@@ -81,7 +82,7 @@ class _HallScanScreenState extends State<HallScanScreen> {
   Widget build(BuildContext context) {
     final list = _radar.visible();
     final suspicious = list.where((d) => d.suspicious).length;
-    final close = list.where((d) => d.rssi >= -70).length;
+    final close = list.where((d) => d.isClose).length;
 
     return Scaffold(
       appBar: AppBar(title: const Text('كاشف الأجهزة'), actions: [
@@ -145,6 +146,7 @@ class _HallScanScreenState extends State<HallScanScreen> {
             const _Tip('على الآيفون بعض أجهزة آبل ما بتظهر للتطبيقات. للنتيجة الأدق افحص بجوال أندرويد.'),
           ],
           const SizedBox(height: 14),
+          _KnownStudents(widget.controller),
           for (final d in list)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -200,6 +202,46 @@ class ScanHealthNotice extends StatelessWidget {
   }
 }
 
+/// Registered students recognised by their own beacon, nearest first.
+class _KnownStudents extends StatelessWidget {
+  final ProctorController controller;
+  const _KnownStudents(this.controller);
+
+  @override
+  Widget build(BuildContext context) {
+    final presence = controller.presence;
+    final heard = controller.students.where((s) => presence.strength(s.bleId) != null).toList()
+      ..sort((a, b) => presence.strength(b.bleId)!.compareTo(presence.strength(a.bleId)!));
+    if (heard.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: NzCard(
+        padding: EdgeInsets.zero,
+        child: Material(
+          type: MaterialType.transparency,
+          child: ExpansionTile(
+            shape: const Border(),
+            leading: const Icon(Icons.verified_user_rounded, color: Nz.green),
+            title: Text(
+              'طلاب نزاهة حواليك: ${heard.length}',
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+            children: [
+              for (final s in heard)
+                ListTile(
+                  dense: true,
+                  title: Text(s.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: s.seat == null ? null : Text('المقعد ${s.seat}'),
+                  trailing: PresenceLabel(presence, s.bleId),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Tip extends StatelessWidget {
   final String text;
   const _Tip(this.text);
@@ -220,7 +262,7 @@ class _DeviceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = device;
-    final color = d.rssi >= -55 ? Nz.red : (d.rssi >= -70 ? Nz.amber : Nz.muted);
+    final color = d.isTouching ? Nz.red : (d.isClose ? Nz.amber : Nz.muted);
     final icon = switch (DeviceRadar.iconKind(d.kind)) {
       'earbuds' => Icons.headphones_rounded,
       'speaker' => Icons.speaker_rounded,
@@ -345,13 +387,13 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
   void _update() {
     final d = widget.radar.byId(widget.deviceId);
     if (d != null && widget.radar.isFresh(d)) {
-      if (d.level > _peak) _peak = d.level;
+      if (d.liveLevel > _peak) _peak = d.liveLevel;
       // 1500 ms when far down to 150 ms when touching.
-      final gap = Duration(milliseconds: (1500 - 1350 * d.level).round());
+      final gap = Duration(milliseconds: (1500 - 1350 * d.liveLevel).round());
       final now = DateTime.now();
-      if (d.level > 0.25 && now.difference(_lastBuzz) >= gap) {
+      if (d.liveLevel > 0.25 && now.difference(_lastBuzz) >= gap) {
         _lastBuzz = now;
-        d.level > 0.7 ? HapticFeedback.heavyImpact() : HapticFeedback.selectionClick();
+        d.liveLevel > 0.7 ? HapticFeedback.heavyImpact() : HapticFeedback.selectionClick();
       }
     }
     if (mounted) setState(() {});
@@ -361,7 +403,7 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
   Widget build(BuildContext context) {
     final d = widget.radar.byId(widget.deviceId);
     final lost = d == null || !widget.radar.isFresh(d);
-    final level = lost ? 0.0 : d.level;
+    final level = lost ? 0.0 : d.liveLevel;
     if (level > _peak) _peak = level;
     final color = lost ? Nz.gray : Color.lerp(Nz.blue, Nz.red, level)!;
     final label = lost

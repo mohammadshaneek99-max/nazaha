@@ -150,6 +150,9 @@ void main() {
         HallStudent.fromJson(st('1', 'محمد الطالب', '2021453', 'A1', 'asleep', 80)),
       ]
       ..redCount = 1;
+    c.presence
+      ..feed(2, -64)
+      ..feed(1, -74);
     await _shot(t, Scaffold(body: LiveView(controller: c)), '6_proctor_live');
   });
 
@@ -183,7 +186,8 @@ void main() {
 
   // Device detector: earbuds very close, a phone nearby, one far device.
   DeviceRadar demoRadar() {
-    final r = DeviceRadar()..bindSession('demo-radar');
+    var now = DateTime(2026, 12, 18, 10);
+    final r = DeviceRadar(clock: () => now)..bindSession('demo-radar');
     final md = {
       'buds': Uint8List.fromList([0x4C, 0x00, 0x07, 0x19]),
       'phone': Uint8List.fromList([0x75, 0x00, 0x42]),
@@ -193,13 +197,21 @@ void main() {
       r.feed(id: 'buds', name: '', rssi: -48, manufacturerData: md['buds']!);
       r.feed(id: 'phone', name: 'HONOR X8', rssi: -66, manufacturerData: md['phone']!);
       r.feed(id: 'laptop', name: '', rssi: -77, manufacturerData: md['laptop']!);
+      now = now.add(const Duration(seconds: 1));
     }
     return r;
   }
 
   testWidgets('hall scan', (t) async {
     SessionStore.instance.current = _session('proctor');
-    final c = ProctorController('demo-radar');
+    final c = ProctorController('demo-radar')
+      ..students = [
+        for (final (id, name, seat) in [(1, 'محمد الطالب', 'A1'), (2, 'سارة الطالبة', 'A2')])
+          HallStudent.fromJson({'account_id': '$id', 'full_name': name, 'seat': seat, 'ble_id': id, 'status': 'locked'}),
+      ];
+    c.presence
+      ..feed(2, -64)
+      ..feed(1, -74);
     await _shot(t, HallScanScreen(controller: c, radar: demoRadar(), startScan: false), '9_hall_scan');
   });
 

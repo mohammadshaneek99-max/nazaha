@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nazaha/core/ble.dart';
 import 'package:nazaha/core/device_radar.dart';
+import 'package:nazaha/core/hall_presence.dart';
 import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
 
 Uint8List apple(int sub) => Uint8List.fromList([0x4C, 0x00, sub, 0x05]);
@@ -16,45 +17,46 @@ void main() {
     r = DeviceRadar(clock: () => now)..bindSession('s1');
   });
 
-  test('device needs two hits before it shows', () {
+  /// Three readings over 1.2 s: the least that counts as a real device.
+  void hear(String id, int rssi, {String name = '', Uint8List? md, DeviceRadar? on, bool isNazaha = false}) {
+    for (var i = 0; i < 3; i++) {
+      (on ?? r).feed(id: id, name: name, rssi: rssi, manufacturerData: md ?? Uint8List(0), isNazaha: isNazaha);
+      now = now.add(const Duration(milliseconds: 600));
+    }
+  }
+
+  List<String> ids() => r.visible().map((d) => d.id).toList();
+
+  test('one or two readings are not enough to list a device', () {
     r.feed(id: 'a', name: '', rssi: -60, manufacturerData: apple(0x10));
-    expect(r.visible(), isEmpty);
     r.feed(id: 'a', name: '', rssi: -60, manufacturerData: apple(0x10));
+    r.feed(id: 'a', name: '', rssi: -60, manufacturerData: apple(0x10));
+    expect(r.visible(), isEmpty, reason: 'a burst in one instant is a single event');
+    hear('a', -60, md: apple(0x10));
     expect(r.visible().single.kind, 'آيفون أو جهاز آبل');
   });
 
   test('nazaha beacons, weak and invalid signals are skipped', () {
-    for (var i = 0; i < 3; i++) {
-      r.feed(id: 'n', name: '', rssi: -50, manufacturerData: Uint8List(0), isNazaha: true);
-      r.feed(id: 'w', name: '', rssi: -97, manufacturerData: Uint8List(0));
-      r.feed(id: 'z', name: '', rssi: 0, manufacturerData: Uint8List(0));
-      r.feed(id: 'z2', name: '', rssi: 127, manufacturerData: Uint8List(0));
-    }
+    hear('n', -50, isNazaha: true);
+    hear('w', -97);
+    hear('z', 0);
+    hear('z2', 127);
     expect(r.visible(), isEmpty);
   });
 
-  test('sorted strongest first, stale devices drop out', () {
-    for (var i = 0; i < 2; i++) {
-      r.feed(id: 'far', name: '', rssi: -76, manufacturerData: Uint8List(0));
-      r.feed(id: 'near', name: 'Galaxy Buds2', rssi: -50, manufacturerData: Uint8List(0));
-    }
-    expect(r.visible().map((d) => d.id), ['near', 'far']);
+  test('sorted strongest first, a device that left drops out', () {
+    hear('far', -76);
+    hear('near', -50, name: 'Galaxy Buds2');
+    expect(ids(), ['near', 'far']);
     expect(r.visible().first.kind, 'سماعة أذن');
-    now = now.add(const Duration(seconds: 13));
+    now = now.add(const Duration(seconds: 9));
     expect(r.visible(), isEmpty);
   });
-
-  void hear(String id, int rssi) {
-    for (var i = 0; i < 2; i++) {
-      r.feed(id: id, name: '', rssi: rssi, manufacturerData: Uint8List(0));
-    }
-  }
 
   test('range decides which devices are listed', () {
     hear('desk', -60);
     hear('hall', -78);
     hear('next-room', -88);
-    List<String> ids() => r.visible().map((d) => d.id).toList();
     expect(r.range, RadarRange.hall);
     expect(ids(), ['desk', 'hall']);
     r.range = RadarRange.near;
@@ -63,13 +65,18 @@ void main() {
     expect(ids(), ['desk', 'hall', 'next-room']);
   });
 
+  test('one strong spike does not pull an outside device into the hall', () {
+    hear('corridor', -88);
+    r.feed(id: 'corridor', name: '', rssi: -55, manufacturerData: Uint8List(0));
+    expect(r.visible(), isEmpty);
+  });
+
   test('a device at the edge does not flicker, and leaves once clearly out', () {
     hear('edge', -79);
-    r.feed(id: 'edge', name: '', rssi: -84, manufacturerData: Uint8List(0));
+    hear('edge', -83);
     expect(r.visible(), hasLength(1));
-    for (var i = 0; i < 6; i++) {
-      hear('edge', -90);
-    }
+    hear('edge', -90);
+    hear('edge', -90);
     expect(r.visible(), isEmpty);
   });
 
@@ -81,29 +88,54 @@ void main() {
   });
 
   test('ignore current devices is kept per session', () {
-    for (var i = 0; i < 2; i++) {
-      r.feed(id: 'proctor-watch', name: 'Apple Watch', rssi: -45, manufacturerData: Uint8List(0));
-    }
+    hear('proctor-watch', -45, name: 'Apple Watch');
     expect(r.ignoreCurrent(), 1);
     expect(r.visible(), isEmpty);
     final again = DeviceRadar(clock: () => now)..bindSession('s1');
-    for (var i = 0; i < 2; i++) {
-      again.feed(id: 'proctor-watch', name: 'Apple Watch', rssi: -45, manufacturerData: Uint8List(0));
-    }
+    hear('proctor-watch', -45, name: 'Apple Watch', on: again);
     expect(again.visible(), isEmpty);
     final other = DeviceRadar(clock: () => now)..bindSession('s2');
-    for (var i = 0; i < 2; i++) {
-      other.feed(id: 'proctor-watch', name: 'Apple Watch', rssi: -45, manufacturerData: Uint8List(0));
-    }
+    hear('proctor-watch', -45, name: 'Apple Watch', on: other);
     expect(other.visible().length, 1);
   });
 
-  test('smoothing restarts after a gap', () {
-    r.feed(id: 'a', name: '', rssi: -90, manufacturerData: Uint8List(0));
-    r.feed(id: 'a', name: '', rssi: -90, manufacturerData: Uint8List(0));
+  test('tracking restarts after a gap', () {
+    hear('a', -90);
     now = now.add(const Duration(seconds: 6));
     r.feed(id: 'a', name: '', rssi: -50, manufacturerData: Uint8List(0));
-    expect(r.byId('a')!.rssi, -50);
+    expect(r.byId('a')!.signal.steady, -50);
+    expect(r.byId('a')!.signal.live, -50);
+  });
+
+  group('student presence', () {
+    late HallPresence p;
+    setUp(() => p = HallPresence(clock: () => now));
+    void beacon(int id, int rssi) {
+      for (var i = 0; i < 3; i++) {
+        p.feed(id, rssi);
+        now = now.add(const Duration(milliseconds: 600));
+      }
+    }
+
+    test('in the hall with a distance', () {
+      beacon(7, -66);
+      expect(p.of(7), Presence.inHall);
+      expect(p.label(7), 'تقريباً 1–3 متر');
+    });
+
+    test('faint, then silent, never both present', () {
+      beacon(7, -92);
+      expect(p.of(7), Presence.faint);
+      now = now.add(const Duration(minutes: 2));
+      expect(p.of(7), Presence.silent);
+      expect(p.strength(7), isNull);
+      expect(p.label(7), 'آخر إشارة قبل 2 د');
+    });
+
+    test('a phone never heard says nothing', () {
+      expect(p.of(9), Presence.neverHeard);
+      expect(p.label(9), isNull);
+    });
   });
 
   test('shows the broadcast name, and the type under it', () {

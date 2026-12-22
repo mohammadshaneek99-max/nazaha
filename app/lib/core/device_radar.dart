@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'signal.dart';
+
 /// Aggregates nearby Bluetooth advertisements, strongest first.
 ///
 /// Known limits (also stated to the proctor on screen):
@@ -25,20 +27,14 @@ class RadarDevice {
   String name;
   String kind;
   bool suspicious; // phones, earbuds, watches
-  double rssi; // smoothed
-  int best;
-  int hits = 0;
+  final SignalTrack signal = SignalTrack();
   bool inRange = false;
-  DateTime lastSeen;
 
   RadarDevice({
     required this.id,
     required this.name,
     required this.kind,
     required this.suspicious,
-    required this.rssi,
-    required this.best,
-    required this.lastSeen,
   });
 
   /// The name the device broadcasts, or its type when it sends none.
@@ -47,16 +43,14 @@ class RadarDevice {
   /// Type line under [title]; null when it would only repeat it.
   String? get subtitle => name.isEmpty || kind == name ? null : kind;
 
-  /// Rough distance from RSSI; bodies and furniture attenuate the signal, so treat it as an estimate.
-  String get distance {
-    if (rssi >= -55) return 'قريب جداً';
-    if (rssi >= -70) return 'قريب';
-    if (rssi >= -82) return 'متوسط';
-    return 'بعيد';
-  }
+  String get distance => SignalTrack.metres(signal.steady);
+  bool get isTouching => signal.steady >= SignalTrack.oneMetre;
+  bool get isClose => signal.steady >= SignalTrack.threeMetres;
 
-  /// 0 (far) to 1 (touching).
-  double get level => ((rssi + 95) / 60).clamp(0.0, 1.0);
+  /// 0 (far) to 1 (touching): [level] is stable for the list, [liveLevel] follows the finder's movement.
+  double get level => _level(signal.steady);
+  double get liveLevel => _level(signal.live);
+  static double _level(double rssi) => ((rssi + 95) / 60).clamp(0.0, 1.0);
 }
 
 class DeviceRadar extends ChangeNotifier {
@@ -76,7 +70,7 @@ class DeviceRadar extends ChangeNotifier {
   set range(RadarRange value) {
     _range = value;
     for (final d in _all.values) {
-      d.inRange = d.rssi >= value.minRssi;
+      d.inRange = d.signal.steady >= value.minRssi;
     }
     notifyListeners();
   }
@@ -85,12 +79,11 @@ class DeviceRadar extends ChangeNotifier {
   static const int _exitMargin = 4;
 
   void _updateRange(RadarDevice d) {
-    d.inRange = d.rssi >= (d.inRange ? _range.minRssi - _exitMargin : _range.minRssi);
+    d.inRange = d.signal.steady >= (d.inRange ? _range.minRssi - _exitMargin : _range.minRssi);
   }
 
-  static const Duration stale = Duration(seconds: 12);
+  static const Duration stale = Duration(seconds: 8);
   static const String unknownKind = 'جهاز غير معروف';
-  static const int minHits = 2; // filters one-off noise
 
   void bindSession(String sessionId) => _session = sessionId;
 
@@ -111,15 +104,9 @@ class DeviceRadar extends ChangeNotifier {
       final c = classify(name, manufacturerData);
       _all[id] = RadarDevice(
         id: id, name: name, kind: c.$1, suspicious: c.$2,
-        rssi: rssi.toDouble(), best: rssi, lastSeen: now,
-      )..hits = 1;
+      )..signal.add(rssi, now);
     } else {
-      // Restart smoothing after a gap instead of dragging a stale reading along.
-      final fresh = now.difference(d.lastSeen) > const Duration(seconds: 5);
-      d.rssi = fresh ? rssi.toDouble() : d.rssi * 0.65 + rssi * 0.35;
-      if (rssi > d.best) d.best = rssi;
-      d.hits++;
-      d.lastSeen = now;
+      d.signal.add(rssi, now);
       // The first packet often lacks the name or the maker; classify again when they arrive.
       final gotName = name.isNotEmpty && d.name.isEmpty;
       final gotMaker = manufacturerData.isNotEmpty && d.kind == unknownKind;
@@ -137,18 +124,18 @@ class DeviceRadar extends ChangeNotifier {
 
   RadarDevice? byId(String id) => _all[id];
 
-  bool isFresh(RadarDevice d) => _now().difference(d.lastSeen) <= stale;
+  bool isFresh(RadarDevice d) => _now().difference(d.signal.lastSeen) <= stale;
 
   /// Heard recently and not ignored, at any distance.
   Iterable<RadarDevice> _present() {
     final now = _now();
-    _all.removeWhere((_, d) => now.difference(d.lastSeen) > const Duration(minutes: 2));
+    _all.removeWhere((_, d) => now.difference(d.signal.lastSeen) > const Duration(minutes: 2));
     return _all.values
-        .where((d) => d.hits >= minHits && now.difference(d.lastSeen) <= stale && !_ignored.contains(d.id));
+        .where((d) => d.signal.confirmed && isFresh(d) && !_ignored.contains(d.id));
   }
 
   List<RadarDevice> visible() =>
-      _present().where((d) => d.inRange).toList()..sort((a, b) => b.rssi.compareTo(a.rssi));
+      _present().where((d) => d.inRange).toList()..sort((a, b) => b.signal.steady.compareTo(a.signal.steady));
 
   /// "Hall is empty": ignore everything heard right now, including devices beyond the range,
   /// so they stay hidden if the range is widened or the proctor walks closer.
