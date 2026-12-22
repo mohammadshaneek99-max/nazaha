@@ -6,8 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/ble.dart';
+import '../../core/device_kind.dart';
 import '../../core/device_radar.dart';
+import '../../core/distance_calibration.dart';
 import '../../core/proctor_controller.dart';
+import '../../core/signal.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'presence_label.dart';
@@ -38,6 +41,7 @@ class _HallScanScreenState extends State<HallScanScreen> {
       BleService.instance.startScan(
         onDevice: (d) => _radar.feed(
           id: d.id, name: d.name, rssi: d.rssi, manufacturerData: d.manufacturerData,
+          services: shortServices(d),
           isNazaha: NzBeacon.parse(d) != null,
         ),
         onBeacon: widget.controller.handleBeacon,
@@ -139,7 +143,7 @@ class _HallScanScreenState extends State<HallScanScreen> {
           const _Tip(
             'المسافة تقريبية. '
             'اختار جهاز وامشِ بين المقاعد: كل ما تقرّب منه بتقوى الإشارة. '
-            'القائمة دليل للتفتيش مش حكم: جوال الطالب اللي على نزاهة نفسه ممكن يطلع فيها، وفي جوالات بتكون شغّالة وما بتطلع.',
+            'القائمة دليل للتفتيش مش حكم: جوال الطالب اللي على نزاهة نفسه ممكن يطلع فيها، وفي جوالات وسماعات بتكون شغّالة وما بتطلع.',
           ),
           if (Platform.isIOS) ...[
             const SizedBox(height: 8),
@@ -263,7 +267,7 @@ class _DeviceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = device;
     final color = d.isTouching ? Nz.red : (d.isClose ? Nz.amber : Nz.muted);
-    final icon = switch (DeviceRadar.iconKind(d.kind)) {
+    final icon = switch (DeviceKind.icon(d.kind)) {
       'earbuds' => Icons.headphones_rounded,
       'speaker' => Icons.speaker_rounded,
       'watch' => Icons.watch_rounded,
@@ -368,7 +372,7 @@ class DeviceFinderScreen extends StatefulWidget {
 class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
   Timer? _tick;
   DateTime _lastBuzz = DateTime(0);
-  double _peak = 0;
+  double? _closest; // strongest filtered signal so far
 
   @override
   void initState() {
@@ -387,7 +391,8 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
   void _update() {
     final d = widget.radar.byId(widget.deviceId);
     if (d != null && widget.radar.isFresh(d)) {
-      if (d.liveLevel > _peak) _peak = d.liveLevel;
+      final live = d.signal.live;
+      if (_closest == null || live > _closest!) _closest = live;
       // 1500 ms when far down to 150 ms when touching.
       final gap = Duration(milliseconds: (1500 - 1350 * d.liveLevel).round());
       final now = DateTime.now();
@@ -399,12 +404,34 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _calibrate(RadarDevice d) async {
+    final ok = await confirm(
+      context,
+      'معايرة المسافة',
+      'حط الجهاز على بعد متر واحد منك بالضبط، بدون إشي بينكم، واستنى 6 ثواني. بعدها اضغط «عاير».',
+      ok: 'عاير',
+    );
+    if (!ok || !mounted) return;
+    final correction = widget.radar.isFresh(d) ? DistanceCalibration.correctionFor(d.signal) : null;
+    if (correction == null) {
+      showInfo(context, 'ما زبطت المعايرة. تأكد إن الجهاز على بعد متر وإشارته ظاهرة، وجرّب مرة ثانية.');
+      return;
+    }
+    await DistanceCalibration.save(correction);
+    _reset();
+    if (mounted) showInfo(context, 'تمت المعايرة، والمسافات صارت مضبوطة على جوالك');
+  }
+
+  void _reset() {
+    _closest = null;
+    widget.radar.clearHeard();
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = widget.radar.byId(widget.deviceId);
     final lost = d == null || !widget.radar.isFresh(d);
     final level = lost ? 0.0 : d.liveLevel;
-    if (level > _peak) _peak = level;
     final color = lost ? Nz.gray : Color.lerp(Nz.blue, Nz.red, level)!;
     final label = lost
         ? 'اختفت الإشارة'
@@ -417,13 +444,29 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
                     : 'بارد… بعيد';
 
     return Scaffold(
-      appBar: AppBar(title: Text(d?.title ?? 'تتبّع جهاز')),
+      appBar: AppBar(title: Text(d?.title ?? 'تتبّع جهاز'), actions: [
+        PopupMenuButton<String>(
+          icon: const Icon(Icons.more_vert),
+          color: Colors.white,
+          onSelected: (v) async {
+            if (v == 'calibrate' && d != null) await _calibrate(d);
+            if (v == 'reset') {
+              await DistanceCalibration.save(0);
+              _reset();
+            }
+          },
+          itemBuilder: (_) => [
+            if (!lost) const PopupMenuItem(value: 'calibrate', child: Text('عاير المسافة على بعد متر')),
+            if (DistanceCalibration.isSet) const PopupMenuItem(value: 'reset', child: Text('إلغاء المعايرة')),
+          ],
+        ),
+      ]),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(children: [
             const Text(
-              'امشِ ببطء بين المقاعد ووقّف شوي عند كل صف. الإشارة بتحتاج ثانيتين لتلحقك.',
+              'امشِ ببطء بين المقاعد ووقّف شوي عند كل صف. الرقم بيحتاج ثانيتين ليلحقك.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Nz.muted, fontSize: 14, height: 1.5),
             ),
@@ -439,7 +482,14 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
               alignment: Alignment.center,
               child: lost
                   ? const Icon(Icons.location_searching_rounded, size: 44, color: Nz.gray)
-                  : Text('${(level * 100).round()}٪', style: TextStyle(fontSize: 42, fontWeight: FontWeight.w800, color: color)),
+                  : Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(
+                        Distance.number(d.signal.live),
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(fontSize: 46, height: 1.1, fontWeight: FontWeight.w800, color: color),
+                      ),
+                      Text('متر تقريباً', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
+                    ]),
             ),
             const SizedBox(height: 22),
             Text(label, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: color)),
@@ -451,7 +501,14 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
                 style: TextStyle(color: Nz.muted, height: 1.5),
               )
             else
-              Text('أعلى قراءة: ${(_peak * 100).round()}٪', style: const TextStyle(color: Nz.muted)),
+              Text(
+                switch (d.signal.trend) {
+                  Trend.closer => 'عم تقرّب منه',
+                  Trend.away => 'عم تبعد عنه',
+                  Trend.still => _closest == null ? 'وقّف شوي' : 'أقرب نقطة وصلتها: ${Distance.text(_closest!)}',
+                },
+                style: const TextStyle(color: Nz.muted, fontSize: 15),
+              ),
             const Spacer(),
             SecondaryButton('رجوع للقائمة', onPressed: () => Navigator.of(context).pop()),
           ]),

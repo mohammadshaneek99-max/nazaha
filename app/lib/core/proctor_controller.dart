@@ -5,6 +5,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'api.dart';
 import 'ble.dart';
+import 'distance_calibration.dart';
 import 'hall_presence.dart';
 import 'lock_bridge.dart';
 import 'server_clock.dart';
@@ -159,6 +160,7 @@ class ProctorController extends ChangeNotifier {
   String get _token => SessionStore.instance.current!.token;
 
   void start() {
+    unawaited(DistanceCalibration.load());
     WakelockPlus.enable();
     refresh();
     _poll = Timer.periodic(const Duration(seconds: 3), (_) => refresh());

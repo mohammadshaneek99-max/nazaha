@@ -79,6 +79,12 @@ class NzBeacon {
   }
 }
 
+/// 16-bit service numbers in a broadcast, from both the service list and the service data.
+Set<int> shortServices(DiscoveredDevice d) => {
+      for (final u in d.serviceUuids.followedBy(d.serviceData.keys))
+        if (u.data.length == 2) (u.data[0] << 8) | u.data[1],
+    };
+
 /// Whether the radio is really listening. An empty device list means nothing unless this is [running].
 enum ScanHealth { starting, running, radioOff, noPermission, locationOff, unsupported, failed }
 

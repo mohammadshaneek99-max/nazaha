@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'device_kind.dart';
 import 'signal.dart';
 
 /// Aggregates nearby Bluetooth advertisements, strongest first.
@@ -43,9 +44,9 @@ class RadarDevice {
   /// Type line under [title]; null when it would only repeat it.
   String? get subtitle => name.isEmpty || kind == name ? null : kind;
 
-  String get distance => SignalTrack.metres(signal.steady);
-  bool get isTouching => signal.steady >= SignalTrack.oneMetre;
-  bool get isClose => signal.steady >= SignalTrack.threeMetres;
+  String get distance => Distance.text(signal.steady);
+  bool get isTouching => signal.steady >= Distance.oneMetre;
+  bool get isClose => signal.steady >= Distance.threeMetres;
 
   /// 0 (far) to 1 (touching): [level] is stable for the list, [liveLevel] follows the finder's movement.
   double get level => _level(signal.steady);
@@ -83,7 +84,6 @@ class DeviceRadar extends ChangeNotifier {
   }
 
   static const Duration stale = Duration(seconds: 8);
-  static const String unknownKind = 'جهاز غير معروف';
 
   void bindSession(String sessionId) => _session = sessionId;
 
@@ -95,13 +95,14 @@ class DeviceRadar extends ChangeNotifier {
     required String name,
     required int rssi,
     required Uint8List manufacturerData,
+    Set<int> services = const {},
     bool isNazaha = false,
   }) {
     if (isNazaha || rssi >= 0) return;
     final now = _now();
     final d = _all[id];
     if (d == null) {
-      final c = classify(name, manufacturerData);
+      final c = DeviceKind.of(name, manufacturerData, services);
       _all[id] = RadarDevice(
         id: id, name: name, kind: c.$1, suspicious: c.$2,
       )..signal.add(rssi, now);
@@ -109,10 +110,10 @@ class DeviceRadar extends ChangeNotifier {
       d.signal.add(rssi, now);
       // The first packet often lacks the name or the maker; classify again when they arrive.
       final gotName = name.isNotEmpty && d.name.isEmpty;
-      final gotMaker = manufacturerData.isNotEmpty && d.kind == unknownKind;
+      final gotMaker = (manufacturerData.isNotEmpty || services.isNotEmpty) && d.kind == DeviceKind.unknown;
       if (gotName || gotMaker) {
         if (gotName) d.name = name;
-        final c = classify(d.name, manufacturerData);
+        final c = DeviceKind.of(d.name, manufacturerData, services);
         d
           ..kind = c.$1
           ..suspicious = c.$2;
@@ -156,61 +157,15 @@ class DeviceRadar extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Forgets what was heard; called after calibration so old and new readings do not mix.
+  void clearHeard() {
+    _all.clear();
+    notifyListeners();
+  }
+
   @visibleForTesting
   static void resetAll() {
     _ignoredBySession.clear();
     _range = RadarRange.hall;
-  }
-
-  /// Best-effort device type from name and manufacturer data.
-  /// Labels name the device only, never the detection method.
-  static (String, bool) classify(String name, Uint8List md) {
-    final n = name.toLowerCase();
-    if (RegExp(r'airpods|buds|earbud|headphone|headset|earphone|سماع').hasMatch(n)) return ('سماعة أذن', true);
-    if (RegExp(r'watch|band|ساعة|fitbit|amazfit').hasMatch(n)) return ('ساعة ذكية', true);
-    if (RegExp(r'iphone').hasMatch(n)) return ('آيفون', true);
-    if (RegExp(r'ipad|\btab\b|tablet|galaxy tab|matepad').hasMatch(n)) return ('تابلت', true);
-    if (RegExp(r'macbook|imac|laptop|notebook|desktop|\bpc\b|thinkpad|surface|vivobook|zenbook|ideapad|inspiron|latitude|pavilion|elitebook|galaxy book|legion|rog|predator|aspire|dell|lenovo|\bhp\b|asus|acer|msi').hasMatch(n)) {
-      return ('لابتوب / كمبيوتر', true);
-    }
-    if (RegExp(r'speaker|jbl|soundbar|boombox|سبيكر').hasMatch(n)) return ('سماعة', true);
-    if (RegExp(r'\btv\b|television|bravia|projector|بروجكتر|شاشة').hasMatch(n)) return ('شاشة / بروجكتر', false);
-    if (RegExp(r'galaxy|redmi|xiaomi|poco|pixel|oppo|vivo|realme|infinix|tecno|huawei|honor|oneplus|nokia|motorola|phone').hasMatch(n)) {
-      return ('جوال', true);
-    }
-    if (md.length >= 2) {
-      final company = md[0] | (md[1] << 8);
-      switch (company) {
-        case 0x004C:
-          final sub = md.length >= 3 ? md[2] : 0;
-          if (sub == 0x07) return ('سماعة آبل (AirPods)', true);
-          if (sub == 0x10 || sub == 0x0C || sub == 0x0F) return ('آيفون أو جهاز آبل', true);
-          if (sub == 0x12) return ('جهاز آبل (قريب)', true);
-          return ('جهاز آبل', true);
-        case 0x0075:
-          return ('جوال سامسونج', true);
-        case 0x00E0:
-          return ('جوال أندرويد', true);
-        case 0x038F:
-          return ('جوال شاومي', true);
-        case 0x027D:
-          return ('جوال هواوي', true);
-        case 0x0006:
-          return ('لابتوب / كمبيوتر', true);
-      }
-    }
-    if (name.isNotEmpty) return (name, false);
-    return (unknownKind, false);
-  }
-
-  static String iconKind(String kind) {
-    if (kind.contains('سماعة أذن') || kind.contains('AirPods')) return 'earbuds';
-    if (kind.contains('سماعة')) return 'speaker';
-    if (kind.contains('ساعة')) return 'watch';
-    if (kind.contains('لابتوب')) return 'laptop';
-    if (kind.contains('تابلت')) return 'tablet';
-    if (kind.contains('شاشة')) return 'tv';
-    if (kind.contains('آيفون') || kind.contains('جوال') || kind.contains('آبل')) return 'phone';
-    return 'other';
   }
 }

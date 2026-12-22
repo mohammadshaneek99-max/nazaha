@@ -1,9 +1,13 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nazaha/core/ble.dart';
+import 'package:nazaha/core/device_kind.dart';
 import 'package:nazaha/core/device_radar.dart';
+import 'package:nazaha/core/distance_calibration.dart';
 import 'package:nazaha/core/hall_presence.dart';
+import 'package:nazaha/core/signal.dart';
 import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
 
 Uint8List apple(int sub) => Uint8List.fromList([0x4C, 0x00, sub, 0x05]);
@@ -120,7 +124,7 @@ void main() {
     test('in the hall with a distance', () {
       beacon(7, -66);
       expect(p.of(7), Presence.inHall);
-      expect(p.label(7), 'تقريباً 1–3 متر');
+      expect(p.label(7), 'حوالي 2 متر');
     });
 
     test('faint, then silent, never both present', () {
@@ -166,20 +170,95 @@ void main() {
     }
   });
 
+  group('distance', () {
+    tearDown(() => SignalTrack.correction = 0);
+
+    /// Readings from a device at [metresAt] seconds, five a second, with realistic indoor noise.
+    SignalTrack simulate(double Function(double t) metresAt, double seconds, int seed) {
+      final random = math.Random(seed);
+      double noise() => math.sqrt(-2 * math.log(1 - random.nextDouble())) * math.cos(2 * math.pi * random.nextDouble());
+      final track = SignalTrack();
+      for (var t = 0.0; t <= seconds; t += 0.2) {
+        final clean = Distance.oneMetre - 20 * math.log(metresAt(t)) / math.ln10;
+        track.add((clean + noise() * 4).round(), now.add(Duration(milliseconds: (t * 1000).round())));
+      }
+      return track;
+    }
+
+    test('text and finder number', () {
+      expect(Distance.text(-50), 'أقل من متر');
+      expect(Distance.text(-65), 'حوالي 2 متر');
+      expect(Distance.text(-90), 'أبعد من 15 متر');
+      expect([-40.0, -59.0, -62.5, -75.0, -95.0].map(Distance.number), ['<0.5', '1', '1.5', '6', '+15']);
+    });
+
+    test('standing still: the number stays close to the truth', () {
+      for (final truth in [1.0, 3.0, 8.0]) {
+        final errors = [
+          for (var seed = 0; seed < 200; seed++) (Distance.metres(simulate((_) => truth, 8, seed).steady) / truth - 1).abs(),
+        ]..sort();
+        expect(errors[180], lessThan(0.25), reason: '90% of runs within 25% at $truth m');
+      }
+    });
+
+    test('walking from 10 m to 1 m: the live number follows and says closer', () {
+      var closer = 0;
+      final ends = <double>[];
+      for (var seed = 0; seed < 200; seed++) {
+        final track = simulate((t) => math.max(1, 10 - t), 9, seed);
+        if (track.trend == Trend.closer) closer++;
+        ends.add(Distance.metres(track.live));
+      }
+      ends.sort();
+      expect(ends[180], lessThan(3));
+      expect(closer, greaterThan(150));
+    });
+
+    test('calibration makes one metre read as one metre', () {
+      SignalTrack track(int rssi) {
+        final t = SignalTrack();
+        for (var i = 0; i < 4; i++) {
+          t.add(rssi, now.add(Duration(seconds: i)));
+        }
+        return t;
+      }
+
+      final c = DistanceCalibration.correctionFor(track(-67))!;
+      SignalTrack.correction = c;
+      expect(Distance.metres(track(-67).steady), closeTo(1, 0.01));
+      // Calibrating twice in the same place changes nothing.
+      expect(DistanceCalibration.correctionFor(track(-67)), closeTo(c, 0.01));
+      SignalTrack.correction = 0;
+      expect(DistanceCalibration.correctionFor(track(-95)), isNull);
+    });
+  });
+
+  test('headsets are recognised by maker and by service', () {
+    Uint8List maker(int id) => Uint8List.fromList([id & 0xFF, id >> 8]);
+    expect(DeviceKind.of('', maker(0x009E)), ('سماعة Bose', true));
+    expect(DeviceKind.of('', maker(0x09C6)), ('جوال Honor', true));
+    expect(DeviceKind.of('', maker(0x0282)).$1, 'سماعة، ممكن طبية');
+    expect(DeviceKind.of('', Uint8List(0), {0x184E}).$1, 'سماعة أذن');
+    expect(DeviceKind.of('', Uint8List(0), {0xFE2C}), ('سماعة أو ملحق', true));
+    expect(DeviceKind.of('WF-1000XM5', Uint8List(0)).$1, 'سماعة أذن');
+    expect(DeviceKind.icon('سماعة Bose'), 'earbuds');
+    expect(DeviceKind.icon('سماعة'), 'speaker');
+  });
+
   test('classify', () {
-    expect(DeviceRadar.classify('', apple(0x07)).$1, 'سماعة آبل (AirPods)');
-    expect(DeviceRadar.classify('', Uint8List.fromList([0x75, 0x00])).$1, 'جوال سامسونج');
-    expect(DeviceRadar.classify('Mi Band 7', Uint8List(0)).$1, 'ساعة ذكية');
-    expect(DeviceRadar.classify('', Uint8List(0)), ('جهاز غير معروف', false));
-    expect(DeviceRadar.classify('', Uint8List.fromList([0x06, 0x00])), ('لابتوب / كمبيوتر', true));
-    expect(DeviceRadar.classify("Mohammad's MacBook Pro", Uint8List(0)).$1, 'لابتوب / كمبيوتر');
-    expect(DeviceRadar.classify('Galaxy Tab S9', Uint8List(0)).$1, 'تابلت');
-    expect(DeviceRadar.classify('iPhone', Uint8List(0)).$1, 'آيفون');
-    expect(DeviceRadar.classify('JBL Flip 6', Uint8List(0)).$1, 'سماعة');
-    expect(DeviceRadar.classify('Redmi Note 13', Uint8List(0)).$1, 'جوال');
-    expect(DeviceRadar.classify('Samsung TV', Uint8List(0)), ('شاشة / بروجكتر', false));
-    expect(DeviceRadar.iconKind('سماعة أذن'), 'earbuds');
-    expect(DeviceRadar.iconKind('لابتوب / كمبيوتر'), 'laptop');
-    expect(DeviceRadar.iconKind('جهاز غير معروف'), 'other');
+    expect(DeviceKind.of('', apple(0x07)).$1, 'سماعة آبل (AirPods)');
+    expect(DeviceKind.of('', Uint8List.fromList([0x75, 0x00])).$1, 'جوال سامسونج');
+    expect(DeviceKind.of('Mi Band 7', Uint8List(0)).$1, 'ساعة ذكية');
+    expect(DeviceKind.of('', Uint8List(0)), ('جهاز غير معروف', false));
+    expect(DeviceKind.of('', Uint8List.fromList([0x06, 0x00])), ('لابتوب / كمبيوتر', true));
+    expect(DeviceKind.of("Mohammad's MacBook Pro", Uint8List(0)).$1, 'لابتوب / كمبيوتر');
+    expect(DeviceKind.of('Galaxy Tab S9', Uint8List(0)).$1, 'تابلت');
+    expect(DeviceKind.of('iPhone', Uint8List(0)).$1, 'آيفون');
+    expect(DeviceKind.of('JBL Flip 6', Uint8List(0)).$1, 'سماعة');
+    expect(DeviceKind.of('Redmi Note 13', Uint8List(0)).$1, 'جوال');
+    expect(DeviceKind.of('Samsung TV', Uint8List(0)), ('شاشة / بروجكتر', false));
+    expect(DeviceKind.icon('سماعة أذن'), 'earbuds');
+    expect(DeviceKind.icon('لابتوب / كمبيوتر'), 'laptop');
+    expect(DeviceKind.icon('جهاز غير معروف'), 'other');
   });
 }

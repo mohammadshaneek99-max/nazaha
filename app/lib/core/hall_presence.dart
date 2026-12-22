@@ -39,7 +39,7 @@ class HallPresence {
       case Presence.neverHeard:
         return null;
       case Presence.inHall:
-        return 'تقريباً ${SignalTrack.metres(_tracks[bleId]!.steady)}';
+        return Distance.text(_tracks[bleId]!.steady);
       case Presence.faint:
         return 'إشارته ضعيفة، تأكد إنه بالقاعة';
       case Presence.silent:
