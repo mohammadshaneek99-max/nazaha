@@ -27,8 +27,8 @@ class MsAuth {
   }
 
   /// [onStep] reports each stage for diagnostics.
-  static Future<String> signIn({void Function(String step)? onStep}) async {
-    final tenant = AppConfig.msTenant;
+  /// [email] is passed on so the student does not type it twice; the server trusts only the token.
+  static Future<String> signIn({required String tenant, required String email, void Function(String step)? onStep}) async {
     final verifier = _rand(48);
     final challenge = base64UrlEncode(sha256.convert(ascii.encode(verifier)).bytes).replaceAll('=', '');
     final state = _rand(16);
@@ -41,7 +41,7 @@ class MsAuth {
       'state': state,
       'code_challenge': challenge,
       'code_challenge_method': 'S256',
-      'prompt': 'select_account',
+      'login_hint': email,
     });
 
     String? cb;

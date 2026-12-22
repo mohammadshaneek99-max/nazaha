@@ -10,6 +10,8 @@ import '../../core/session_store.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'presence_label.dart';
+import 'scan_screen.dart';
+import 'sweep_screen.dart';
 
 /// Running exam: countdown and roster, red statuses first.
 class LiveView extends StatefulWidget {
@@ -44,6 +46,7 @@ class _LiveViewState extends State<LiveView> {
     final info = StatusInfo.of(s.status);
     final isPower = s.status == 'power_requested';
     // `unseen` is amber but still needs a decision: the proctor checks in person.
+    final check = ProctorController.isCheck(s.status);
     final actionable = info.red || isPower || s.status == 'unseen' || s.status == 'asleep_check';
     final decision = await showModalBottomSheet<String>(
       context: context,
@@ -76,9 +79,22 @@ class _LiveViewState extends State<LiveView> {
                       return (r as Map)['note'] as String?;
                     }),
             ],
+            if (s.newPhone) ...[const SizedBox(height: 10), const NewPhoneNotice()],
             const SizedBox(height: 20),
+            if (s.status != 'finished') ...[
+              Row(children: [
+                Expanded(child: SecondaryButton('رقم المقعد', onPressed: () => Navigator.pop(c, 'seat'))),
+                const SizedBox(width: 8),
+                Expanded(child: SecondaryButton('تفتيش', onPressed: () => Navigator.pop(c, 'sweep'))),
+              ]),
+              const SizedBox(height: 8),
+            ],
             if (s.status != 'finished' && s.status != 'no_device') ...[
               SecondaryButton('إخراجه من الامتحان', icon: Icons.logout_rounded, onPressed: () => Navigator.pop(c, 'release')),
+              const SizedBox(height: 8),
+            ],
+            if (check) ...[
+              PrimaryButton('شيّكت عليه، تمام', icon: Icons.check_rounded, onPressed: () => Navigator.pop(c, 'checked')),
               const SizedBox(height: 8),
             ],
             if (isPower) ...[
@@ -100,6 +116,13 @@ class _LiveViewState extends State<LiveView> {
       ),
     );
     if (decision == null || !mounted) return;
+    if (decision == 'seat') return _editSeat(s);
+    if (decision == 'sweep') {
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => SweepScreen(controller: widget.controller, accountId: s.accountId, name: s.fullName, seat: s.seat),
+      ));
+      return;
+    }
     if (decision == 'release') {
       final ok = await confirm(context, 'إخراج من الامتحان', 'ستتوقف مراقبة جوال ${s.fullName} الآن ويخرج من الامتحان.', ok: 'إخراج');
       if (!ok) return;
@@ -116,6 +139,28 @@ class _LiveViewState extends State<LiveView> {
       if (mounted) showError(context, e);
     } finally {
       _deciding = false;
+    }
+  }
+
+  Future<void> _editSeat(HallStudent s) async {
+    final field = TextEditingController(text: s.seat);
+    final seat = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('رقم المقعد'),
+        content: TextField(controller: field, autofocus: true, textAlign: TextAlign.center),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(c, field.text.trim()), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (seat == null || seat.isEmpty || seat == s.seat) return;
+    try {
+      await widget.controller.setSeat(s.accountId, seat);
+      await widget.controller.refresh();
+    } catch (e) {
+      if (mounted) showError(context, e);
     }
   }
 
@@ -136,6 +181,17 @@ class _LiveViewState extends State<LiveView> {
               style: TextStyle(color: c.redCount > 0 ? Nz.red : Nz.muted, fontWeight: c.redCount > 0 ? FontWeight.w600 : FontWeight.w400)),
         ]),
       ),
+      if (c.stale)
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Nz.amber.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+          child: Text(
+            'القائمة قديمة: آخر تحديث قبل ${DateTime.now().difference(c.updatedAt!).inSeconds} ثانية. راقب القاعة بنفسك لحد ما يرجع الاتصال.',
+            style: const TextStyle(color: Nz.amber, fontWeight: FontWeight.w600, fontSize: 13),
+          ),
+        ),
       Expanded(
         child: RefreshIndicator(
           onRefresh: c.refresh,

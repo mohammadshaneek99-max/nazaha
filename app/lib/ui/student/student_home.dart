@@ -32,6 +32,10 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   bool _guided = false;
   bool _checkingGuided = false;
 
+  /// Without a passcode iOS cannot tell a dark screen from leaving the app, and an honest student would
+  /// be reported. The QR waits until one is set.
+  bool _passcode = true;
+
   /// First launch only: plain system prompts, no custom permissions screen.
   Future<void> _askSystemPermissions() async {
     try {
@@ -48,7 +52,13 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     _checkingGuided = true;
     try {
       final on = await LockBridge.instance.guidedAccessOn();
-      if (mounted && on != _guided) setState(() => _guided = on);
+      final pass = await LockBridge.instance.hasPasscode();
+      if (mounted && (on != _guided || pass != _passcode)) {
+        setState(() {
+          _guided = on;
+          _passcode = pass;
+        });
+      }
     } finally {
       _checkingGuided = false;
     }
@@ -142,7 +152,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
                     onLongPress: () => setState(() => _showManual = !_showManual),
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 250),
-                      child: QrImageView(
+                      child: !_passcode ? const _PasscodeNeeded() : QrImageView(
                         key: ValueKey(_qr.qrPayload()),
                         data: _qr.qrPayload(),
                         size: 236,
@@ -192,4 +202,24 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+class _PasscodeNeeded extends StatelessWidget {
+  const _PasscodeNeeded();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+        height: 236,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.lock_open_rounded, size: 52, color: Nz.amber),
+          SizedBox(height: 14),
+          Text('حط رمز قفل لجوالك أول', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          SizedBox(height: 8),
+          Text(
+            'بدونه نزاهة ما بيعرف إنك طفيت الشاشة، وممكن يطلع عليك تنبيه بالغلط.\nمن الإعدادات: Face ID & Passcode',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Nz.muted, fontSize: 13.5, height: 1.6),
+          ),
+        ]),
+      );
 }

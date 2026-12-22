@@ -267,6 +267,7 @@ const CFG = {
   key: 'sb_publishable_K8YPHAg4TvQguB7V8s_tSg_DEQ5eZX0',
 };
 const ERR = {
+  NZ_USE_UNIVERSITY_LOGIN:'طلاب جامعتك بيدخلوا بحسابهم الجامعي، ما بيحتاجوا أكواد', NZ_IN_EXAM:'الطالب بامتحان هلأ. استنى لحد ما يخلص',
   NZ_BAD_LOGIN:'البيانات غير صحيحة', NZ_RATE:'محاولات كثيرة، حاول بعد 15 دقيقة', NZ_AUTH:'انتهت الجلسة',
   NZ_FORBIDDEN:'هذه اللوحة للمدير فقط', NZ_WEAK_PASSWORD:'كلمة المرور 8 أحرف على الأقل', NZ_NOT_FOUND:'غير موجود',
   NZ_BAD_DURATION:'المدة بين 5 و 480 دقيقة', NZ_SELF_LOCKOUT:'لا يمكنك إيقاف حسابك', NZ_NETWORK:'تعذّر الاتصال',
@@ -498,7 +499,7 @@ async function overview(){
 
 const STATUS = {locked:['الشاشة شغّالة','amber'],asleep:['الشاشة مطفأة','green'],asleep_check:['الشاشة مطفأة، تحقّق منه','amber'],ready:['تم المسح','green'],violation:['مخالفة مسجّلة','red'],
   exit_attempt:['طلع من التطبيق','red'],screen_opened:['فتح جواله','red'],not_locked:['خارج نزاهة','red'],offline:['انقطع الاتصال','red'],unlocked_boot:['اشتغل الجهاز بدون حجز','red'],
-  device_detected:['تم رصد جهاز','red'],unexpected_shutdown:['أُطفئ بدون إذن','red'],power_requested:['يطلب إطفاء الجهاز','amber'],unseen:['جهازه ما ظهر قريب','amber'],
+  device_detected:['تم رصد جهاز','red'],unexpected_shutdown:['أُطفئ بدون إذن','red'],power_requested:['يطلب إطفاء الجهاز','amber'],unseen:['جهازه ما ظهر قريب','amber'],phone_moved:['رفع جواله','amber'],camera_opened:['الكاميرا اشتغلت','amber'],screen_lit:['الشاشة ضايلة مضوّية','amber'],call_connected:['في مكالمة','amber'],monitor_gap:['المراقبة انقطعت شوي','amber'],app_covered:['في إشي غطّى نزاهة','amber'],
   powered_off:['مطفأ بإذن',''],battery_dead:['نفدت البطارية',''],no_device:['بلا جهاز',''],finished:['انتهى','']};
 const chip = s => { const [t,c] = STATUS[s] || [s,'']; return `<span class="chip ${c}">${t}</span>`; };
 
@@ -519,11 +520,11 @@ async function sessionDetail(id){
       const last = x.last_seen, a = last ? Math.round((Date.now()+serverSkew-new Date(last).getTime())/1000) : null;
       const ageCls = a==null?'':a>90?'old':a>40?'mid':'';
       return `<tr style="cursor:pointer" onclick="studentProfile('${x.account_id}')">
-        <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}</td>
+        <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}${newPhoneChip(x)}</td>
         <td class="muted num">${esc(x.university_number||'—')}</td>
         <td class="muted">${esc(x.seat || '—')}</td>
         <td>${chip(x.status)}</td>
-        <td class="muted">${devTxt(x.device)}</td>
+        <td class="muted">${esc(devTxt(x.device))}</td>
         <td class="num muted">${x.battery!=null?x.battery+'%':'—'}</td>
         <td class="age ${ageCls}">${live ? (last?ago(last):'—') : '—'}</td>
         <td class="muted num">${x.checked_in_at?fmtClock(x.checked_in_at):'—'}</td></tr>`;
@@ -554,8 +555,10 @@ async function sessionDetail(id){
   clearInterval(timer);
   timer = setInterval(() => !$('#dlg').open && document.querySelector('.strip') && render(), 5000);
 }
+// The student signed in on another phone shortly before the exam.
+const newPhoneChip = x => `${x.new_phone?' <span class="chip amber" style="font-size:11px">جوال جديد</span>':''}`;
 const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','unexpected_shutdown'].includes(s)?0
-  :['power_requested','unseen','asleep_check'].includes(s)?1:['no_device','powered_off','battery_dead'].includes(s)?2:3);
+  :['power_requested','unseen','asleep_check','screen_lit','phone_moved','camera_opened','call_connected','monitor_gap','app_covered'].includes(s)?1:['no_device','powered_off','battery_dead'].includes(s)?2:3);
 
 // ===================== Student profile =====================
 async function studentProfile(id){
@@ -718,17 +721,49 @@ async function students(q=''){
       <td>${s.medical_note?`<span class="chip amber" title="${esc(s.medical_note)}">استثناء طبي</span>`:''}</td>
       <td style="white-space:nowrap"><button class="btn ghost sm" onclick="studentProfile('${s.id}')">الملف</button>
       <button class="btn ghost sm" onclick='medicalDialog(${esc(JSON.stringify(s))})'>طبي</button>
-      ${s.activated?`<button class="btn ghost sm" onclick="resetStudent('${s.id}')">إعادة تفعيل</button>`:''}</td></tr>`).join('');
-    $('#main').innerHTML = header('الطلاب', 'اضغط اسم الطالب لفتح ملفه الكامل. استورد القائمة من ملف CSV', `<button class="btn" onclick="importDialog()">استيراد CSV</button>`) +
+      ${s.activated?`<button class="btn ghost sm" onclick="reissueCode('${s.id}')">كود جديد</button>`:''}</td></tr>`).join('');
+    $('#main').innerHTML = header('الطلاب', 'اضغط اسم الطالب لفتح ملفه الكامل. استورد القائمة من ملف CSV', `<button class="btn" onclick="importDialog()">استيراد CSV</button><button class="btn ghost" onclick="issueCodes()">أكواد التفعيل</button>`) +
       `<div class="toolbar"><input id="sq" placeholder="بحث بالرقم أو الاسم" value="${esc(q)}"></div>` +
       (rows ? `<table><thead><tr><th>الاسم</th><th>الرقم</th><th>الكلية</th><th>الحساب</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا يوجد طلاب</div>');
     const sq = $('#sq'); sq.focus(); sq.setSelectionRange(q.length, q.length);
     sq.addEventListener('input', () => { clearTimeout(sq._t); sq._t = setTimeout(() => students(sq.value.trim()), 350); });
   } catch(e) { $('#main').innerHTML = `<div class="empty">${errMsg(e)}</div>`; }
 }
-async function resetStudent(id){
-  if (!confirm('سيُطلب من الطالب التفعيل من جديد برمز التفعيل. متابعة؟')) return;
-  try { await api('nz_admin_set_student', {p_account_id:id, p_reset_password:true}); toast('تم'); students($('#sq')?.value || ''); } catch(e) { toast(errMsg(e)); }
+// Codes are shown once: the server keeps only a hash, so a lost file means issuing new ones.
+function saveCodes(codes, until){
+  // A leading = + - @ would run as a formula when the file is opened in Excel.
+  const cell = v => { const t = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(t) ? "'" + t : t).replace(/"/g,'""')}"`; };
+  const lines = [['الرقم الجامعي','الاسم','الكلية','كود التفعيل','صالح حتى'],
+    ...codes.map(c => [c.number, c.name, c.faculty, c.code, until.slice(0,10)])].map(r => r.map(cell).join(','));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'}));
+  a.download = `nazaha-codes-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function issueCodes(){
+  if (!confirm('رح نطلّع كود لكل طالب ما فعّل حسابه وما معه كود شغّال. الملف بينزل مرة وحدة، وكل كود بيشتغل مرة وبينتهي بعد 14 يوم. متابعة؟')) return;
+  const all = []; let until = '', failed = false;
+  try {
+    for (;;) {
+      const r = await api('nz_admin_issue_codes', {});
+      if (!r.codes.length) break;
+      all.push(...r.codes); until = r.expires_at; toast(`جارٍ... ${all.length}`);
+    }
+  } catch(e) { failed = true; toast(errMsg(e)); }
+  // Codes already issued are saved even if a later batch failed; they cannot be fetched again.
+  if (all.length) { saveCodes(all, until); toast(`نزل ملف فيه ${all.length} كود. سلّم كل طالب كوده بعد ما تشوف هويته، وبعدها احذف الملف`); }
+  else if (!failed) toast('كل الطلاب مفعّلين أو معهم أكواد شغّالة');
+}
+async function reissueCode(id){
+  if (!confirm('كلمة مرور الطالب الحالية بتتوقف وبيطلع من جواله، وبنعطيه كود جديد. تأكدت من هويته؟')) return;
+  try {
+    const r = await api('nz_admin_issue_codes', {p_account_id:id}), c = r.codes[0], d = $('#dlg');
+    $('#dlgBody').innerHTML = `<h3>كود التفعيل</h3><p class="muted" style="margin:0">${esc(c.name)} · <span class="num">${esc(c.number)}</span></p>
+      <p class="num" dir="ltr" style="font-size:28px;font-weight:700;text-align:center;letter-spacing:2px;margin:18px 0">${esc(c.code)}</p>
+      <p class="muted" style="margin:0;line-height:1.7">ما بيظهر مرة ثانية. بيشتغل مرة وحدة وبينتهي بعد 14 يوم.</p>
+      <div class="actions"><button class="btn" value="cancel" formnovalidate>تمام</button></div>`;
+    d.showModal(); students($('#sq')?.value || '');
+  } catch(e) { toast(errMsg(e)); }
 }
 function medicalDialog(s){
   const d = $('#dlg'), b = $('#dlgBody');
@@ -757,20 +792,47 @@ function parseCsv(text){
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows.filter(r => r.some(x => x.trim()));
 }
+// Arabic Excel often saves Windows-1256; read as UTF-8 it would replace every name with question marks.
+function decodeCsv(buf){
+  try { return new TextDecoder('utf-8', {fatal:true}).decode(buf); } catch { return new TextDecoder('windows-1256').decode(buf); }
+}
+// Nothing is imported unless every row makes sense: one stray quote or comma shifts names into the wrong students.
+function readStudents(buf){
+  const text = decodeCsv(buf).replace(/^\uFEFF/, '');
+  if ((text.match(/"/g) || []).length % 2) return {data:[], bad:['في علامة تنصيص " مش مسكّرة بالملف']};
+  const latin = v => String(v ?? '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  const bad = [], data = [], seen = new Set();
+  parseCsv(text).forEach((r, i) => {
+    if (!r.some(c => c.trim())) return;
+    const number = latin(r[0]);
+    if (i === 0 && !/\d/.test(number)) return; // header row
+    const s = {number, name:r[1]?.trim(), faculty:r[2]?.trim(), email:latin(r[3]).toLowerCase()};
+    const why = r.length > 5 ? 'أعمدة زيادة' : !/^[0-9A-Za-z-]{2,20}$/.test(number) ? 'رقم غلط' : !s.name ? 'بدون اسم'
+      : s.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email) ? 'بريد غلط' : seen.has(number) ? 'رقم مكرر' : '';
+    if (why) bad.push(`سطر ${i + 1}: ${why}`); else { seen.add(number); data.push(s); }
+  });
+  return {data, bad};
+}
 function importDialog(){
   const d = $('#dlg'), b = $('#dlgBody');
   b.innerHTML = `<h3>استيراد الطلاب</h3>
-    <p class="muted" style="margin:0 0 8px;line-height:1.7">ملف CSV بالأعمدة بالترتيب:<br><span class="num">number, name, faculty, email, verify_code</span><br>
-    رمز التفعيل (verify_code) يستخدمه الطالب أول مرة، مثل الرقم الوطني. البريد يلزم للدخول بحساب الجامعة.</p>
+    <p class="muted" style="margin:0 0 8px;line-height:1.7">ملف CSV بالأعمدة بالترتيب:<br><span class="num">number, name, faculty, email</span><br>
+    البريد يلزم للدخول بحساب الجامعة. أكواد التفعيل بيطلّعها نزاهة لحاله من زر «أكواد التفعيل».</p>
     <input id="iFile" type="file" accept=".csv,text/csv" style="padding-top:8px">
     <div class="err" id="iErr"></div>
     <div class="actions"><button class="btn" id="iGo">استيراد</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
   $('#iGo').onclick = async ev => {
     ev.preventDefault();
     const f = $('#iFile').files[0]; if (!f) return;
-    let rows = parseCsv(await f.text());
-    if (rows.length && !/^\d/.test(rows[0][0].trim())) rows = rows.slice(1); // skip header row
-    const data = rows.map(r => ({number:r[0]?.trim(), name:r[1]?.trim(), faculty:r[2]?.trim(), email:r[3]?.trim(), verify_code:r[4]?.trim()}));
+    const {data, bad} = readStudents(await f.arrayBuffer());
+    $('#iErr').style.color = '';
+    if (bad.length) {
+      $('#iErr').textContent = `ما استوردنا إشي. في ${bad.length} سطر فيه مشكلة: ${bad.slice(0,5).join(' · ')}${bad.length>5?' …':''}`;
+      return;
+    }
+    if (!data.length) { $('#iErr').textContent = 'الملف فاضي'; return; }
+    const x = data[0];
+    if (!confirm(`${data.length} طالب بالملف. تأكد إنه أول واحد مكتوب صح:\n\n${x.number}\n${x.name}\n${x.faculty || '—'}\n${x.email || '—'}\n\nالأسماء بالملف بتحل محل الموجودة. نكمّل؟`)) return;
     $('#iGo').disabled = true;
     try {
       let n = 0, u = 0;
@@ -1000,7 +1062,7 @@ async function ownerBilling(){
           <span class="muted" style="margin-inline-start:auto">مستحق ${money(i.due_total,i.currency)} · محصّل ${money(i.paid_total,i.currency)}</span></div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
           <button class="btn ghost sm" onclick='billPrice(${esc(JSON.stringify({id:i.id,name:i.name,model:i.model,rate:i.rate,flat:i.flat,currency:i.currency,bank:i.bank||""}))})'>التسعير</button>
-          <button class="btn sm" onclick='billIssue("${i.id}","${esc(i.name)}")'>إصدار فاتورة</button></div></div>`).join('');
+          <button class="btn sm" onclick='billIssue("${i.id}",${esc(JSON.stringify(i.name))})'>إصدار فاتورة</button></div></div>`).join('');
     const rows = inv.map(v => { const [t,c] = BILL_ST[v.status] || ['',''];
       return `<tr><td>${esc(v.institution)}</td><td class="num">${v.period_from} — ${v.period_to}</td><td class="num">${v.basis_count}</td>
         <td class="num"><b>${money(v.amount,v.currency)}</b></td><td><span class="chip ${c}">${t}</span>${v.submit_ref?`<div class="muted num" style="font-size:11px">حوالة: ${esc(v.submit_ref)}</div>`:''}</td>
@@ -1167,13 +1229,15 @@ async function sessions(){
   } catch(e) { $('#main').innerHTML = header('الجلسات والمحاضر') + rangeBar('sessions') + `<div class="empty">${errMsg(e)}</div>`; }
 }
 
-const FINAL = s => s.violation ? ['مخالفة','red'] : s.excused ? ['عذر مقبول',''] : s.status === 'no_device' ? ['بلا جهاز',''] : ['سليم',''];
+// An alert nobody decided on is not a clean record.
+const FINAL = s => s.open_alert && !s.violation ? ['تنبيه بلا قرار','red'] : s.violation ? ['مخالفة','red'] : s.excused ? ['عذر مقبول',''] : s.status === 'no_device' ? ['بلا جهاز',''] : ['سليم',''];
 const fmtFull = iso => iso ? new Date(iso).toLocaleString('ar-JO', {year:'numeric', month:'2-digit', day:'2-digit', hour:'numeric', minute:'2-digit', numberingSystem:'latn'}) : '—';
 const fmtClock = iso => iso ? new Date(iso).toLocaleTimeString('ar-JO', {hour:'numeric', minute:'2-digit', second:'2-digit', numberingSystem:'latn'}) : '—';
 async function printRecord(id){
   let r;
   try { r = await api('nz_admin_session_detail', {p_session_id:id}); } catch(e) { return toast(errMsg(e)); }
   const s = r.session, m = r.meta || {}, st = r.students || [];
+  const open = st.filter(x => x.open_alert && !x.violation).length;
   const viol = st.filter(x => x.violation).length, exc = st.filter(x => x.excused).length, nod = st.filter(x => x.status === 'no_device').length;
   const keyEv = (r.events || []).filter(e => e.type !== 'heartbeat' && EV[e.type]);
   const opener = (r.proctors || []).find(p => p.opener), others = (r.proctors || []).filter(p => !p.opener);
@@ -1188,8 +1252,8 @@ async function printRecord(id){
     <tr><td>المدة</td><td><span class="num">${s.duration_min}</span> دقيقة</td><td>المراقب المسؤول</td><td>${esc(opener?.full_name || '—')}</td></tr>
     <tr><td>مراقبون مساعدون</td><td colspan="3">${others.map(p => esc(p.full_name)).join('، ') || '—'}</td></tr></table>
     <h2>ثانياً: الخلاصة</h2>
-    <div class="sum"><div><b class="num">${st.length}</b>طالب مسجّل</div><div><b class="num">${st.length - viol - nod}</b>بدون مخالفة</div>
-      <div><b class="num">${viol}</b>مخالفة مسجّلة</div><div><b class="num">${exc}</b>عذر مقبول</div><div><b class="num">${nod}</b>بلا جهاز</div></div>
+    <div class="sum"><div><b class="num">${st.length}</b>طالب مسجّل</div><div><b class="num">${st.length - viol - nod - open}</b>بدون مخالفة</div>
+      <div><b class="num">${viol}</b>مخالفة مسجّلة</div><div><b class="num">${exc}</b>عذر مقبول</div><div><b class="num">${nod}</b>بلا جهاز</div>${open?`<div><b class="num">${open}</b>تنبيه بلا قرار</div>`:''}</div>
     <h2>ثالثاً: كشف الطلاب</h2>
     <table><thead><tr><th>#</th><th>اسم الطالب</th><th>الرقم الجامعي</th><th>المقعد</th><th>النتيجة</th></tr></thead><tbody>
     ${st.map((x,i) => { const [t,c] = FINAL(x); return `<tr><td class="num">${i+1}</td><td>${esc(x.full_name)}</td><td class="num">${esc(x.university_number || '—')}</td><td>${esc(x.seat || '—')}</td><td class="${c}">${t}</td></tr>`; }).join('') || '<tr><td colspan="5">لا يوجد طلاب</td></tr>'}
@@ -1266,7 +1330,9 @@ const EV = {decision_release:'إخراج طالب من الامتحان',decisio
   decision_deny_power:'رفض الإطفاء',decision_clear_violation:'إلغاء مخالفة',exit_attempt:'خروج من التطبيق',screen_opened:'فتح الجوال وقت الامتحان',boot_unlocked:'تشغيل بدون حجز',lock_failed:'فشل القفل',
   shutdown:'إطفاء الجهاز',sweep_detected:'رصد جهاز',sweep_clear:'فحص الجهاز: سليم',sweep_skipped:'تخطّى فحص الجهاز',no_device:'بلا جهاز',session_started:'بدء امتحان',session_ended:'إنهاء امتحان',power_request:'طلب إطفاء',
   power_approved:'وافق المراقب على الإطفاء',powered_off:'أطفأ جواله بإذن',checked_in:'تم مسحه ودخل القاعة',lock_started:'بدأ القفل',lock_ended:'انتهى القفل',relock:'أُعيد قفله',screen_on:'أضاء الشاشة',screen_off:'أطفأ الشاشة',heartbeat:'نبضة',
-  appeal_submitted:'اعتراض من الطالب',appeal_accepted:'قبول الاعتراض وإلغاء المخالفة',appeal_rejected:'رفض الاعتراض',medical_viewed:'عرض الملاحظة الطبية'};
+  appeal_submitted:'اعتراض من الطالب',appeal_accepted:'قبول الاعتراض وإلغاء المخالفة',appeal_rejected:'رفض الاعتراض',medical_viewed:'عرض الملاحظة الطبية',
+  phone_moved:'رفع جواله عن الطاولة',camera_opened:'الكاميرا اشتغلت',screen_lit:'الشاشة ضلّت مضوّية',call_connected:'مكالمة على الجوال',monitor_gap:'المراقبة انقطعت لفترة',app_covered:'إشي غطّى نزاهة',
+  decision_checked:'المراقب شيّك عليه',proctor_joined:'انضم مراقب',codes_issued:'إصدار أكواد تفعيل',student_changed:'تعديل حساب طالب'};
 async function log(only=false){
   try {
     const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:300});

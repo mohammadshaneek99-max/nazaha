@@ -61,7 +61,7 @@ async function check(code){
       return;
     }
     r.className = 'res ok';
-    r.innerHTML = `<h2>محضر صحيح وصادر من نزاهة</h2><dl>
+    r.innerHTML = `<h2>الرمز صحيح. قارن التفاصيل بالورقة</h2><dl>
       <dt>الجهة</dt><dd>${esc(d.institution)}</dd>
       <dt>المادة</dt><dd>${esc(d.course_name || '—')}</dd>
       <dt>القاعة</dt><dd>${esc(d.hall_name || '—')}</dd>
@@ -72,7 +72,7 @@ async function check(code){
       <dt>المخالفات</dt><dd class="num">${d.violations}</dd>
       <dt>الأعذار</dt><dd class="num">${d.excused}</dd>
       <dt>الاعتراضات</dt><dd class="num">${d.appeals}</dd></dl>
-      <div class="note">قارن هاي الأرقام بالمحضر المطبوع. إذا اختلفت، يمكن صار تعديل بعد الطباعة (مثلاً قبول اعتراض) بتاريخ ${when(d.last_change)}، أو المحضر معدّل يدوياً. أسماء الطلاب ما بتظهر هون حفاظاً على خصوصيتهم.</div>`;
+      <div class="note">الرمز لحاله مش كافي: ممكن حدا ينسخ رمز صحيح على ورقة معدّلة. قارن هاي الأرقام بالمحضر المطبوع، وإذا شكّيت باسم طالب، اطلب المحضر من لوحة الجامعة مباشرة. إذا اختلفت، يمكن صار تعديل بعد الطباعة (مثلاً قبول اعتراض) بتاريخ ${when(d.last_change)}، أو المحضر معدّل يدوياً. أسماء الطلاب ما بتظهر هون حفاظاً على خصوصيتهم.</div>`;
   } catch {
     r.className = 'res bad'; r.innerHTML = '<h2>تعذّر الاتصال</h2><div>تأكد من الإنترنت وحاول مرة ثانية.</div>';
   }

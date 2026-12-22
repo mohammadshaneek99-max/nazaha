@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import '../config.dart';
+import 'server_clock.dart';
 
 /// Bridge to the native lock implementations:
 /// Android: android/app/src/main/kotlin/jo/nazaha/*.kt
@@ -50,7 +51,8 @@ class LockBridge {
     required int bleId,
   }) async =>
       (await _call<bool>('startLock', {
-        'endsAtMs': endsAt.millisecondsSinceEpoch,
+        // Native code compares with the phone's own clock.
+        'endsAtMs': ServerClock.toDevice(endsAt).millisecondsSinceEpoch,
         'title': title,
         'sessionId': sessionId,
         'bleCode': bleCode,
@@ -80,7 +82,9 @@ class LockBridge {
       locked: r['locked'] == true,
       // Older native builds do not report `enforced`; treat them as enforced when locked.
       enforced: r.containsKey('enforced') ? r['enforced'] == true : r['locked'] == true,
-      endsAt: r['endsAtMs'] is int ? DateTime.fromMillisecondsSinceEpoch(r['endsAtMs'] as int) : null,
+      endsAt: r['endsAtMs'] is int
+          ? ServerClock.toServer(DateTime.fromMillisecondsSinceEpoch(r['endsAtMs'] as int))
+          : null,
       title: r['title'] as String?,
       sessionId: r['sessionId'] as String?,
       screenOn: r['screenOn'] != false,
@@ -95,6 +99,9 @@ class LockBridge {
   }
 
   Future<int?> battery() => _call<int>('battery');
+
+  /// iOS only: without a passcode iOS cannot tell a dark screen from leaving the app.
+  Future<bool> hasPasscode() async => (await _call<bool>('hasPasscode')) ?? true;
 
   /// Always true on Android, which does not use Guided Access.
   Future<bool> guidedAccessOn() async => (await _call<bool>('guidedAccess')) ?? true;

@@ -72,6 +72,10 @@ String errorText(String code, [String? detail]) {
       return 'هذا الإيميل مستخدم لحساب طالب دخل امتحانات';
     case 'NZ_STAFF_NOT_ADDED':
       return 'هذا إيميل موظف. لازم إدارة الجامعة تضيفك كمراقب من لوحة الجامعة أول، وبعدها ادخل بنفس الإيميل';
+    case 'NZ_USE_UNIVERSITY_LOGIN':
+      return 'جامعتك بتدخل بالبريد الجامعي. ارجع واكتب بريدك';
+    case 'NZ_BAD_EMAIL':
+      return 'تأكد من البريد الجامعي';
     case 'NZ_MS_TENANT_UNKNOWN':
       return 'هذا الحساب مش من جامعة مشتركة بنزاهة. ادخل ببريدك الجامعي';
     case 'NZ_MS_NOT_CONFIGURED':
@@ -127,12 +131,17 @@ class Api {
       }
       return body;
     }
+    // An overloaded server answers with a JSON message too. Taken as final, evidence would be thrown away.
+    final code = body is Map && body['message'] is String ? body['message'] as String : '';
+    if (!code.startsWith('NZ_') && (res.statusCode >= 500 || res.statusCode == 408 || res.statusCode == 429)) {
+      throw ApiError('NZ_NETWORK', network: true);
+    }
     if (body is Map && body['message'] is String) {
       final msg = body['message'] as String;
       throw ApiError(msg.startsWith('NZ_') ? msg : 'NZ_UNKNOWN',
           detail: body['details'] is String ? body['details'] as String : null);
     }
-    throw ApiError(res.statusCode >= 500 ? 'NZ_NETWORK' : 'NZ_UNKNOWN', network: res.statusCode >= 500);
+    throw ApiError('NZ_UNKNOWN');
   }
 
   Future<Map<String, dynamic>> function(String name, Map<String, dynamic> body) async {

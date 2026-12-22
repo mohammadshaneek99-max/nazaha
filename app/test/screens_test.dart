@@ -15,7 +15,9 @@ import 'package:nazaha/core/student_controller.dart';
 import 'package:nazaha/ui/auth/login_screen.dart';
 import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
 import 'package:nazaha/ui/proctor/live_view.dart';
+import 'package:nazaha/ui/proctor/no_device_screen.dart';
 import 'package:nazaha/ui/proctor/proctor_home.dart';
+import 'package:nazaha/ui/proctor/scan_screen.dart';
 import 'package:nazaha/ui/student/locked_screen.dart';
 import 'package:nazaha/ui/student/student_home.dart';
 import 'package:nazaha/ui/theme.dart';
@@ -71,6 +73,13 @@ Future<void> _shot(WidgetTester tester, Widget home, String name) async {
   await tester.pump(const Duration(milliseconds: 900));
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/$name.png'));
   await tester.pumpWidget(const SizedBox());
+}
+
+class _FoundStudent extends ProctorController {
+  _FoundStudent() : super('s1');
+  @override
+  Future<Map<String, dynamic>> findStudent(String number) async =>
+      {'full_name': 'سارة الطالبة', 'university_number': number, 'faculty': 'كلية الهندسة'};
 }
 
 void main() {
@@ -146,7 +155,8 @@ void main() {
       })
       ..students = [
         HallStudent.fromJson(st('2', 'سارة الطالبة', '2022118', 'A2', 'screen_opened', 64)),
-        HallStudent.fromJson(st('3', 'خالد يوسف', '2023104', 'B7', 'unseen', 88)),
+        HallStudent.fromJson(st('3', 'خالد يوسف', '2023104', 'B7', 'phone_moved', 88)),
+        HallStudent.fromJson(st('4', 'ليان عمر', '2023119', 'B8', 'camera_opened', 71)),
         HallStudent.fromJson(st('1', 'محمد الطالب', '2021453', 'A1', 'asleep', 80)),
       ]
       ..redCount = 1;
@@ -213,6 +223,43 @@ void main() {
       ..feed(2, -64)
       ..feed(1, -74);
     await _shot(t, HallScanScreen(controller: c, radar: demoRadar(), startScan: false), '9_hall_scan');
+  });
+
+  // The camera has no picture in tests; a plain dark surface stands in for it.
+  testWidgets('scan', (t) async {
+    SessionStore.instance.current = _session('proctor');
+    HallStudent st(int id, String status, {bool locked = false}) =>
+        HallStudent.fromJson({'account_id': '$id', 'full_name': 'x', 'ble_id': id, 'status': status, 'locked_now': locked});
+    final c = ProctorController('s1')..students = [st(1, 'locked', locked: true), st(2, 'locked')];
+    const camera = ColoredBox(color: Color(0xFF2A2F3A));
+    await _shot(t, ScanLayout(controller: c, camera: camera), '11_scan_ready');
+    await _shot(
+      t,
+      ScanLayout(controller: c, camera: camera, last: const {
+        'account_id': '1', 'full_name': 'محمد الطالب', 'university_number': '2021453', 'faculty': 'كلية الهندسة',
+      }),
+      '12_scan_done',
+    );
+    await _shot(
+      t,
+      ScanLayout(controller: c, camera: camera, last: const {
+        'account_id': '2', 'full_name': 'سارة الطالبة', 'university_number': '2022118', 'faculty': 'كلية الهندسة', 'new_phone': true,
+      }),
+      '13_scan_new_phone',
+    );
+    await _shot(t, ScanLayout(controller: c, camera: camera, error: 'الطالب مسجّل في جلسة أخرى: فيزياء 101'), '15_scan_failed');
+  });
+
+  testWidgets('no device, student found', (t) async {
+    SessionStore.instance.current = _session('proctor');
+    t.view.physicalSize = const Size(1179, 2556);
+    t.view.devicePixelRatio = 3;
+    await t.pumpWidget(_app(NoDeviceScreen(controller: _FoundStudent())));
+    await t.enterText(find.byType(TextField), '2022118');
+    await t.tap(find.text('ابحث'));
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/14_no_device.png'));
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('device finder', (t) async {

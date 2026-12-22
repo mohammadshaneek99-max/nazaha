@@ -24,6 +24,9 @@ class HallStudent {
   final String? medicalNote;
   final bool hasMedical;
 
+  /// Signed in on another phone shortly before check-in.
+  final bool newPhone;
+
   /// Reported enforced-locked within the last 30 s.
   final bool lockedNow;
 
@@ -39,6 +42,7 @@ class HallStudent {
         violation = j['violation'] == true,
         medicalNote = j['medical_note'] as String?,
         hasMedical = j['has_medical'] == true || j['medical_note'] != null,
+        newPhone = j['new_phone'] == true,
         lockedNow = j['locked_now'] == true;
 }
 
@@ -82,6 +86,10 @@ class ProctorController extends ChangeNotifier {
   final HallPresence presence = HallPresence();
   String? lastError;
 
+  /// When the list last came from the server; an old list must not pass for a live one.
+  DateTime? updatedAt;
+  bool get stale => updatedAt != null && DateTime.now().difference(updatedAt!) > const Duration(seconds: 12);
+
   /// Set when the token is rejected; the screen returns to sign-in.
   bool authLost = false;
 
@@ -96,6 +104,19 @@ class ProctorController extends ChangeNotifier {
     'device_detected': 'انرصد معه جهاز',
     'power_requested': 'يطلب إطفاء جواله',
   };
+
+  /// Worth a look but no accusation: a notification without the alarm.
+  static const _checks = {
+    'phone_moved': 'رفع جواله عن الطاولة',
+    'camera_opened': 'الكاميرا اشتغلت بجواله',
+    'screen_lit': 'شاشته ضايلة مضوّية',
+    'call_connected': 'في مكالمة على جواله',
+    'monitor_gap': 'المراقبة انقطعت عن جواله شوي',
+    'app_covered': 'في إشي غطّى نزاهة بجواله',
+    'asleep_check': 'جواله ساكت من فترة',
+  };
+
+  static bool isCheck(String status) => _checks.containsKey(status);
   Set<String>? _alarmed; // null until first load: existing alerts do not ring
   final Map<String, DateTime> _lastAlarmAt = {};
   DateTime _lastRing = DateTime.fromMillisecondsSinceEpoch(0);
@@ -108,7 +129,7 @@ class ProctorController extends ChangeNotifier {
     final fresh = <HallStudent>[];
     final t = DateTime.now();
     for (final st in students) {
-      if (!_alarms.containsKey(st.status)) continue;
+      if (!_alarms.containsKey(st.status) && !_checks.containsKey(st.status)) continue;
       final k = '${st.accountId}:${st.status}';
       now.add(k);
       if (_alarmed != null && !_alarmed!.contains(k)) {
@@ -122,13 +143,16 @@ class ProctorController extends ChangeNotifier {
     }
     _alarmed = now;
     if (fresh.isEmpty) return;
-    if (t.difference(_lastRing) > const Duration(seconds: 5)) {
+    // When many phones go quiet together it is the hall's Wi-Fi, not the students.
+    final quiet = fresh.where((s) => s.status == 'asleep_check').length;
+    if (quiet > 3) fresh.removeWhere((s) => s.status == 'asleep_check');
+    if (fresh.any((s) => _alarms.containsKey(s.status)) && t.difference(_lastRing) > const Duration(seconds: 5)) {
       _lastRing = t;
       LockBridge.instance.ring();
     }
     for (final st in fresh.take(3)) {
       LockBridge.instance.notify(
-        '${st.fullName} ${_alarms[st.status]}',
+        _alarms.containsKey(st.status) ? '${st.fullName} ${_alarms[st.status]}' : 'شيّك على ${st.fullName}: ${_checks[st.status]}',
         [if (st.seat != null) 'المقعد ${st.seat}', session?.title ?? ''].where((e) => e.isNotEmpty).join(' · '),
       );
     }
@@ -206,6 +230,7 @@ class ProctorController extends ChangeNotifier {
       students = (r['students'] as List).map((e) => HallStudent.fromJson(Map<String, dynamic>.from(e as Map))).toList();
       redCount = ((r['counts'] as Map)['red'] as num).toInt();
       online = true;
+      updatedAt = DateTime.now();
       lastError = null;
       final running = session?.status == 'running';
       if (running != _keepAlive) {
@@ -254,6 +279,14 @@ class ProctorController extends ChangeNotifier {
       'p_token': _token, 'p_session_id': sessionId, 'p_number': number, 'p_code': code, 'p_seat': null,
     });
     unawaited(refresh());
+    return Map<String, dynamic>.from(r as Map);
+  }
+
+  /// Name behind a student number, shown before anything is recorded.
+  Future<Map<String, dynamic>> findStudent(String number) async {
+    final r = await Api.instance.rpc('nz_find_student', {
+      'p_token': _token, 'p_session_id': sessionId, 'p_number': number,
+    });
     return Map<String, dynamic>.from(r as Map);
   }
 

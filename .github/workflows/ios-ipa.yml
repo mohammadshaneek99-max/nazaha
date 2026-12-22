@@ -16,7 +16,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       HAS_SIGNING: ${{ secrets.IOS_P12_BASE64 != '' }}
@@ -24,9 +24,9 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
@@ -90,7 +90,7 @@ jobs:
           perl -0pi -e "s/PRODUCT_BUNDLE_IDENTIFIER = jo\.nazaha;/CODE_SIGN_STYLE = Manual;\n\t\t\t\tDEVELOPMENT_TEAM = $TEAM;\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = \"$PROFILE_NAME\";\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = jo.nazaha;/g" ios/Runner.xcodeproj/project.pbxproj
           flutter build ipa --release --export-options-plist=$RUNNER_TEMP/export.plist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: nazaha-ios
           path: |

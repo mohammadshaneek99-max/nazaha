@@ -12,7 +12,8 @@ import '../widgets.dart';
 /// First-time activation with the code issued by the institution.
 class ActivateScreen extends StatefulWidget {
   final String? number;
-  const ActivateScreen({super.key, this.number});
+  final String institution;
+  const ActivateScreen({super.key, this.number, this.institution = AppConfig.institution});
   @override
   State<ActivateScreen> createState() => _ActivateScreenState();
 }
@@ -32,7 +33,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
     setState(() => _busy = true);
     try {
       final res = await Api.instance.rpc('nz_activate', {
-        'p_institution': AppConfig.institution,
+        'p_institution': widget.institution,
         'p_number': _num.text.trim(),
         'p_verify_code': _code.text.trim(),
         'p_new_password': _pw.text,
@@ -58,14 +59,20 @@ class _ActivateScreenState extends State<ActivateScreen> {
         child: ListView(padding: const EdgeInsets.all(24), children: [
           const Text('مرة واحدة فقط', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          const Text('أدخل رقمك الجامعي ورمز التفعيل الذي زوّدتك به الجامعة، ثم اختر كلمة مرور.',
+          const Text('أدخل رقمك الجامعي ورمز التفعيل الذي زوّدتك به الجامعة، ثم اختر كلمة مرور لنزاهة. لا تستعمل كلمة مرور الجامعة.',
               style: TextStyle(color: Nz.muted, height: 1.5)),
           const SizedBox(height: 24),
           TextField(controller: _num, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الرقم الجامعي')),
           const SizedBox(height: 12),
-          TextField(controller: _code, decoration: const InputDecoration(labelText: 'رمز التفعيل')),
+          TextField(
+            controller: _code,
+            autocorrect: false,
+            textCapitalization: TextCapitalization.characters,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(labelText: 'رمز التفعيل', helperText: '10 أحرف وأرقام، بيشتغل مرة واحدة'),
+          ),
           const SizedBox(height: 12),
-          TextField(controller: _pw, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة مرور جديدة (8 أحرف على الأقل)')),
+          TextField(controller: _pw, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة مرور نزاهة (8 أحرف على الأقل)')),
           const SizedBox(height: 12),
           TextField(controller: _pw2, obscureText: true, decoration: const InputDecoration(labelText: 'تأكيد كلمة المرور')),
           const SizedBox(height: 24),

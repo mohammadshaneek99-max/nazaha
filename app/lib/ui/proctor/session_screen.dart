@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'hall_scan_screen.dart';
 import 'live_view.dart';
+import 'no_device_screen.dart';
 import 'scan_screen.dart';
 
 /// Hall session lifecycle: preparing → running → ended.
@@ -30,7 +31,10 @@ class _SessionScreenState extends State<SessionScreen> {
   void initState() {
     super.initState();
     _c.addListener(_onChange);
-    _askBluetooth().whenComplete(_c.start);
+    _askBluetooth().whenComplete(() {
+      // Left while the permission prompt was open: starting now would run for ever.
+      if (mounted) _c.start();
+    });
   }
 
   /// Bluetooth carries the offline session beacon and student heartbeats.
@@ -131,7 +135,7 @@ class _SessionScreenState extends State<SessionScreen> {
     try {
       final r = await _c.checkinManual(num.text.trim(), code.text.trim());
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => StudentFoundScreen(controller: _c, student: r)));
+      await showScanResult(context, _c, r);
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -139,47 +143,20 @@ class _SessionScreenState extends State<SessionScreen> {
     }
   }
 
-  Future<void> _noDevice() async {
-    if (_acting) return;
-    final num = TextEditingController();
-    String reason = 'بطارية ضعيفة';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
-          title: const Text('طالب بلا جهاز'),
-          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            TextField(controller: num, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الرقم الجامعي')),
-            const SizedBox(height: 12),
-            for (final r in ['بطارية ضعيفة', 'لا يملك هاتفاً', 'الهاتف معطّل'])
-              RadioListTile<String>(
-                contentPadding: EdgeInsets.zero, dense: true, value: r, groupValue: reason,
-                title: Text(r), onChanged: (v) => set(() => reason = v!),
-              ),
-            const Text('ضع هاتفه مطفأً على طاولة المراقب وأجرِ له فحصاً.', style: TextStyle(color: Nz.muted, fontSize: 12.5)),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('تسجيل')),
-          ],
-        ),
-      ),
-    );
-    if (ok != true) return;
-    _acting = true;
-    try {
-      await _c.markNoDevice(num.text.trim(), reason);
-      if (mounted) showInfo(context, 'تم التسجيل');
-    } catch (e) {
-      if (mounted) showError(context, e);
-    } finally {
-      _acting = false;
-    }
-  }
+  void _noDevice() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => NoDeviceScreen(controller: _c)));
 
   Future<void> _end() async {
     if (_acting) return;
-    final ok = await confirm(context, 'إنهاء الامتحان', 'سينتهي الامتحان لكل الطلاب الآن وتتوقف المراقبة.', ok: 'إنهاء', danger: true);
+    final open = _c.redCount;
+    final ok = await confirm(
+      context,
+      'إنهاء الامتحان',
+      open == 0
+          ? 'سينتهي الامتحان لكل الطلاب الآن وتتوقف المراقبة.'
+          : 'في $open طالب عليهم تنبيه أحمر بدون قرار. إذا أنهيت هلأ، بينكتب بالمحضر «تنبيه بلا قرار».',
+      ok: 'إنهاء',
+      danger: true,
+    );
     if (!ok) return;
     _acting = true;
     try {
