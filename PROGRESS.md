@@ -33,5 +33,7 @@
 
 ## روابط
 - اللوحة: https://mohammadshaneek99-max.github.io/nazaha/admin/
-- الريبو: github.com/mohammadshaneek99-max/nazaha
+- الريبو: github.com/mohammadshaneek99-max/nazaha (**خاص** من 2026-12-22)
+- الموقع: مستودع عام منفصل `mohammadshaneek99-max.github.io`، مجلد `nazaha/`. أي تعديل على `docs/admin` أو `docs/privacy.html` أو `docs/verify.html` لازم ينسخ عليه حتى يظهر.
+- بناء IPA يدوي فقط (دقائق macOS محدودة بالمستودع الخاص).
 - Supabase: مشروع `exam-guard` (`bzzpanwrwcxgjtainpwn`)
