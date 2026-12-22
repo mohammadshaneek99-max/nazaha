@@ -39,23 +39,21 @@ jobs:
             echo "::error::أضف سر المستودع ASC_KEY_P8 (محتوى AuthKey_${ASC_KEY_ID}.p8)"
             exit 1
           fi
-          mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: أحدث Xcode
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_2[6-9]*.app | sort -V | tail -1)"
           xcodebuild -version
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
 
       - name: Shorebird (التحديث التلقائي)
-        uses: shorebirdtech/setup-shorebird@v1
+        uses: shorebirdtech/setup-shorebird@2735756df02d15fa193960618e941c3d2f22d867 # v1
         with:
           cache: true
 
@@ -98,7 +96,13 @@ jobs:
           ls build/ios/archive
 
       - name: توقيع ورفع على TestFlight
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
+          # Written only now: no third-party tool runs after this point.
+          trap 'rm -rf "$RUNNER_TEMP/keys"' EXIT
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

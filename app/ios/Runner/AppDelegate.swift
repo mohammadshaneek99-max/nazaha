@@ -1,9 +1,12 @@
 import AVFoundation
 import AuthenticationServices
 import AutomaticAssessmentConfiguration
+import CallKit
+import CoreMotion
 import DeviceActivity
 import FamilyControls
 import Flutter
+import LocalAuthentication
 import ManagedSettings
 import Security
 import UIKit
@@ -65,6 +68,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     private var leftAt: Date?
     private var exitFlagged = false
     private var awayToken = 0
+    /// Set once iOS really moved the app to the background; a call banner or the notification shade does not.
+    private var enteredBackground = false
     /// With a real lock in place the student cannot leave, so exit monitoring is unnecessary.
     private var hardLocked: Bool { assessment?.isActive == true || UIAccessibility.isGuidedAccessEnabled }
 
@@ -153,7 +158,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                 result(nil)
             case "setRunning":
                 // The exam has started: from now on leaving the app rings the bell.
-                self.defaults.set(args["value"] as? Bool ?? false, forKey: "examRunning")
+                self.setExamRunning(args["value"] as? Bool ?? false)
                 result(nil)
             case "ring":
                 self.ring(args["sound"] as? String ?? "doctor_chime")
@@ -186,6 +191,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                     result(FlutterError(code: "bad_args", message: nil, details: nil)); return
                 }
                 self.startWebAuth(url: u, scheme: scheme, result: result)
+            case "hasPasscode":
+                result(NazahaLock.hasPasscode)
             case "guidedAccess":
                 result(UIAccessibility.isGuidedAccessEnabled)
             default:
@@ -210,7 +217,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
 
         // Relaunched mid-exam: detect a device reboot and re-enter exam mode.
         checkRestart()
-        if isActive { beginAssessment() } else if defaults.bool(forKey: "locked") { stopLock() }
+        if isActive { reportGap(); beginAssessment(); updateWatch() } else if defaults.bool(forKey: "locked") { stopLock() }
     }
 
     // MARK: - State
@@ -261,7 +268,10 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
 
     private func addEvent(_ type: String, _ detail: [String: Any] = [:]) {
         var ev = defaults.array(forKey: "events") ?? []
-        ev.append(["type": type, "at": Int64(Date().timeIntervalSince1970 * 1000), "battery": battery, "detail": detail])
+        // The id lets the server recognise an event that is sent twice.
+        var d = detail
+        if d["eid"] == nil { d["eid"] = UUID().uuidString.lowercased() }
+        ev.append(["type": type, "at": Int64(Date().timeIntervalSince1970 * 1000), "battery": battery, "detail": d])
         if ev.count > 100 { ev.removeFirst(ev.count - 100) }
         defaults.set(ev, forKey: "events")
     }
@@ -278,6 +288,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         defaults.set(false, forKey: "powerApproved")
         if !wasActive {
             defaults.set(false, forKey: "examRunning")
+            defaults.set(Date().timeIntervalSince1970, forKey: "lastTick")
             addEvent("lock_started")
             defaults.set(NazahaLock.bootTime, forKey: "bootTime")
         }
@@ -300,7 +311,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         keepAlive(true)
         DispatchQueue.main.asyncAfter(deadline: .now() + endsAt.timeIntervalSinceNow + 2) { [weak self] in
             guard let self = self, !self.isActive else { return }
-            self.keepAlive(false)
+            self.stopLock()
         }
         // Apple exam mode.
         beginAssessment()
@@ -338,6 +349,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         defaults.set(false, forKey: "locked")
         defaults.set(false, forKey: "powerApproved")
         defaults.set(false, forKey: "shieldOn")
+        defaults.set(false, forKey: "examRunning")
+        updateWatch()
         ManagedSettingsStore(named: NazahaLock.storeName).clearAllSettings()
         DeviceActivityCenter().stopMonitoring([NazahaLock.activityName])
         if let s = assessment, s.isActive { s.end() }
@@ -386,7 +399,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         if on {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
             if keepPlayer?.isPlaying == true { return }
-            try? session.setCategory(.playback, mode: .default, options: [])
+            // Mixing: otherwise starting music from the lock screen would silence and suspend the app.
+            try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try? session.setActive(true)
             keepPlayer = try? AVAudioPlayer(data: NazahaLock.wav(seconds: 2, tone: nil))
             keepPlayer?.numberOfLoops = -1
@@ -398,10 +412,16 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                     forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
                 ) { [weak self] note in
                     guard let self = self, self.keepPlayer != nil,
-                          let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-                          AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
-                    try? AVAudioSession.sharedInstance().setActive(true)
-                    self.keepPlayer?.play()
+                          let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }
+                    if AVAudioSession.InterruptionType(rawValue: raw) == .ended {
+                        self.resumeAudio()
+                    } else {
+                        // A call, Siri or an alarm. Some never report their end, so keep trying while iOS lets us run.
+                        self.runInBackground(seconds: 25) { _ in }
+                        for wait in [3.0, 10.0, 20.0] {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self.resumeAudio() }
+                        }
+                    }
                 }
             }
         } else {
@@ -413,10 +433,16 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         }
     }
 
+    private func resumeAudio() {
+        guard let p = keepPlayer, !p.isPlaying else { return }
+        try? AVAudioSession.sharedInstance().setActive(true)
+        p.play()
+    }
+
     /// The playback category ignores the silent switch; loudness follows the device volume.
     private func ring(_ sound: String) {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .default, options: [])
+        try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
         try? session.setActive(true)
         // Bundled sound from assets/sounds, falling back to the generated bell.
         let key = FlutterDartProject.lookupKey(forAsset: "assets/sounds/\(sound).wav")
@@ -496,6 +522,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     /// follows with `screen_off` and the status becomes asleep; otherwise the
     /// proctor sees red after 30 s.
     @objc private func didEnterBackground() {
+        enteredBackground = true
         guard isActive else { return }
         runInBackground(seconds: 20) { done in self.heartbeat(status: "background", done: done) }
     }
@@ -512,6 +539,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     private func beginAway() {
         leftAt = Date()
         exitFlagged = false
+        enteredBackground = UIApplication.shared.applicationState == .background
         awayToken += 1
         let token = awayToken
         runInBackground(seconds: 3) { done in self.pollAway(token, done) }
@@ -526,6 +554,11 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         }
         if Date().timeIntervalSince(left) >= 11 {
             exitFlagged = true
+            // Still in front, only covered: a call screen, a system message or the notification shade.
+            guard enteredBackground else {
+                if defaults.bool(forKey: "examRunning") { sendEventNow("app_covered", [:], done) } else { done() }
+                return
+            }
             // Left the app: ring immediately (even on silent) and post a return notification.
             if defaults.bool(forKey: "examRunning") {
                 ring("student_bell")
@@ -547,7 +580,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         exitFlagged = false
         awayToken += 1
         guard isActive else { return }
-        if let l = left, !flagged, !hardLocked {
+        if let l = left, !flagged, !hardLocked, enteredBackground {
             let away = Date().timeIntervalSince(l)
             // Under 2 s is an accidental shade pull; longer is a real exit and return.
             if away >= 2 {
@@ -559,6 +592,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
 
     /// Sent natively because Dart may be suspended; queued for retry on failure.
     private func sendEventNow(_ type: String, _ detail: [String: Any], _ done: @escaping () -> Void) {
+        var detail = detail
+        detail["eid"] = UUID().uuidString.lowercased()
         guard let url = defaults.string(forKey: "url"), let key = defaults.string(forKey: "key"),
               let token = Keychain.get(),
               let u = URL(string: "\(url)/rest/v1/rpc/nz_student_event") else {
@@ -578,6 +613,75 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                 done()
             }
         }.resume()
+    }
+
+    // MARK: - Use without unlocking
+
+    /// The lock-screen camera opens without unlocking, and iOS tells no app about it. What Nazaha can see is
+    /// the phone leaving the desk, an answered call, and a stretch of time in which it was not running.
+    /// Each asks the proctor to look; none accuses the student.
+    private let motion = CMMotionManager()
+    private let calls = CXCallObserver()
+    private var lift = LiftDetector()
+    private var callWatch: CallWatch?
+    private var tickTimer: Timer?
+    private var lastMoved = Date.distantPast
+
+    private func setExamRunning(_ on: Bool) {
+        guard on != defaults.bool(forKey: "examRunning") else { return }
+        defaults.set(on, forKey: "examRunning")
+        updateWatch()
+    }
+
+    private func updateWatch() {
+        let on = isActive && defaults.bool(forKey: "examRunning")
+        if !on {
+            motion.stopAccelerometerUpdates()
+            tickTimer?.invalidate()
+            tickTimer = nil
+            calls.setDelegate(nil, queue: nil)
+            callWatch = nil
+            return
+        }
+        if tickTimer == nil {
+            defaults.set(Date().timeIntervalSince1970, forKey: "lastTick")
+            tickTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.reportGap() }
+        }
+        if callWatch == nil {
+            let w = CallWatch { [weak self] in
+                guard let self = self, self.isActive else { return }
+                self.runInBackground(seconds: 10) { done in self.sendEventNow("call_connected", [:], done) }
+            }
+            callWatch = w
+            calls.setDelegate(w, queue: .main)
+        }
+        if motion.isAccelerometerAvailable && !motion.isAccelerometerActive {
+            lift = LiftDetector()
+            motion.accelerometerUpdateInterval = 0.2
+            motion.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
+                guard let self = self, let a = data?.acceleration, self.isActive else { return }
+                guard self.lift.feed(a.x, a.y, a.z, ProcessInfo.processInfo.systemUptime),
+                      Date().timeIntervalSince(self.lastMoved) > 60 else { return }
+                self.lastMoved = Date()
+                self.runInBackground(seconds: 10) { done in self.sendEventNow("phone_moved", [:], done) }
+            }
+        }
+    }
+
+    /// iOS suspended or closed the app: whatever happened meanwhile went unseen, so the gap itself is reported.
+    private func reportGap() {
+        let now = Date().timeIntervalSince1970
+        let last = defaults.double(forKey: "lastTick")
+        defaults.set(now, forKey: "lastTick")
+        guard isActive, defaults.bool(forKey: "examRunning"), last > 0, now - last > 60 else { return }
+        runInBackground(seconds: 10) { done in self.sendEventNow("monitor_gap", ["seconds": Int(now - last)], done) }
+    }
+
+    /// Screen-off is recognised through data protection, which exists only when the phone has a passcode.
+    static var hasPasscode: Bool {
+        var error: NSError?
+        if LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) { return true }
+        return error?.code != LAError.passcodeNotSet.rawValue
     }
 
     @objc private func guidedAccessChanged() {
@@ -617,6 +721,81 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                                    "p_locked": enforced, "p_screen_on": screenOn]
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         URLSession.shared.dataTask(with: req) { _, _, _ in done() }.resume()
+    }
+}
+
+/// Reports a call that was answered. Ringing alone means nothing, and no number is read.
+private final class CallWatch: NSObject, CXCallObserverDelegate {
+    private let answered: () -> Void
+    private var reported = Set<UUID>()
+
+    init(_ answered: @escaping () -> Void) { self.answered = answered }
+
+    func callObserver(_ callObserver: CXCallObserver, callChanged call: CXCall) {
+        if call.hasEnded { reported.remove(call.uuid); return }
+        guard call.hasConnected, reported.insert(call.uuid).inserted else { return }
+        answered()
+    }
+}
+
+/// Tells a phone picked up from the desk apart from one lying on it. Judges only a phone that was lying
+/// flat first, so one in a pocket never counts; the tilt has to last, so bumping the desk does not either.
+/// Same logic as LiftDetector.kt.
+struct LiftDetector {
+    private typealias Vector = (x: Double, y: Double, z: Double)
+
+    private static let restFor = 4.0
+    private static let liftFor = 3.0
+    private static let steadyDegrees = 3.0
+    private static let liftDegrees = 7.0
+    private static let flatDegrees = 15.0
+    private static let smoothing = 0.3
+
+    private var g: Vector?
+    private var candidate: Vector?
+    private var candidateAt = 0.0
+    private var rest: Vector?
+    private var awaySince: Double?
+
+    /// One accelerometer sample; true once each time the phone is lifted.
+    mutating func feed(_ x: Double, _ y: Double, _ z: Double, _ now: Double) -> Bool {
+        var v: Vector = (x, y, z)
+        if let p = g {
+            let k = LiftDetector.smoothing
+            v = (p.x + k * (x - p.x), p.y + k * (y - p.y), p.z + k * (z - p.z))
+        }
+        g = v
+        guard let r = rest else {
+            if let c = candidate, LiftDetector.angle(v, c) <= LiftDetector.steadyDegrees, LiftDetector.isFlat(v) {
+                if now - candidateAt >= LiftDetector.restFor {
+                    rest = v
+                    awaySince = nil
+                }
+            } else {
+                candidate = v
+                candidateAt = now
+            }
+            return false
+        }
+        if LiftDetector.angle(v, r) <= LiftDetector.liftDegrees {
+            awaySince = nil
+            return false
+        }
+        let since = awaySince ?? now
+        awaySince = since
+        if now - since < LiftDetector.liftFor { return false }
+        // Wait until it lies down again before judging the next lift.
+        rest = nil
+        candidate = nil
+        return true
+    }
+
+    private static func isFlat(_ v: Vector) -> Bool { angle(v, (0, 0, v.z < 0 ? -1 : 1)) <= flatDegrees }
+
+    private static func angle(_ a: Vector, _ b: Vector) -> Double {
+        let n = (a.x * a.x + a.y * a.y + a.z * a.z).squareRoot() * (b.x * b.x + b.y * b.y + b.z * b.z).squareRoot()
+        guard n > 1e-6 else { return 0 }
+        return acos(max(-1, min(1, (a.x * b.x + a.y * b.y + a.z * b.z) / n))) * 180 / .pi
     }
 }
 

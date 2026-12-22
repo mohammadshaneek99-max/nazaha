@@ -5,6 +5,10 @@ class ServerClock {
 
   static DateTime now() => DateTime.now().add(_offset);
 
+  /// Between this phone's clock, which may be set wrong, and the server's.
+  static DateTime toServer(DateTime device) => device.add(_offset);
+  static DateTime toDevice(DateTime server) => server.subtract(_offset);
+
   static void sync(dynamic serverNow, {Duration rtt = Duration.zero}) {
     if (serverNow is! String) return;
     final s = DateTime.tryParse(serverNow);

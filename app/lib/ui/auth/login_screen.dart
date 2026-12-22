@@ -13,6 +13,7 @@ import '../../core/ms_auth.dart';
 import '../../core/remote_config.dart';
 import '../../core/session_store.dart';
 import '../../main.dart';
+import '../shared/legal_screen.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'activate_screen.dart';
@@ -174,7 +175,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   String _clip(Object? v) {
-    final t = (v ?? '').toString();
+    // Microsoft's messages can contain the address that was typed; the log must not.
+    final t = (v ?? '').toString().replaceAll(RegExp(r'[^\s@<>"\x27]+@[^\s@<>"\x27]+'), '***');
     return t.length > 400 ? t.substring(0, 400) : t;
   }
 
@@ -285,7 +287,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 28),
                   FadeSlideIn(delayMs: 140, child: _card()),
                   const SizedBox(height: 20),
-                  const Text('محمي ومشفّر بالكامل', style: TextStyle(color: Nz.gray, fontSize: 12.5)),
+                  TextButton(
+                    onPressed: () => Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => const LegalScreen(kind: LegalKind.privacy))),
+                    child: const Text('بدخولك بتوافق على سياسة الخصوصية', style: TextStyle(color: Nz.muted, fontSize: 12.5)),
+                  ),
                   const SizedBox(height: 16),
                 ]),
               ),

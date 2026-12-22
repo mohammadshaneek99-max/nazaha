@@ -21,8 +21,8 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
@@ -30,7 +30,7 @@ jobs:
       - name: Analyze
         run: flutter analyze lib test
       - name: Unit tests
-        run: flutter test test/device_radar_test.dart test/status_info_test.dart test/config_test.dart test/login_route_test.dart test/checkin_test.dart
+        run: flutter test test/device_radar_test.dart test/status_info_test.dart test/config_test.dart test/login_route_test.dart test/checkin_test.dart test/event_queue_test.dart
       - name: Render
         continue-on-error: true
         run: flutter test --update-goldens test/screens_test.dart

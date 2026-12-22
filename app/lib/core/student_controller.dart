@@ -1,13 +1,12 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'ble.dart';
+import 'event_queue.dart';
 import 'lock_bridge.dart';
 import 'server_clock.dart';
 import 'session_store.dart';
@@ -101,8 +100,8 @@ class StudentController extends ChangeNotifier {
       native = await LockBridge.instance.state();
 
       final ev = await LockBridge.instance.drainEvents();
-      if (ev.isNotEmpty) await _enqueue(ev);
-      await _flushQueue(s.token);
+      if (ev.isNotEmpty) await _queue.add(ev);
+      await _queue.flush(s.token);
 
       final t0 = DateTime.now();
       Map<String, dynamic> res;
@@ -167,7 +166,7 @@ class StudentController extends ChangeNotifier {
           native = await LockBridge.instance.state();
         }
         if (native.locked) unawaited(LockBridge.instance.setRunning(running));
-        if ((sess.status == 'ended' || sess.myState == 'finished') && native.locked) {
+        if ((sess.status == 'ended' || !active) && native.locked) {
           await LockBridge.instance.stopLock();
           native = await LockBridge.instance.state();
           if (_endNotified != sess.id) {
@@ -195,8 +194,9 @@ class StudentController extends ChangeNotifier {
         }
       } else {
         if (Platform.isIOS) await BleService.instance.stopAdvertising();
-        // Session ended or was deleted while the device is still locked by the server.
-        if (native.locked && (native.sessionId == null || !native.sessionId!.startsWith('ble-'))) {
+        // The server is reachable and knows of no exam: it ended, was deleted, or the phone only heard
+        // the beacon of a hall its owner is not in.
+        if (native.locked) {
           await LockBridge.instance.stopLock();
           native = await LockBridge.instance.state();
         }
@@ -268,47 +268,12 @@ class StudentController extends ChangeNotifier {
     await _tick();
   }
 
-  // Event queue, persisted so events survive an app restart.
-  static const _qKey = 'nz_event_queue';
-
-  Future<void> _enqueue(List<Map<String, dynamic>> events) async {
-    final p = await SharedPreferences.getInstance();
-    final q = p.getStringList(_qKey) ?? [];
-    q.addAll(events.map(jsonEncode));
-    if (q.length > 200) q.removeRange(0, q.length - 200);
-    await p.setStringList(_qKey, q);
-  }
-
-  Future<void> _flushQueue(String token) async {
-    final p = await SharedPreferences.getInstance();
-    final q = p.getStringList(_qKey) ?? [];
-    if (q.isEmpty) return;
-    final left = <String>[];
-    for (var i = 0; i < q.length; i++) {
-      final e = jsonDecode(q[i]) as Map<String, dynamic>;
-      try {
-        await Api.instance.rpc('nz_student_event', {
-          'p_token': token,
-          'p_type': e['type'],
-          'p_detail': e['detail'] ?? {},
-          'p_battery': e['battery'],
-          'p_at': e['at'] is int ? DateTime.fromMillisecondsSinceEpoch(e['at'] as int).toUtc().toIso8601String() : null,
-        }, const Duration(seconds: 6));
-      } on ApiError catch (err) {
-        if (err.network) {
-          left.addAll(q.sublist(i));
-          break;
-        }
-        // Non-network error means the server rejected the event; retrying cannot help.
-      }
-    }
-    await p.setStringList(_qKey, left);
-  }
+  final _queue = EventQueue();
 
   Future<void> _sendNow(String token, String type, Map<String, dynamic> detail) async {
-    await _enqueue([
+    await _queue.add([
       {'type': type, 'detail': detail, 'battery': battery, 'at': DateTime.now().millisecondsSinceEpoch}
     ]);
-    await _flushQueue(token);
+    await _queue.flush(token);
   }
 }

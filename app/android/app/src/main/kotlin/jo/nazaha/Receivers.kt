@@ -27,6 +27,7 @@ class BootReceiver : BroadcastReceiver() {
         if (!store.isActive()) {
             // The exam ended while the device was off.
             store.clearLock()
+            Dnd.restore(ctx, store)
             store.addEvent("lock_ended", Util.battery(ctx))
             return
         }

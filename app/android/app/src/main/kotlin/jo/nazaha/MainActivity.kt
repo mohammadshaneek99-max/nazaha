@@ -1,5 +1,6 @@
 package jo.nazaha
 
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.app.role.RoleManager
 import android.app.admin.DevicePolicyManager
@@ -10,6 +11,8 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
@@ -26,6 +29,7 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = LockStore(this)
+        if (!store.isActive()) Dnd.restore(this, store)
         applyLockWindow()
     }
 
@@ -188,6 +192,29 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         applyLockWindow()
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Another window on top while Nazaha stays visible behind it: a pop-up app or a split screen. */
+    private val covered = Runnable {
+        val pm = getSystemService(POWER_SERVICE) as PowerManager
+        val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
+        if (store.isActive() && Alerts.running(this) && Util.appVisible && pm.isInteractive && !km.isKeyguardLocked) {
+            store.addEvent("exit_attempt", Util.battery(this), JSONObject().put("kind", "window_on_top"))
+            Alerts.studentLeft(this)
+        }
+    }
+
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        main.removeCallbacks(covered)
+        if (!isTopResumedActivity) main.postDelayed(covered, 3_000)
+    }
+
+    override fun onDestroy() {
+        main.removeCallbacks(covered)
+        super.onDestroy()
     }
 
     override fun onStart() {

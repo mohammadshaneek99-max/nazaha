@@ -85,13 +85,13 @@ class LockStore(context: Context) {
         prefs.edit().remove("token").apply()
     }
 
-    @Synchronized
-    fun addEvent(type: String, battery: Int?, detail: JSONObject = JSONObject()) {
+    fun addEvent(type: String, battery: Int?, detail: JSONObject = JSONObject()): Unit = synchronized(QUEUE) {
         val arr = JSONArray(prefs.getString("events", "[]"))
         val e = JSONObject()
             .put("type", type)
             .put("at", System.currentTimeMillis())
-            .put("detail", detail)
+            // Lets the server recognise an event that is sent twice.
+            .put("detail", detail.put("eid", java.util.UUID.randomUUID().toString()))
         if (battery != null) e.put("battery", battery)
         arr.put(e)
         // Bounded so a long offline exam cannot grow storage without limit.
@@ -101,10 +101,30 @@ class LockStore(context: Context) {
         prefs.edit().putString("events", trimmed.toString()).commit()
     }
 
-    @Synchronized
-    fun drainEvents(): JSONArray {
+    fun peekEvent(): JSONObject? = synchronized(QUEUE) {
+        JSONArray(prefs.getString("events", "[]")).optJSONObject(0)
+    }
+
+    fun removeEvent(e: JSONObject): Unit = synchronized(QUEUE) {
+        val eid = e.optJSONObject("detail")?.optString("eid")
+        val arr = JSONArray(prefs.getString("events", "[]"))
+        val left = JSONArray()
+        for (i in 0 until arr.length()) {
+            val x = arr.getJSONObject(i)
+            val same = if (eid.isNullOrEmpty()) i == 0 else x.optJSONObject("detail")?.optString("eid") == eid
+            if (!same) left.put(x)
+        }
+        prefs.edit().putString("events", left.toString()).commit()
+    }
+
+    fun drainEvents(): JSONArray = synchronized(QUEUE) {
         val arr = JSONArray(prefs.getString("events", "[]"))
         prefs.edit().putString("events", "[]").commit()
-        return arr
+        arr
+    }
+
+    private companion object {
+        /** One queue shared by the activity, the service and the receivers. */
+        val QUEUE = Any()
     }
 }

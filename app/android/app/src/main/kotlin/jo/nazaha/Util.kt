@@ -28,9 +28,10 @@ object Util {
     fun enforced(ctx: Context, store: LockStore): Boolean {
         if (!store.isActive()) return false
         if (accessibilityEnabled(ctx)) return true
-        // Monitor mode: compliant while Nazaha is in front or the screen is off.
+        // Monitor mode: compliant while Nazaha is in front, the screen is off or the phone is still locked.
+        val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-        return appVisible || !pm.isInteractive
+        return appVisible || !pm.isInteractive || km.isKeyguardLocked
     }
 
     /** Whether the Nazaha screen is in front of the student (kept up to date by MainActivity). */

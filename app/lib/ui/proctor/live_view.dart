@@ -46,6 +46,7 @@ class _LiveViewState extends State<LiveView> {
     final info = StatusInfo.of(s.status);
     final isPower = s.status == 'power_requested';
     // `unseen` is amber but still needs a decision: the proctor checks in person.
+    final check = ProctorController.isCheck(s.status);
     final actionable = info.red || isPower || s.status == 'unseen' || s.status == 'asleep_check';
     final decision = await showModalBottomSheet<String>(
       context: context,
@@ -90,6 +91,10 @@ class _LiveViewState extends State<LiveView> {
             ],
             if (s.status != 'finished' && s.status != 'no_device') ...[
               SecondaryButton('إخراجه من الامتحان', icon: Icons.logout_rounded, onPressed: () => Navigator.pop(c, 'release')),
+              const SizedBox(height: 8),
+            ],
+            if (check) ...[
+              PrimaryButton('شيّكت عليه، تمام', icon: Icons.check_rounded, onPressed: () => Navigator.pop(c, 'checked')),
               const SizedBox(height: 8),
             ],
             if (isPower) ...[
@@ -176,6 +181,17 @@ class _LiveViewState extends State<LiveView> {
               style: TextStyle(color: c.redCount > 0 ? Nz.red : Nz.muted, fontWeight: c.redCount > 0 ? FontWeight.w600 : FontWeight.w400)),
         ]),
       ),
+      if (c.stale)
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Nz.amber.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+          child: Text(
+            'القائمة قديمة: آخر تحديث قبل ${DateTime.now().difference(c.updatedAt!).inSeconds} ثانية. راقب القاعة بنفسك لحد ما يرجع الاتصال.',
+            style: const TextStyle(color: Nz.amber, fontWeight: FontWeight.w600, fontSize: 13),
+          ),
+        ),
       Expanded(
         child: RefreshIndicator(
           onRefresh: c.refresh,

@@ -53,6 +53,14 @@ void main() {
     expect(find.byType(PrimaryButton), findsNothing);
   });
 
+  testWidgets('a failed scan replaces the previous green mark', (t) async {
+    await _open(t, ScanLayout(
+      controller: _FakeController(), camera: const ColoredBox(color: Colors.black), last: _student, error: 'خطأ',
+    ));
+    expect(find.text('ما انمسح'), findsOneWidget);
+    expect(find.text('محمد الطالب'), findsNothing);
+  });
+
   testWidgets('a recently changed phone is announced', (t) async {
     await _open(t, ScanLayout(
       controller: _FakeController(), camera: const ColoredBox(color: Colors.black), last: const {..._student, 'new_phone': true},

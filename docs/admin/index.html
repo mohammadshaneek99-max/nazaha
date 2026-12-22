@@ -499,7 +499,7 @@ async function overview(){
 
 const STATUS = {locked:['الشاشة شغّالة','amber'],asleep:['الشاشة مطفأة','green'],asleep_check:['الشاشة مطفأة، تحقّق منه','amber'],ready:['تم المسح','green'],violation:['مخالفة مسجّلة','red'],
   exit_attempt:['طلع من التطبيق','red'],screen_opened:['فتح جواله','red'],not_locked:['خارج نزاهة','red'],offline:['انقطع الاتصال','red'],unlocked_boot:['اشتغل الجهاز بدون حجز','red'],
-  device_detected:['تم رصد جهاز','red'],unexpected_shutdown:['أُطفئ بدون إذن','red'],power_requested:['يطلب إطفاء الجهاز','amber'],unseen:['جهازه ما ظهر قريب','amber'],
+  device_detected:['تم رصد جهاز','red'],unexpected_shutdown:['أُطفئ بدون إذن','red'],power_requested:['يطلب إطفاء الجهاز','amber'],unseen:['جهازه ما ظهر قريب','amber'],phone_moved:['رفع جواله','amber'],camera_opened:['الكاميرا اشتغلت','amber'],screen_lit:['الشاشة ضايلة مضوّية','amber'],call_connected:['في مكالمة','amber'],monitor_gap:['المراقبة انقطعت شوي','amber'],app_covered:['في إشي غطّى نزاهة','amber'],
   powered_off:['مطفأ بإذن',''],battery_dead:['نفدت البطارية',''],no_device:['بلا جهاز',''],finished:['انتهى','']};
 const chip = s => { const [t,c] = STATUS[s] || [s,'']; return `<span class="chip ${c}">${t}</span>`; };
 
@@ -524,7 +524,7 @@ async function sessionDetail(id){
         <td class="muted num">${esc(x.university_number||'—')}</td>
         <td class="muted">${esc(x.seat || '—')}</td>
         <td>${chip(x.status)}</td>
-        <td class="muted">${devTxt(x.device)}</td>
+        <td class="muted">${esc(devTxt(x.device))}</td>
         <td class="num muted">${x.battery!=null?x.battery+'%':'—'}</td>
         <td class="age ${ageCls}">${live ? (last?ago(last):'—') : '—'}</td>
         <td class="muted num">${x.checked_in_at?fmtClock(x.checked_in_at):'—'}</td></tr>`;
@@ -558,7 +558,7 @@ async function sessionDetail(id){
 // The student signed in on another phone shortly before the exam.
 const newPhoneChip = x => `${x.new_phone?' <span class="chip amber" style="font-size:11px">جوال جديد</span>':''}`;
 const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','unexpected_shutdown'].includes(s)?0
-  :['power_requested','unseen','asleep_check'].includes(s)?1:['no_device','powered_off','battery_dead'].includes(s)?2:3);
+  :['power_requested','unseen','asleep_check','screen_lit','phone_moved','camera_opened','call_connected','monitor_gap','app_covered'].includes(s)?1:['no_device','powered_off','battery_dead'].includes(s)?2:3);
 
 // ===================== Student profile =====================
 async function studentProfile(id){
@@ -792,6 +792,27 @@ function parseCsv(text){
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows.filter(r => r.some(x => x.trim()));
 }
+// Arabic Excel often saves Windows-1256; read as UTF-8 it would replace every name with question marks.
+function decodeCsv(buf){
+  try { return new TextDecoder('utf-8', {fatal:true}).decode(buf); } catch { return new TextDecoder('windows-1256').decode(buf); }
+}
+// Nothing is imported unless every row makes sense: one stray quote or comma shifts names into the wrong students.
+function readStudents(buf){
+  const text = decodeCsv(buf).replace(/^\uFEFF/, '');
+  if ((text.match(/"/g) || []).length % 2) return {data:[], bad:['في علامة تنصيص " مش مسكّرة بالملف']};
+  const latin = v => String(v ?? '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  const bad = [], data = [], seen = new Set();
+  parseCsv(text).forEach((r, i) => {
+    if (!r.some(c => c.trim())) return;
+    const number = latin(r[0]);
+    if (i === 0 && !/\d/.test(number)) return; // header row
+    const s = {number, name:r[1]?.trim(), faculty:r[2]?.trim(), email:latin(r[3]).toLowerCase()};
+    const why = r.length > 5 ? 'أعمدة زيادة' : !/^[0-9A-Za-z-]{2,20}$/.test(number) ? 'رقم غلط' : !s.name ? 'بدون اسم'
+      : s.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email) ? 'بريد غلط' : seen.has(number) ? 'رقم مكرر' : '';
+    if (why) bad.push(`سطر ${i + 1}: ${why}`); else { seen.add(number); data.push(s); }
+  });
+  return {data, bad};
+}
 function importDialog(){
   const d = $('#dlg'), b = $('#dlgBody');
   b.innerHTML = `<h3>استيراد الطلاب</h3>
@@ -803,9 +824,15 @@ function importDialog(){
   $('#iGo').onclick = async ev => {
     ev.preventDefault();
     const f = $('#iFile').files[0]; if (!f) return;
-    let rows = parseCsv(await f.text());
-    if (rows.length && !/^\d/.test(rows[0][0].trim())) rows = rows.slice(1); // skip header row
-    const data = rows.map(r => ({number:r[0]?.trim(), name:r[1]?.trim(), faculty:r[2]?.trim(), email:r[3]?.trim()}));
+    const {data, bad} = readStudents(await f.arrayBuffer());
+    $('#iErr').style.color = '';
+    if (bad.length) {
+      $('#iErr').textContent = `ما استوردنا إشي. في ${bad.length} سطر فيه مشكلة: ${bad.slice(0,5).join(' · ')}${bad.length>5?' …':''}`;
+      return;
+    }
+    if (!data.length) { $('#iErr').textContent = 'الملف فاضي'; return; }
+    const x = data[0];
+    if (!confirm(`${data.length} طالب بالملف. تأكد إنه أول واحد مكتوب صح:\n\n${x.number}\n${x.name}\n${x.faculty || '—'}\n${x.email || '—'}\n\nالأسماء بالملف بتحل محل الموجودة. نكمّل؟`)) return;
     $('#iGo').disabled = true;
     try {
       let n = 0, u = 0;
@@ -1035,7 +1062,7 @@ async function ownerBilling(){
           <span class="muted" style="margin-inline-start:auto">مستحق ${money(i.due_total,i.currency)} · محصّل ${money(i.paid_total,i.currency)}</span></div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
           <button class="btn ghost sm" onclick='billPrice(${esc(JSON.stringify({id:i.id,name:i.name,model:i.model,rate:i.rate,flat:i.flat,currency:i.currency,bank:i.bank||""}))})'>التسعير</button>
-          <button class="btn sm" onclick='billIssue("${i.id}","${esc(i.name)}")'>إصدار فاتورة</button></div></div>`).join('');
+          <button class="btn sm" onclick='billIssue("${i.id}",${esc(JSON.stringify(i.name))})'>إصدار فاتورة</button></div></div>`).join('');
     const rows = inv.map(v => { const [t,c] = BILL_ST[v.status] || ['',''];
       return `<tr><td>${esc(v.institution)}</td><td class="num">${v.period_from} — ${v.period_to}</td><td class="num">${v.basis_count}</td>
         <td class="num"><b>${money(v.amount,v.currency)}</b></td><td><span class="chip ${c}">${t}</span>${v.submit_ref?`<div class="muted num" style="font-size:11px">حوالة: ${esc(v.submit_ref)}</div>`:''}</td>
@@ -1202,13 +1229,15 @@ async function sessions(){
   } catch(e) { $('#main').innerHTML = header('الجلسات والمحاضر') + rangeBar('sessions') + `<div class="empty">${errMsg(e)}</div>`; }
 }
 
-const FINAL = s => s.violation ? ['مخالفة','red'] : s.excused ? ['عذر مقبول',''] : s.status === 'no_device' ? ['بلا جهاز',''] : ['سليم',''];
+// An alert nobody decided on is not a clean record.
+const FINAL = s => s.open_alert && !s.violation ? ['تنبيه بلا قرار','red'] : s.violation ? ['مخالفة','red'] : s.excused ? ['عذر مقبول',''] : s.status === 'no_device' ? ['بلا جهاز',''] : ['سليم',''];
 const fmtFull = iso => iso ? new Date(iso).toLocaleString('ar-JO', {year:'numeric', month:'2-digit', day:'2-digit', hour:'numeric', minute:'2-digit', numberingSystem:'latn'}) : '—';
 const fmtClock = iso => iso ? new Date(iso).toLocaleTimeString('ar-JO', {hour:'numeric', minute:'2-digit', second:'2-digit', numberingSystem:'latn'}) : '—';
 async function printRecord(id){
   let r;
   try { r = await api('nz_admin_session_detail', {p_session_id:id}); } catch(e) { return toast(errMsg(e)); }
   const s = r.session, m = r.meta || {}, st = r.students || [];
+  const open = st.filter(x => x.open_alert && !x.violation).length;
   const viol = st.filter(x => x.violation).length, exc = st.filter(x => x.excused).length, nod = st.filter(x => x.status === 'no_device').length;
   const keyEv = (r.events || []).filter(e => e.type !== 'heartbeat' && EV[e.type]);
   const opener = (r.proctors || []).find(p => p.opener), others = (r.proctors || []).filter(p => !p.opener);
@@ -1223,8 +1252,8 @@ async function printRecord(id){
     <tr><td>المدة</td><td><span class="num">${s.duration_min}</span> دقيقة</td><td>المراقب المسؤول</td><td>${esc(opener?.full_name || '—')}</td></tr>
     <tr><td>مراقبون مساعدون</td><td colspan="3">${others.map(p => esc(p.full_name)).join('، ') || '—'}</td></tr></table>
     <h2>ثانياً: الخلاصة</h2>
-    <div class="sum"><div><b class="num">${st.length}</b>طالب مسجّل</div><div><b class="num">${st.length - viol - nod}</b>بدون مخالفة</div>
-      <div><b class="num">${viol}</b>مخالفة مسجّلة</div><div><b class="num">${exc}</b>عذر مقبول</div><div><b class="num">${nod}</b>بلا جهاز</div></div>
+    <div class="sum"><div><b class="num">${st.length}</b>طالب مسجّل</div><div><b class="num">${st.length - viol - nod - open}</b>بدون مخالفة</div>
+      <div><b class="num">${viol}</b>مخالفة مسجّلة</div><div><b class="num">${exc}</b>عذر مقبول</div><div><b class="num">${nod}</b>بلا جهاز</div>${open?`<div><b class="num">${open}</b>تنبيه بلا قرار</div>`:''}</div>
     <h2>ثالثاً: كشف الطلاب</h2>
     <table><thead><tr><th>#</th><th>اسم الطالب</th><th>الرقم الجامعي</th><th>المقعد</th><th>النتيجة</th></tr></thead><tbody>
     ${st.map((x,i) => { const [t,c] = FINAL(x); return `<tr><td class="num">${i+1}</td><td>${esc(x.full_name)}</td><td class="num">${esc(x.university_number || '—')}</td><td>${esc(x.seat || '—')}</td><td class="${c}">${t}</td></tr>`; }).join('') || '<tr><td colspan="5">لا يوجد طلاب</td></tr>'}
@@ -1302,7 +1331,8 @@ const EV = {decision_release:'إخراج طالب من الامتحان',decisio
   shutdown:'إطفاء الجهاز',sweep_detected:'رصد جهاز',sweep_clear:'فحص الجهاز: سليم',sweep_skipped:'تخطّى فحص الجهاز',no_device:'بلا جهاز',session_started:'بدء امتحان',session_ended:'إنهاء امتحان',power_request:'طلب إطفاء',
   power_approved:'وافق المراقب على الإطفاء',powered_off:'أطفأ جواله بإذن',checked_in:'تم مسحه ودخل القاعة',lock_started:'بدأ القفل',lock_ended:'انتهى القفل',relock:'أُعيد قفله',screen_on:'أضاء الشاشة',screen_off:'أطفأ الشاشة',heartbeat:'نبضة',
   appeal_submitted:'اعتراض من الطالب',appeal_accepted:'قبول الاعتراض وإلغاء المخالفة',appeal_rejected:'رفض الاعتراض',medical_viewed:'عرض الملاحظة الطبية',
-  codes_issued:'إصدار أكواد تفعيل',student_changed:'تعديل حساب طالب'};
+  phone_moved:'رفع جواله عن الطاولة',camera_opened:'الكاميرا اشتغلت',screen_lit:'الشاشة ضلّت مضوّية',call_connected:'مكالمة على الجوال',monitor_gap:'المراقبة انقطعت لفترة',app_covered:'إشي غطّى نزاهة',
+  decision_checked:'المراقب شيّك عليه',proctor_joined:'انضم مراقب',codes_issued:'إصدار أكواد تفعيل',student_changed:'تعديل حساب طالب'};
 async function log(only=false){
   try {
     const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:300});

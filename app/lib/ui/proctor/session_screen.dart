@@ -31,7 +31,10 @@ class _SessionScreenState extends State<SessionScreen> {
   void initState() {
     super.initState();
     _c.addListener(_onChange);
-    _askBluetooth().whenComplete(_c.start);
+    _askBluetooth().whenComplete(() {
+      // Left while the permission prompt was open: starting now would run for ever.
+      if (mounted) _c.start();
+    });
   }
 
   /// Bluetooth carries the offline session beacon and student heartbeats.
@@ -144,7 +147,16 @@ class _SessionScreenState extends State<SessionScreen> {
 
   Future<void> _end() async {
     if (_acting) return;
-    final ok = await confirm(context, 'إنهاء الامتحان', 'سينتهي الامتحان لكل الطلاب الآن وتتوقف المراقبة.', ok: 'إنهاء', danger: true);
+    final open = _c.redCount;
+    final ok = await confirm(
+      context,
+      'إنهاء الامتحان',
+      open == 0
+          ? 'سينتهي الامتحان لكل الطلاب الآن وتتوقف المراقبة.'
+          : 'في $open طالب عليهم تنبيه أحمر بدون قرار. إذا أنهيت هلأ، بينكتب بالمحضر «تنبيه بلا قرار».',
+      ok: 'إنهاء',
+      danger: true,
+    );
     if (!ok) return;
     _acting = true;
     try {

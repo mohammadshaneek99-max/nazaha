@@ -7,6 +7,7 @@ void main() {
     'ready', 'asleep', 'locked', 'asleep_check', 'unseen', 'power_requested',
     'violation', 'screen_opened', 'exit_attempt', 'not_locked', 'offline',
     'unlocked_boot', 'device_detected', 'unexpected_shutdown',
+    'phone_moved', 'camera_opened', 'screen_lit', 'call_connected', 'monitor_gap', 'app_covered',
     'powered_off', 'battery_dead', 'no_device', 'finished',
   ];
 

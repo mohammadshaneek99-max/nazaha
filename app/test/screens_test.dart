@@ -155,7 +155,8 @@ void main() {
       })
       ..students = [
         HallStudent.fromJson(st('2', 'سارة الطالبة', '2022118', 'A2', 'screen_opened', 64)),
-        HallStudent.fromJson(st('3', 'خالد يوسف', '2023104', 'B7', 'unseen', 88)),
+        HallStudent.fromJson(st('3', 'خالد يوسف', '2023104', 'B7', 'phone_moved', 88)),
+        HallStudent.fromJson(st('4', 'ليان عمر', '2023119', 'B8', 'camera_opened', 71)),
         HallStudent.fromJson(st('1', 'محمد الطالب', '2021453', 'A1', 'asleep', 80)),
       ]
       ..redCount = 1;
@@ -246,6 +247,7 @@ void main() {
       }),
       '13_scan_new_phone',
     );
+    await _shot(t, ScanLayout(controller: c, camera: camera, error: 'الطالب مسجّل في جلسة أخرى: فيزياء 101'), '15_scan_failed');
   });
 
   testWidgets('no device, student found', (t) async {
