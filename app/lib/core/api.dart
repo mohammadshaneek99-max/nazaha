@@ -72,6 +72,8 @@ String errorText(String code, [String? detail]) {
       return 'هذا الإيميل مستخدم لحساب طالب دخل امتحانات';
     case 'NZ_STAFF_NOT_ADDED':
       return 'هذا إيميل موظف. لازم إدارة الجامعة تضيفك كمراقب من لوحة الجامعة أول، وبعدها ادخل بنفس الإيميل';
+    case 'NZ_BAD_EMAIL':
+      return 'تأكد من البريد الجامعي';
     case 'NZ_MS_TENANT_UNKNOWN':
       return 'هذا الحساب مش من جامعة مشتركة بنزاهة. ادخل ببريدك الجامعي';
     case 'NZ_MS_NOT_CONFIGURED':

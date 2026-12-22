@@ -12,7 +12,8 @@ import '../widgets.dart';
 /// First-time activation with the code issued by the institution.
 class ActivateScreen extends StatefulWidget {
   final String? number;
-  const ActivateScreen({super.key, this.number});
+  final String institution;
+  const ActivateScreen({super.key, this.number, this.institution = AppConfig.institution});
   @override
   State<ActivateScreen> createState() => _ActivateScreenState();
 }
@@ -32,7 +33,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
     setState(() => _busy = true);
     try {
       final res = await Api.instance.rpc('nz_activate', {
-        'p_institution': AppConfig.institution,
+        'p_institution': widget.institution,
         'p_number': _num.text.trim(),
         'p_verify_code': _code.text.trim(),
         'p_new_password': _pw.text,

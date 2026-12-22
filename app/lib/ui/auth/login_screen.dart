@@ -8,6 +8,7 @@ import '../../config.dart';
 import '../../core/api.dart';
 import '../../core/device_meta.dart';
 import '../../core/lock_bridge.dart';
+import '../../core/login_route.dart';
 import '../../core/ms_auth.dart';
 import '../../core/remote_config.dart';
 import '../../core/session_store.dart';
@@ -23,7 +24,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  bool _showForm = !AppConfig.microsoftEnabled;
+  /// Set once the student needs the number-and-password form; null shows the address step.
+  LoginRoute? _form;
   bool _busy = false;
 
   @override
@@ -38,18 +40,21 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void dispose() {
     _retry?.cancel();
+    _email.dispose();
+    _id.dispose();
+    _pw.dispose();
     super.dispose();
   }
 
-  /// Retried a few times: on a weak connection the Microsoft button would otherwise never appear.
+  /// Retried a few times: on a weak connection the demo buttons and sign-in settings would otherwise never load.
   Future<void> _loadConfig() async {
-    final was = AppConfig.microsoftEnabled;
     final ok = await RemoteConfig.refresh();
     if (!mounted) return;
-    if (AppConfig.microsoftEnabled != was) setState(() => _showForm = !AppConfig.microsoftEnabled);
+    setState(() {});
     if (!ok && ++_tries < 6) _retry = Timer(const Duration(seconds: 3), _loadConfig);
   }
 
+  final _email = TextEditingController();
   final _id = TextEditingController();
   final _pw = TextEditingController();
 
@@ -61,12 +66,50 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => next), (_) => false);
   }
 
+  /// Finds the student's university from the address and opens its way of signing in.
+  Future<void> _continue() async {
+    final email = _email.text.trim();
+    if (!LoginRoute.isEmail(email)) {
+      showInfo(context, 'اكتب بريدك الجامعي كامل');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _busy = true);
+    LoginRoute route;
+    try {
+      route = await LoginRoute.of(email);
+    } on UniversityNotJoined catch (e) {
+      if (mounted) {
+        showInfo(context, e.message);
+        setState(() => _busy = false);
+      }
+      return;
+    } on ApiError catch (e) {
+      if (mounted) {
+        showError(context, e);
+        setState(() => _busy = false);
+      }
+      return;
+    }
+    if (!mounted) return;
+    if (route.method == LoginMethod.microsoft && AppConfig.microsoftEnabled) {
+      await _microsoftLogin(route, email);
+    } else {
+      setState(() {
+        _busy = false;
+        _form = route;
+        _id.text = email;
+      });
+    }
+  }
+
   Future<void> _passwordLogin() async {
+    final route = _form ?? LoginRoute.builtIn(LoginMethod.password);
     if (_id.text.trim().isEmpty || _pw.text.isEmpty) return;
     setState(() => _busy = true);
     try {
       final res = await Api.instance.rpc('nz_login', {
-        'p_institution': AppConfig.institution,
+        'p_institution': route.institution,
         'p_identifier': _id.text.trim(),
         'p_password': _pw.text,
         'p_device': await deviceMeta(),
@@ -75,7 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } on ApiError catch (e) {
       if (!mounted) return;
       if (e.code == 'NZ_NEEDS_ACTIVATION') {
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => ActivateScreen(number: _id.text.trim())));
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => ActivateScreen(number: _number, institution: route.institution)));
       } else {
         showError(context, e);
       }
@@ -121,21 +164,20 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Future<void> _microsoftLogin() async {
-    setState(() => _busy = true);
+  Future<void> _microsoftLogin(LoginRoute route, String email) async {
     _log('ms_start', {'via': Platform.isIOS ? 'native' : 'appauth'});
     try {
       String? idToken;
       if (Platform.isIOS) {
-        idToken = await MsAuth.signIn(onStep: _log).timeout(const Duration(minutes: 5));
+        idToken = await MsAuth.signIn(tenant: route.tenant, email: email, onStep: _log).timeout(const Duration(minutes: 5));
       } else {
         final result = await const FlutterAppAuth().authorizeAndExchangeCode(
           AuthorizationTokenRequest(
             AppConfig.msClientId,
             AppConfig.msRedirect,
-            issuer: 'https://login.microsoftonline.com/${AppConfig.msTenant}/v2.0',
+            issuer: 'https://login.microsoftonline.com/${route.tenant}/v2.0',
             scopes: const ['openid', 'profile', 'email'],
-            promptValues: const ['select_account'],
+            loginHint: email,
           ),
         ).timeout(const Duration(minutes: 5));
         idToken = result.idToken;
@@ -169,6 +211,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  /// Activation needs the student number, not an address.
+  String? get _number => RegExp(r'^\d+$').hasMatch(_id.text.trim()) ? _id.text.trim() : null;
 
   bool _hidePw = true;
 
@@ -250,9 +295,9 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('تسجيل الدخول', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
-        const Text('ادخل بحسابك الجامعي', style: TextStyle(color: Nz.muted)),
+        Text(_form?.name ?? 'ادخل بحسابك الجامعي', style: const TextStyle(color: Nz.muted)),
         const SizedBox(height: 20),
-        if (_showForm) ...[
+        if (_form != null) ...[
           TextField(
             controller: _id,
             textInputAction: TextInputAction.next,
@@ -280,20 +325,33 @@ class _LoginScreenState extends State<LoginScreen> {
           PrimaryButton('دخول', busy: _busy, onPressed: _passwordLogin),
           const SizedBox(height: 4),
           TextButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivateScreen())),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ActivateScreen(number: _number, institution: _form!.institution))),
             child: const Text('أول مرة؟ فعّل حسابك', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
           ),
           ..._demo(),
-          if (AppConfig.microsoftEnabled)
-            TextButton(
-              onPressed: () => setState(() => _showForm = false),
-              child: const Text('الدخول بحساب الجامعة', style: TextStyle(color: Nz.muted)),
-            ),
+          TextButton(
+            onPressed: _busy ? null : () => setState(() => _form = null),
+            child: const Text('الدخول بالبريد الجامعي', style: TextStyle(color: Nz.muted)),
+          ),
         ] else ...[
-          PrimaryButton('الدخول بحساب الجامعة', icon: Icons.window_outlined, busy: _busy, onPressed: _microsoftLogin),
+          TextField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.go,
+            autofillHints: const [AutofillHints.email],
+            autocorrect: false,
+            textDirection: TextDirection.ltr,
+            onSubmitted: (_) => _busy ? null : _continue(),
+            decoration: const InputDecoration(
+              labelText: 'البريد الجامعي',
+              prefixIcon: Icon(Icons.alternate_email_rounded),
+            ),
+          ),
+          const SizedBox(height: 16),
+          PrimaryButton('متابعة', busy: _busy, onPressed: _continue),
           const SizedBox(height: 4),
           TextButton(
-            onPressed: () => setState(() => _showForm = true),
+            onPressed: _busy ? null : () => setState(() => _form = LoginRoute.builtIn(LoginMethod.password)),
             child: const Text('الدخول بالرقم الجامعي', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
           ),
           ..._demo(),

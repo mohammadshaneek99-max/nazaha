@@ -1,0 +1,50 @@
+import '../config.dart';
+import 'api.dart';
+
+enum LoginMethod { microsoft, password }
+
+/// How the typed address signs in. The server decides, so a new university needs no app update.
+class LoginRoute {
+  final String institution;
+  final String? name;
+  final LoginMethod method;
+  final String tenant;
+
+  const LoginRoute({required this.institution, this.name, required this.method, required this.tenant});
+
+  /// The university this build was made for; used by the number form and by servers without routing.
+  factory LoginRoute.builtIn(LoginMethod method) =>
+      LoginRoute(institution: AppConfig.institution, method: method, tenant: AppConfig.msTenant);
+
+  factory LoginRoute.fromJson(Map<String, dynamic> j) {
+    if (j['status'] != 'joined') {
+      throw UniversityNotJoined(j['status'] == 'not_joined' ? j['name'] as String? : null);
+    }
+    final tenant = j['tenant'];
+    final valid = tenant is String && RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(tenant);
+    return LoginRoute(
+      institution: j['institution'] as String,
+      name: j['name'] as String?,
+      method: j['method'] == 'microsoft' && valid ? LoginMethod.microsoft : LoginMethod.password,
+      tenant: valid ? tenant : AppConfig.msTenant,
+    );
+  }
+
+  static final _email = RegExp(r'^[^@\s]{1,64}@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$');
+  static bool isEmail(String value) => _email.hasMatch(value);
+
+  static Future<LoginRoute> of(String email) async {
+    final r = await Api.instance.rpc('nz_login_route', {'p_email': email});
+    return LoginRoute.fromJson(Map<String, dynamic>.from(r as Map));
+  }
+}
+
+/// The address belongs to no university that uses Nazaha. [name] is set when the university is known.
+class UniversityNotJoined implements Exception {
+  final String? name;
+  UniversityNotJoined(this.name);
+
+  String get message => name == null
+      ? 'ما عرفنا هالجامعة. تأكد إنك كاتب بريدك الجامعي مش الشخصي'
+      : 'جامعتك ($name) لسا مش مشتركة بنزاهة';
+}
