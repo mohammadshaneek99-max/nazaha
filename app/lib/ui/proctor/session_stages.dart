@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'ready_check.dart';
 import 'scan_screen.dart';
 
 /// Before the start: how many are in, and who needs a look.
@@ -19,6 +20,7 @@ class PreparingView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(children: [
+        const ReadyCheck(),
         const Spacer(),
         Text('$n', style: const TextStyle(fontSize: 72, fontWeight: FontWeight.w700, color: Nz.navy, height: 1)),
         const SizedBox(height: 8),

@@ -9,6 +9,7 @@ import '../../core/session_store.dart';
 import '../../core/student_controller.dart';
 import '../../main.dart';
 import '../shared/app_menu.dart';
+import '../shared/visibility_screen.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'locked_screen.dart';
@@ -41,6 +42,10 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   Future<void> _askSystemPermissions() async {
     try {
       if (await SessionStore.instance.permissionsDone) return;
+      // Say what is seen before the system asks for anything.
+      if (mounted) {
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VisibilityScreen(firstRun: true)));
+      }
       await SessionStore.instance.setPermissionsDone();
       await LockBridge.instance.request('bluetooth');
       await LockBridge.instance.request('notifications');

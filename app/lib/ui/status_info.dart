@@ -33,7 +33,8 @@ class StatusInfo {
     'screen_opened': StatusInfo('انفتح قفل جواله', Nz.red, red: true),
     'exit_attempt': StatusInfo('جواله طلع من نزاهة', Nz.red, red: true),
     'not_locked': StatusInfo('خارج نزاهة', Nz.red, red: true),
-    'offline': StatusInfo('انقطع الاتصال', Nz.red, red: true),
+    // Still needs the proctor, but it is the network's fault more often than the student's.
+    'offline': StatusInfo('انقطع اتصاله — مشكلة نت', Nz.blue, red: true),
     'unlocked_boot': StatusInfo('جواله اشتغل من جديد برّا وضع الامتحان', Nz.red, red: true),
     'device_detected': StatusInfo('إشارة جهاز قريب منه', Nz.red, red: true),
     'unexpected_shutdown': StatusInfo('جواله انطفى بدون طلب', Nz.red, red: true),
