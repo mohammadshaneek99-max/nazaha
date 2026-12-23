@@ -131,7 +131,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     final sess = _c.session;
     final checked = _c.phase == StudentPhase.checkedIn;
 
-    final Widget status;
+    Widget status;
     if (checked && sess != null) {
       status = StatusPill('تم المسح${sess.seat != null ? ' · المقعد ${sess.seat}' : ''} — بانتظار بدء الامتحان',
           color: Nz.green, icon: Icons.check_circle_rounded);
