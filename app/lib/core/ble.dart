@@ -100,6 +100,9 @@ class BleService {
   static final BleService instance = BleService._();
 
   late final _ble = FlutterReactiveBle();
+
+  /// The phone's Bluetooth switch, for screens that only need to warn about it.
+  Stream<bool> get radioOff => _ble.statusStream.map((s) => s == BleStatus.poweredOff).distinct();
   late final _peripheral = FlutterBlePeripheral();
   StreamSubscription<DiscoveredDevice>? _scanSub;
   StreamSubscription<BleStatus>? _statusSub;

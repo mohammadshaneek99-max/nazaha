@@ -53,6 +53,17 @@ class AppMenu extends StatelessWidget {
                 _item(context, Icons.visibility_outlined, 'شو بينشاف وشو لا', () => _push(context, const VisibilityScreen())),
               _item(context, Icons.privacy_tip_outlined, 'سياسة الخصوصية', () => _push(context, const LegalScreen(kind: LegalKind.privacy))),
               _item(context, Icons.description_outlined, 'شروط الاستخدام', () => _push(context, const LegalScreen(kind: LegalKind.terms))),
+              _item(context, Icons.support_agent_outlined, 'الدعم الفني', () {
+                final navigator = Navigator.of(context)..pop();
+                showDialog<void>(
+                  context: navigator.context,
+                  builder: (c) => AlertDialog(
+                    title: const Text('الدعم الفني'),
+                    content: const Text('الدعم الفني لنزاهة عن طريق جامعتك. إذا واجهتك مشكلة بالدخول أو بالتطبيق، راسل الدعم الفني في جامعتك واذكر رقمك الجامعي ونوع جوالك.'),
+                    actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام'))],
+                  ),
+                );
+              }),
               _item(context, Icons.help_outline, 'المساعدة', () => _push(context, const LegalScreen(kind: LegalKind.help))),
               _item(context, Icons.delete_outline, 'حذف الحساب', () => _delete(context), color: Nz.red),
               _item(context, Icons.logout, 'تسجيل الخروج', () => _logout(context)),

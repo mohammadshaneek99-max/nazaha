@@ -54,7 +54,7 @@ String errorText(String code, [String? detail]) {
     case 'NZ_NOT_FOUND':
       return 'غير موجود';
     case 'NZ_NOT_ENROLLED':
-      return 'حسابك غير مسجّل في نزاهة. راجع عمادة القبول والتسجيل';
+      return 'حسابك غير مسجّل في نزاهة. راجع الدعم الفني في جامعتك';
     case 'NZ_APPEAL_EXISTS':
       return 'قدّمت اعتراض على هذا الامتحان من قبل';
     case 'NZ_APPEAL_CLOSED':

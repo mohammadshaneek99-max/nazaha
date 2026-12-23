@@ -214,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
         title: const Text('ما زبط الدخول بحساب الجامعة'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('صوّر هاي الشاشة وابعثها للدعم.'),
+            const Text('صوّر هاي الشاشة وابعثها للدعم الفني في جامعتك.'),
             const SizedBox(height: 12),
             Text('$code\n${_clip(message)}', textDirection: TextDirection.ltr, style: const TextStyle(color: Nz.muted, fontSize: 13)),
           ]),

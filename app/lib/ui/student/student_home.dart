@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../core/ble.dart';
 import '../../core/lock_bridge.dart';
 import '../../core/qr_token.dart';
 import '../../core/server_clock.dart';
@@ -37,6 +38,8 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   bool _passcode = true;
   bool _checkingDevice = false;
   bool _wasLocked = false;
+  bool _bluetoothOff = false;
+  StreamSubscription<bool>? _radio;
 
   /// First launch only: plain system prompts, no custom permissions screen.
   Future<void> _askSystemPermissions() async {
@@ -78,7 +81,13 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _c.addListener(_onChange);
     _c.start();
-    _askSystemPermissions();
+    // Only after the first-run prompts: touching Bluetooth earlier would ask for it before the explanation.
+    _askSystemPermissions().whenComplete(() {
+      if (!mounted) return;
+      _radio = BleService.instance.radioOff.listen((off) {
+        if (mounted) setState(() => _bluetoothOff = off);
+      }, onError: (_) {});
+    });
     _checkDevice();
     _ui = Timer.periodic(const Duration(seconds: 1), (_) {
       _checkDevice();
@@ -90,6 +99,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ui?.cancel();
+    _radio?.cancel();
     _c.removeListener(_onChange);
     _c.dispose();
     super.dispose();
@@ -121,7 +131,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     final sess = _c.session;
     final checked = _c.phase == StudentPhase.checkedIn;
 
-    final Widget status;
+    Widget status;
     if (checked && sess != null) {
       status = StatusPill('تم المسح${sess.seat != null ? ' · المقعد ${sess.seat}' : ''} — بانتظار بدء الامتحان',
           color: Nz.green, icon: Icons.check_circle_rounded);
@@ -137,6 +147,9 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
       status = const StatusPill('جارٍ مزامنة الوقت…', color: Nz.muted, icon: Icons.schedule_rounded);
     } else {
       status = const StatusPill('حط جوالك صامت، واعرض الرمز للمراقب عند الباب', color: Nz.navy, icon: Icons.qr_code_2_rounded);
+    }
+    if (_bluetoothOff && _passcode && !checked && _c.phase != StudentPhase.ended) {
+      status = const StatusPill('البلوتوث مطفي. شغّله قبل ما تدخل القاعة', color: Nz.amber, icon: Icons.bluetooth_disabled_rounded);
     }
 
     return Scaffold(

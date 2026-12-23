@@ -298,6 +298,11 @@ void main() {
     expect(DeviceKind.of('', ad([])).$1, 'جهاز آبل');
   });
 
+  test('camera glasses are named', () {
+    expect(DeviceKind.of('Ray-Ban | Meta 0A1B', Uint8List(0)), ('نظارة ذكية', true));
+    expect(DeviceKind.of('', Uint8List.fromList([0xAB, 0x01, 0x00])).$1, 'جهاز Meta (نظارة ذكية أو خوذة)');
+  });
+
   test('services name trackers, bands and keyboards', () {
     expect(DeviceKind.of('', Uint8List(0), {0xFEED}), ('متعقّب Tile', false));
     expect(DeviceKind.of('', Uint8List(0), {0xFEE0}), ('ساعة أو سوار شاومي', true));
