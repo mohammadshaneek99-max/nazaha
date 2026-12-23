@@ -1,4 +1,5 @@
 import AVFoundation
+import AudioToolbox
 import AuthenticationServices
 import AutomaticAssessmentConfiguration
 import CallKit
@@ -156,7 +157,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                 self.setExamRunning(args["value"] as? Bool ?? false)
                 result(nil)
             case "ring":
-                self.ring(args["sound"] as? String ?? "doctor_chime")
+                self.ring(args["sound"] as? String ?? "doctor_chime",
+                          quiet: args["quiet"] as? Bool ?? false, network: args["network"] as? Bool ?? false)
                 result(nil)
             case "notify":
                 self.notify(title: args["title"] as? String ?? "نزاهة", body: args["body"] as? String ?? "")
@@ -440,7 +442,19 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     }
 
     /// The playback category ignores the silent switch; loudness follows the device volume.
-    private func ring(_ sound: String) {
+    /// The system vibration also works with the app in the background; haptic feedback does not.
+    /// One buzz for a lost connection, two for a student's alert.
+    private func vibrate(network: Bool) {
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        if network { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        }
+    }
+
+    private func ring(_ sound: String, quiet: Bool = false, network: Bool = false) {
+        if sound != "student_bell" { vibrate(network: network) }
+        if quiet { return }
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
         try? session.setActive(true)
@@ -453,7 +467,6 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         }
         alarmPlayer?.volume = 1
         alarmPlayer?.play()
-        UINotificationFeedbackGenerator().notificationOccurred(.error)
     }
 
     private func notify(title: String, body: String) {

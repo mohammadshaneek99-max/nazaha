@@ -166,7 +166,9 @@ class ProctorController extends ChangeNotifier {
     final ring = session?.status == 'running' && (networkDown || fresh.any((s) => _alarms.containsKey(s.status)));
     if (ring && t.difference(_lastRing) > const Duration(seconds: 5)) {
       _lastRing = t;
-      LockBridge.instance.ring();
+      // A lost connection alone gets its own pattern; with a student's alert the alert wins.
+      final onlyNetwork = networkDown && !fresh.any((s) => _alarms.containsKey(s.status) && s.status != 'offline');
+      LockBridge.instance.ring(quiet: SessionStore.instance.quietAlerts, network: onlyNetwork);
     }
     for (final st in fresh.take(3)) {
       LockBridge.instance.notify(
