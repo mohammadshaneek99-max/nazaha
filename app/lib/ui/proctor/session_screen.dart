@@ -5,6 +5,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/api.dart';
 import '../../core/proctor_controller.dart';
+import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
 import '../../main.dart';
 import '../theme.dart';
@@ -63,7 +64,21 @@ class _SessionScreenState extends State<SessionScreen> {
       signOutToLogin();
       return;
     }
+    final session = _c.session;
+    if (session?.status == 'ended') RecentSessions.remember(session!.id, session.title);
     if (mounted) setState(() {});
+  }
+
+  /// Leaving this screen stops the list, the alarm and the offline beacon on this phone.
+  Future<void> _leaveRunning() async {
+    final ok = await confirm(
+      context,
+      'الخروج من شاشة الامتحان',
+      'الامتحان بيضل شغّال، بس التنبيهات بتوقف على جوالك لحد ما ترجع تفتح الجلسة.',
+      ok: 'اطلع',
+      danger: true,
+    );
+    if (ok && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _run(Future<void> Function() action, {bool showProgress = false}) async {
@@ -134,7 +149,7 @@ class _SessionScreenState extends State<SessionScreen> {
     );
     if (ok != true) return;
     await _run(() async {
-      final r = await _c.checkinManual(number.trim(), code.trim());
+      final r = await _c.checkinManual(latinDigits(number.trim()), latinDigits(code.trim()));
       if (mounted) await showScanResult(context, _c, r);
     });
   }
@@ -145,16 +160,25 @@ class _SessionScreenState extends State<SessionScreen> {
     if (_acting) return;
     // A recorded violation is red too, but it was decided.
     final open = _c.students.where((s) => s.status != 'violation' && StatusInfo.of(s.status).red).length;
+    final left = ServerClock.remaining(_c.session?.endsAt);
+    final early = _c.session?.status == 'running' && left.inMinutes >= 1;
     final ok = await confirm(
       context,
-      'إنهاء الامتحان',
-      open == 0
-          ? 'سينتهي الامتحان لكل الطلاب الآن وتتوقف المراقبة.'
-          : 'في $open طالب عليهم تنبيه أحمر بدون قرار. إذا أنهيت هلأ، بينكتب بالمحضر «تنبيه بلا قرار».',
-      ok: 'إنهاء',
+      'إنهاء الامتحان لكل الطلاب',
+      [
+        if (early) 'ضايل ${left.inMinutes} دقيقة من الوقت.',
+        open == 0
+            ? 'بينتهي الامتحان لكل الطلاب هلأ وبتوقف المراقبة.'
+            : 'في $open طالب عليهم تنبيه أحمر بدون قرار. إذا أنهيت هلأ، بينكتب بالمحضر «تنبيه بلا قرار».',
+        'الإنهاء ما بيرجع، وما بتقدر تمدّد بعده.',
+      ].join('\n\n'),
+      ok: 'إنهاء للكل',
       danger: true,
     );
-    if (ok && mounted) await _run(_c.endExam, showProgress: true);
+    if (!ok || !mounted) return;
+    // Ending early is rare and cannot be undone: ask once more.
+    if (early && !await confirm(context, 'متأكد؟', 'لسا في وقت. الطلاب كلهم بينفك عنهم وضع الامتحان هلأ.', ok: 'إنهاء نهائي', danger: true)) return;
+    if (mounted) await _run(_c.endExam, showProgress: true);
   }
 
   Future<void> _extend() async {
@@ -215,7 +239,13 @@ class _SessionScreenState extends State<SessionScreen> {
       ],
     );
 
-    return Scaffold(
+    final running = s.status == 'running';
+    return PopScope(
+      canPop: !running,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && running) _leaveRunning();
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(s.title), actions: [
         if (!_c.online) const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.wifi_off, color: Nz.amber, size: 20, semanticLabel: 'لا يوجد اتصال')),
         if (s.status != 'ended') ...[
@@ -240,6 +270,20 @@ class _SessionScreenState extends State<SessionScreen> {
           _ => PreparingView(controller: _c, busy: _busy, onStart: _start),
         },
       ),
+      ),
     );
+  }
+}
+
+/// Sessions this phone saw end, so the proctor can return to decide open alerts.
+/// The server accepts decisions for 30 minutes after the end.
+abstract final class RecentSessions {
+  static final Map<String, (String, DateTime)> _ended = {};
+
+  static void remember(String id, String title) => _ended.putIfAbsent(id, () => (title, DateTime.now()));
+
+  static List<(String, String)> get open {
+    _ended.removeWhere((_, v) => DateTime.now().difference(v.$2) > const Duration(minutes: 30));
+    return [for (final e in _ended.entries) (e.key, e.value.$1)];
   }
 }

@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -46,7 +44,6 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
       await SessionStore.instance.setPermissionsDone();
       await LockBridge.instance.request('bluetooth');
       await LockBridge.instance.request('notifications');
-      if (Platform.isAndroid) await LockBridge.instance.request('calls');
     } catch (_) {}
   }
 
@@ -134,7 +131,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     } else if (!ServerClock.synced) {
       status = const StatusPill('جارٍ مزامنة الوقت…', color: Nz.muted, icon: Icons.schedule_rounded);
     } else {
-      status = const StatusPill('اعرض الرمز للمراقب عند باب القاعة', color: Nz.navy, icon: Icons.qr_code_2_rounded);
+      status = const StatusPill('حط جوالك صامت، واعرض الرمز للمراقب عند الباب', color: Nz.navy, icon: Icons.qr_code_2_rounded);
     }
 
     return Scaffold(

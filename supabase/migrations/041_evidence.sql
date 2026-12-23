@@ -71,7 +71,7 @@ select nazaha._patch('public.nz_student_event(text,text,jsonb,integer,timestampt
 select nazaha._patch('public.nz_decide(text,uuid,uuid,text,text)',
   $a$excused_at = case when p_decision = 'excuse' then$a$, $b$excused_at = case when p_decision in ('excuse','checked') then$b$);
 select nazaha._patch('nazaha.student_status(nazaha.session_students,nazaha.sessions)',
-  $a$v_excused boolean := ss.excused and ss.excused_at >$a$, $b$v_excused boolean := ss.excused_at >$b$);
+  $a$v_excused boolean := ss.excused and ss.excused_at >$a$, $b$v_excused boolean := ss.excused_at is not null and ss.excused_at >$b$);
 
 -- Sending a student out is not a decision about the alert: it stays on the record until somebody makes one.
 select nazaha._patch('public.nz_decide(text,uuid,uuid,text,text)',
@@ -112,6 +112,22 @@ revoke all on function nazaha.tg_session_ended() from public;
 drop trigger if exists session_ended on nazaha.sessions;
 create trigger session_ended after update of status on nazaha.sessions
   for each row when (old.status = 'running' and new.status = 'ended') execute function nazaha.tg_session_ended();
+
+-- ================================================================ before the start
+
+-- Students wait with their phones for some minutes between the scan and the start. A phone unlocked
+-- then stays in the timeline, but the exam begins without an alert that nobody could have earned yet.
+create or replace function nazaha.tg_session_started() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update nazaha.session_students set alert = null, alert_at = null
+  where session_id = new.id and not violation and alert in ('screen_opened','exit_attempt','not_locked');
+  return null;
+end $$;
+revoke all on function nazaha.tg_session_started() from public;
+drop trigger if exists session_started on nazaha.sessions;
+create trigger session_started after update of status on nazaha.sessions
+  for each row when (old.status = 'preparing' and new.status = 'running') execute function nazaha.tg_session_started();
 
 -- ================================================================ panel and app
 

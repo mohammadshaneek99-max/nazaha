@@ -48,7 +48,7 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
         final number = _number.text.trim();
         if (number.isEmpty) return;
         FocusScope.of(context).unfocus();
-        final s = await widget.controller.findStudent(number);
+        final s = await widget.controller.findStudent(latinDigits(number));
         // Edited while the search was running: this name belongs to the old number.
         if (!mounted || _number.text.trim() != number) return;
         setState(() => _student = s);

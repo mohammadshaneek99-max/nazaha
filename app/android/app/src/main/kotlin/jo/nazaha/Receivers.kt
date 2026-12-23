@@ -53,6 +53,6 @@ class NazahaAdminReceiver : DeviceAdminReceiver() {
             store.addEvent("exit_attempt", Util.battery(context), JSONObject().put("kind", "admin_disable"))
             Util.bringToFront(context)
         }
-        return "إلغاء هذا الإذن أثناء الامتحان يُسجّل كمخالفة."
+        return "إلغاء هذا الإذن أثناء الامتحان يظهر للمراقب كتنبيه."
     }
 }
