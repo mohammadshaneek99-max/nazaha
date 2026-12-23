@@ -19,8 +19,9 @@ jobs:
     steps:
       - name: Ask the server for the app configuration
         env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          # The app ships with both values; neither is a secret.
+          SUPABASE_URL: https://bzzpanwrwcxgjtainpwn.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_K8YPHAg4TvQguB7V8s_tSg_DEQ5eZX0
         run: |
           for attempt in 1 2 3; do
             code=$(curl -s -o /tmp/reply -w '%{http_code}' --max-time 10 \
