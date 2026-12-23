@@ -164,6 +164,10 @@ class _LiveViewState extends State<LiveView> {
       return;
     }
     if (!mounted) return;
+    await _send(s, decision);
+  }
+
+  Future<void> _send(HallStudent s, String decision) async {
     setState(() => _saving.add(s.accountId));
     try {
       await widget.controller.decide(s.accountId, decision);
@@ -173,6 +177,18 @@ class _LiveViewState extends State<LiveView> {
       if (mounted) setState(() => _saving.remove(s.accountId));
     }
   }
+
+  /// A student who hands in early leaves without an alert: one tap on his row, one to confirm.
+  Future<void> _handIn(HallStudent s) async {
+    if (_saving.contains(s.accountId)) return;
+    final ok = await confirm(context, 'سلّم ورقته', 'بتوقف مراقبة جوال ${s.fullName} وبيطلع من الامتحان.', ok: 'سلّم');
+    if (ok && mounted) await _send(s, 'release');
+  }
+
+  bool _canHandIn(HallStudent s) =>
+      widget.controller.session?.status == 'running' &&
+      !StatusInfo.of(s.status).red &&
+      !const {'finished', 'no_device', 'power_requested', 'powered_off'}.contains(s.status);
 
   Future<void> _editSeat(HallStudent s) async {
     var text = s.seat ?? '';
@@ -281,6 +297,12 @@ class _LiveViewState extends State<LiveView> {
                           style: TextStyle(color: info.color, fontSize: 13, fontWeight: strong ? FontWeight.w600 : FontWeight.w400),
                         ),
                       ),
+                      if (_canHandIn(s))
+                        IconButton(
+                          tooltip: 'سلّم ورقته',
+                          icon: const Icon(Icons.assignment_turned_in_outlined, color: Nz.navy),
+                          onPressed: () => _handIn(s),
+                        ),
                     ]),
                   ),
                 );

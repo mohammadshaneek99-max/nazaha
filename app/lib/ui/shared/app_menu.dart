@@ -9,6 +9,7 @@ import '../student/record_screen.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'legal_screen.dart';
+import 'visibility_screen.dart';
 
 class AppMenu extends StatelessWidget {
   const AppMenu({super.key});
@@ -48,6 +49,8 @@ class AppMenu extends StatelessWidget {
               _item(context, Icons.account_circle_outlined, 'الحساب', () => _push(context, const AccountScreen())),
               if (acc?.isStudent == true && Theme.of(context).platform == TargetPlatform.android)
                 _item(context, Icons.lock_outline, 'القفل الكامل (اختياري)', () => _push(context, const PermissionsScreen())),
+              if (acc?.isStudent == true)
+                _item(context, Icons.visibility_outlined, 'شو بينشاف وشو لا', () => _push(context, const VisibilityScreen())),
               _item(context, Icons.privacy_tip_outlined, 'سياسة الخصوصية', () => _push(context, const LegalScreen(kind: LegalKind.privacy))),
               _item(context, Icons.description_outlined, 'شروط الاستخدام', () => _push(context, const LegalScreen(kind: LegalKind.terms))),
               _item(context, Icons.help_outline, 'المساعدة', () => _push(context, const LegalScreen(kind: LegalKind.help))),
