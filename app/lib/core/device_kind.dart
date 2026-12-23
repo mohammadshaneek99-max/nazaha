@@ -43,6 +43,7 @@ abstract final class DeviceKind {
     0x0087: 'ساعة Garmin',
     0x0157: 'ساعة Amazfit',
     0x0171: 'جهاز أمازون',
+    0x01AB: 'جهاز Meta (نظارة ذكية أو خوذة)',
     0x02E5: 'قطعة إلكترونية (ESP32)',
   };
 
@@ -75,6 +76,8 @@ abstract final class DeviceKind {
   };
 
   static final _names = <(RegExp, String, bool)>[
+    // Before earbuds: camera glasses also carry audio names.
+    (RegExp(r'ray-?ban|meta (view|glass|wayfarer)|oakley|xreal|rokid|echo frames|spectacles|smart ?glass|نظار'), 'نظارة ذكية', true),
     (
       RegExp(r'airpods|buds|earbud|headphone|headset|earphone|سماع|\btws\b|soundcore|jabra|\bbose\b|beats|sennheiser|'
           r'skullcandy|\bqcy\b|haylou|edifier|thinkplus|oraimo|\bw[hf]-'),
@@ -169,6 +172,7 @@ abstract final class DeviceKind {
   static String icon(String kind) {
     if (kind == 'سماعة') return 'speaker';
     if (kind.contains('سماعة')) return 'earbuds';
+    if (kind.contains('نظارة')) return 'other';
     if (kind.contains('ساعة')) return 'watch';
     if (kind.contains('لابتوب') || kind.contains('كمبيوتر')) return 'laptop';
     if (kind.contains('تابلت') || kind == 'آيباد') return 'tablet';
