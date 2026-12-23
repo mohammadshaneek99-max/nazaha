@@ -29,6 +29,18 @@ class _LiveViewState extends State<LiveView> {
   // Alerts re-sort the list every few seconds. It stays put while a finger is on it,
   // or the tap would open the student who just moved there.
   List<HallStudent>? _held;
+  String _query = '';
+
+  /// Letters that are typed interchangeably, so «احمد» finds «أحمد».
+  static String _plain(String v) => latinDigits(v.toLowerCase())
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ى', 'ي');
+
+  bool _matches(HallStudent s) {
+    final q = _plain(_query.trim());
+    return q.isEmpty || _plain('${s.fullName} ${s.number ?? ''} ${s.seat ?? ''}').contains(q);
+  }
 
   @override
   void initState() {
@@ -188,7 +200,7 @@ class _LiveViewState extends State<LiveView> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     final left = ServerClock.remaining(c.session?.endsAt);
-    final students = _held ?? c.students;
+    final students = (_held ?? c.students).where(_matches).toList();
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
@@ -214,9 +226,22 @@ class _LiveViewState extends State<LiveView> {
             style: const TextStyle(color: Nz.amber, fontWeight: FontWeight.w600, fontSize: 13),
           ),
         ),
+      if (c.students.length > 8)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: TextField(
+            onChanged: (v) => setState(() => _query = v),
+            textInputAction: TextInputAction.search,
+            decoration: const InputDecoration(
+              hintText: 'ابحث بالاسم أو الرقم',
+              prefixIcon: Icon(Icons.search),
+              isDense: true,
+            ),
+          ),
+        ),
       Expanded(
         child: Listener(
-          onPointerDown: (_) => _held = students,
+          onPointerDown: (_) => _held = c.students,
           onPointerUp: (_) => _held = null,
           onPointerCancel: (_) => _held = null,
           child: RefreshIndicator(

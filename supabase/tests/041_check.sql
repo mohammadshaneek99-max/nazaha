@@ -20,7 +20,11 @@ begin
     if (select alert from nazaha.session_students where session_id = s2 and account_id = st) is not null then raise exception 'wrong hall alert'; end if;
     perform nazaha.do_checkin(nazaha.auth(tp, array['proctor']), (select q from nazaha.sessions q where id = s1), d1, null);
     perform nazaha.do_checkin(nazaha.auth(tp, array['proctor']), (select q from nazaha.sessions q where id = s1), d2, null);
+    -- Unlocked while waiting: gone when the exam starts.
+    perform public.nz_student_event(tu, 'screen_opened');
+    if (select alert from nazaha.session_students where session_id = s1 and account_id = su) is distinct from 'screen_opened' then raise exception 'waiting alert'; end if;
     perform public.nz_session_start(tp, s1);
+    if (select alert from nazaha.session_students where session_id = s1 and account_id = su) is not null then raise exception 'alert survived the start'; end if;
     update nazaha.sessions set started_at = now() - interval '40 minutes' where id = s1;
     update nazaha.session_students set checked_in_at = now() - interval '45 minutes' where session_id = s1;
 

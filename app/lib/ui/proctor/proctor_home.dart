@@ -178,7 +178,7 @@ class _ProctorHomeState extends State<ProctorHome> {
     );
     if (ok != true || !mounted) return;
     await _enter(notFound: 'ما في جلسة مفتوحة بهالرمز. تأكد من الأرقام.', () async {
-      final r = await Api.instance.rpc('nz_session_join', {'p_token': _token, 'p_join_code': code.trim()});
+      final r = await Api.instance.rpc('nz_session_join', {'p_token': _token, 'p_join_code': latinDigits(code.trim())});
       return (r as Map)['id'] as String;
     });
   }
@@ -260,6 +260,18 @@ class _ProctorHomeState extends State<ProctorHome> {
                     accent: s['status'] == 'running' ? Nz.green : Nz.navy,
                     icon: s['status'] == 'running' ? Icons.timer_outlined : Icons.how_to_reg_outlined,
                     onTap: () => _show(s['id'] as String),
+                  ),
+                const SizedBox(height: 18),
+              ],
+              if (RecentSessions.open.isNotEmpty) ...[
+                const _Section('انتهت قبل شوي'),
+                for (final (id, title) in RecentSessions.open)
+                  _Tile(
+                    title: title,
+                    subtitle: 'القرارات مفتوحة نص ساعة من النهاية',
+                    accent: Nz.muted,
+                    icon: Icons.task_alt,
+                    onTap: () => _show(id),
                   ),
                 const SizedBox(height: 18),
               ],

@@ -95,19 +95,19 @@ class ProctorController extends ChangeNotifier {
 
   /// Statuses that ring the proctor's alarm, with their notification text.
   static const _alarms = {
-    'exit_attempt': 'طلع من التطبيق',
-    'screen_opened': 'فتح جواله',
+    'exit_attempt': 'جواله طلع من نزاهة',
+    'screen_opened': 'انفتح قفل جواله',
     'not_locked': 'خارج نزاهة',
     'offline': 'انقطع الاتصال',
-    'unexpected_shutdown': 'طفّى جواله بدون إذن',
-    'unlocked_boot': 'شغّل جواله بدون حجز',
-    'device_detected': 'انرصد معه جهاز',
+    'unexpected_shutdown': 'جواله انطفى بدون طلب',
+    'unlocked_boot': 'جواله اشتغل من جديد برّا وضع الامتحان',
+    'device_detected': 'إشارة جهاز قريب منه',
     'power_requested': 'يطلب إطفاء جواله',
   };
 
   /// Worth a look but no accusation: a notification without the alarm.
   static const _checks = {
-    'phone_moved': 'رفع جواله عن الطاولة',
+    'phone_moved': 'جواله تحرّك',
     'camera_opened': 'الكاميرا اشتغلت بجواله',
     'screen_lit': 'شاشته ضايلة مضوّية',
     'call_connected': 'في مكالمة على جواله',
@@ -162,7 +162,8 @@ class ProctorController extends ChangeNotifier {
       _lastNetworkNotice = t;
       LockBridge.instance.notify('أكثر من جوال انقطع اتصاله سوا', 'ممكن المشكلة من نت القاعة. راقب الطلاب بنفسك لحد ما يرجع.');
     }
-    final ring = networkDown || fresh.any((s) => _alarms.containsKey(s.status));
+    // Before the start students still handle their phones; the list shows it, the alarm waits.
+    final ring = session?.status == 'running' && (networkDown || fresh.any((s) => _alarms.containsKey(s.status)));
     if (ring && t.difference(_lastRing) > const Duration(seconds: 5)) {
       _lastRing = t;
       LockBridge.instance.ring();
