@@ -133,4 +133,12 @@ class SessionStore {
   // Raise the version in the key to ask every phone again.
   Future<bool> get permissionsDone async => (await _storage.read(key: 'nz_perms_done_v3')) == '1';
   Future<void> setPermissionsDone() => _storage.write(key: 'nz_perms_done_v3', value: '1');
+
+  /// The proctor's choice to be alerted by vibration only, so the hall stays quiet.
+  bool quietAlerts = false;
+  Future<void> loadQuietAlerts() async => quietAlerts = (await _storage.read(key: 'nz_quiet_alerts')) == '1';
+  Future<void> setQuietAlerts(bool v) {
+    quietAlerts = v;
+    return _storage.write(key: 'nz_quiet_alerts', value: v ? '1' : '0');
+  }
 }

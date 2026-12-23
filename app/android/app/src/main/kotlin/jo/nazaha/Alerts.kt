@@ -9,6 +9,8 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.VibrationEffect
+import android.os.Vibrator
 import java.io.File
 
 /** Bells and notifications. The bell uses the alarm channel, so it rings even on silent. */
@@ -31,11 +33,28 @@ object Alerts {
         notify(c, "ارجع لنزاهة الآن", "خروجك من التطبيق انسجّل عند المراقب")
     }
 
+    // Two long pulses for a student's alert, three short ones for a lost connection.
+    private val alertPattern = longArrayOf(0, 400, 150, 400)
+    private val networkPattern = longArrayOf(0, 120, 100, 120, 100, 120)
+
+    private fun vibrate(c: Context, network: Boolean) {
+        try {
+            @Suppress("DEPRECATION")
+            val v = c.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+            val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
+            @Suppress("DEPRECATION")
+            v.vibrate(VibrationEffect.createWaveform(if (network) networkPattern else alertPattern, -1), attrs)
+        } catch (_: Exception) { }
+    }
+
+    /** [quiet] vibrates only, for a proctor who does not want sound in the hall. */
     @Synchronized
-    fun ring(c: Context, sound: String) {
+    fun ring(c: Context, sound: String, quiet: Boolean = false, network: Boolean = false) {
         val now = System.currentTimeMillis()
         if (now - lastRing < 10_000) return
         lastRing = now
+        if (sound != "student_bell") vibrate(c, network)
+        if (quiet) return
         try {
             val name = if (sound == "student_bell") "student_bell" else "doctor_chime"
             val f = File(c.cacheDir, "$name.wav")

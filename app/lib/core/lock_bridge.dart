@@ -65,7 +65,10 @@ class LockBridge {
   Future<void> setRunning(bool v) => _call('setRunning', {'value': v});
 
   /// Plays on the alarm channel, so it is audible in silent mode.
-  Future<void> ring([String sound = 'doctor_chime']) => _call('ring', {'sound': sound});
+  /// [quiet] vibrates without the sound. [network] uses the pattern for a lost connection,
+  /// so the proctor can tell it from a student's alert without looking.
+  Future<void> ring({String sound = 'doctor_chime', bool quiet = false, bool network = false}) =>
+      _call('ring', {'sound': sound, 'quiet': quiet, 'network': network});
 
   Future<void> notify(String title, String body) => _call('notify', {'title': title, 'body': body});
 

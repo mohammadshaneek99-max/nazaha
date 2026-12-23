@@ -83,7 +83,11 @@ class MainActivity : FlutterActivity() {
                     }
                     "keepAlive" -> result.success(null) // iOS only
                     "setRunning" -> { Alerts.setRunning(this, call.argument<Boolean>("value") == true); result.success(null) }
-                    "ring" -> { Alerts.ring(this, call.argument<String>("sound") ?: "doctor_chime"); result.success(null) }
+                    "ring" -> {
+                        Alerts.ring(this, call.argument<String>("sound") ?: "doctor_chime",
+                            quiet = call.argument<Boolean>("quiet") == true, network = call.argument<Boolean>("network") == true)
+                        result.success(null)
+                    }
                     "notify" -> { Alerts.notify(this, call.argument<String>("title") ?: "نزاهة", call.argument<String>("body") ?: ""); result.success(null) }
                     else -> result.notImplemented()
                 }

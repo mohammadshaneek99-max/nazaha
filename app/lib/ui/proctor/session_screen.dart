@@ -34,6 +34,9 @@ class _SessionScreenState extends State<SessionScreen> {
   void initState() {
     super.initState();
     _c.addListener(_onChange);
+    SessionStore.instance.loadQuietAlerts().whenComplete(() {
+      if (mounted) setState(() {});
+    });
     _askBluetooth().whenComplete(() {
       // Left while the permission prompt was open: nothing would stop the controller.
       if (mounted) _c.start();
@@ -225,6 +228,9 @@ class _SessionScreenState extends State<SessionScreen> {
           case 'manual': _manual();
           case 'nodevice': _noDevice();
           case 'extend': _extend();
+          case 'quiet':
+            SessionStore.instance.setQuietAlerts(!SessionStore.instance.quietAlerts);
+            showInfo(context, SessionStore.instance.quietAlerts ? 'التنبيه صار اهتزاز بس، بدون صوت' : 'التنبيه رجع بالصوت والاهتزاز');
           case 'end': _end();
         }
       },
@@ -234,6 +240,7 @@ class _SessionScreenState extends State<SessionScreen> {
         const PopupMenuItem(value: 'manual', child: Text('تسجيل بالرمز اليدوي')),
         const PopupMenuItem(value: 'nodevice', child: Text('طالب بلا جهاز')),
         if (s.status == 'running') const PopupMenuItem(value: 'extend', child: Text('تمديد الوقت')),
+        CheckedPopupMenuItem(value: 'quiet', checked: SessionStore.instance.quietAlerts, child: const Text('تنبيه بالاهتزاز بس')),
         PopupMenuItem(enabled: false, child: Text('رمز الانضمام: ${s.joinCode}', style: const TextStyle(color: Nz.muted))),
         const PopupMenuItem(value: 'end', child: Text('إنهاء الجلسة', style: TextStyle(color: Nz.red))),
       ],
