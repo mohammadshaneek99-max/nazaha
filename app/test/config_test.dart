@@ -17,6 +17,20 @@ void main() {
     expect(AppConfig.msClientId, before);
   });
 
+  test('sign-in methods are the ones joined universities use', () {
+    AppConfig.applyRemote({
+      'universities': [
+        {'code': 'a', 'name': 'A', 'login': 'microsoft'},
+        {'code': 'b', 'name': 'B', 'login': 'password'},
+        {'code': 'c', 'name': 'C', 'login': 'password'},
+        {'code': 'd', 'name': 'D', 'login': 7},
+      ],
+    });
+    expect(AppConfig.loginMethods, {'microsoft', 'password'});
+    AppConfig.applyRemote({'universities': []});
+    expect(AppConfig.loginMethods, isEmpty);
+  });
+
   test('Microsoft sign-in stays hidden unless enabled', () {
     AppConfig.applyRemote({'microsoft': {'enabled': false}});
     expect(AppConfig.microsoftEnabled, isFalse);

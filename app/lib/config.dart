@@ -36,6 +36,9 @@ class AppConfig {
   /// Joined universities, for students who sign in by number and have no university address.
   static List<({String code, String name, bool microsoft})> universities = const [];
 
+  /// Sign-in methods at least one joined university uses; the login screen offers no others.
+  static Set<String> loginMethods = const {};
+
   /// Applies server config; malformed values are ignored rather than trusted.
   static void applyRemote(Map<String, dynamic> j) {
     demoButton = j['demo_button'] == true;
@@ -46,6 +49,10 @@ class AppConfig {
           if (x is Map && x['code'] is String && x['name'] is String) 
             (code: x['code'] as String, name: x['name'] as String, microsoft: x['login'] == 'microsoft'),
       ];
+      loginMethods = {
+        for (final x in u)
+          if (x is Map && x['login'] is String) x['login'] as String,
+      };
     }
     final m = j['microsoft'];
     if (m is! Map) return;
