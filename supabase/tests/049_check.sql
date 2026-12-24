@@ -89,11 +89,13 @@ begin
        or (select (x->>'no_device')::int from jsonb_array_elements(r) x where x->>'id' = s1::text) <> 1 then
       raise exception 'period sessions: %', r; end if;
 
-    -- Test mode switched on in the middle of an exam leaves that exam out as well.
+    -- Test mode turned on in the middle of an exam leaves that exam out as well.
     s5 := (public.nz_session_open(tp, null, 'لغة', 'قاعة 5', 60)->>'id')::uuid;
     perform nazaha.do_checkin(nazaha.auth(tp, array['proctor']), (select x from nazaha.sessions x where id = s5), dev[7], null);
     perform public.nz_session_start(tp, s5);
-    perform public.nz_owner_set_security_test(ow, i, true); perform public.nz_owner_set_security_test(ow, i, false);
+    -- The owner switch refuses this since 051; a direct change of the setting must still be caught.
+    update nazaha.institutions set settings = jsonb_set(coalesce(settings, '{}'), '{security_test}', 'true') where id = i;
+    update nazaha.institutions set settings = jsonb_set(settings, '{security_test}', 'false') where id = i;
     perform public.nz_session_end(tp, s5);
     if nazaha.active_students(i, c_from, c_to) <> 0 then raise exception 'mid-exam test mode billed'; end if;
     -- s6, this month, normal: the current period has one billable student.

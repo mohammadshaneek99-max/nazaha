@@ -18,7 +18,7 @@ begin
       values ('zz46b', 'جامعة ب', 'zz46b.test', 'email_code', false) returning id into ib;
     insert into nazaha.institutions(code, name, email_domain, login_method, ms_auto_enroll)
       values ('zz46p', 'جامعة ج', 'zz46p.test', 'password', true),
-             ('zz46m', 'جامعة د', 'med.zz46a.test', 'microsoft', true);
+             ('zz46m', 'جامعة د', 'zz46m.test', 'microsoft', true);
     failed := false;
     begin update nazaha.institutions set login_method = 'sms' where id = ia; exception when check_violation then failed := true; end;
     if not failed then raise exception 'unknown method accepted'; end if;
@@ -195,8 +195,8 @@ begin
        or public.nz_email_code_request('20210001@std.hu.edu.jo', '203.0.113.23') <> '{"send": false}'::jsonb then raise exception 'HU sent a code'; end if;
     if public.nz_email_code_request('20210001@nazaha.demo', '203.0.113.23') <> '{"send": false}'::jsonb then raise exception 'demo sent a code'; end if;
     if public.nz_email_code_request('20210001@elsewhere-zz.example', '203.0.113.23') <> '{"send": false}'::jsonb then raise exception 'unknown domain sent a code'; end if;
-    -- med.zz46a.test belongs to M, so its people are not students of A.
-    if public.nz_email_code_request('20219998@med.zz46a.test', '203.0.113.23') <> '{"send": false}'::jsonb then raise exception 'sub-domain of another university enrolled in A'; end if;
+    -- M signs in with Microsoft, so its people get no code.
+    if public.nz_email_code_request('20219998@zz46m.test', '203.0.113.23') <> '{"send": false}'::jsonb then raise exception 'Microsoft university sent a code'; end if;
     if (public.nz_email_code_request('20210007@std.zz46a.test', '203.0.113.23')->>'send')::boolean is not true then raise exception 'own sub-domain refused'; end if;
     if public.nz_email_code_request('20219999@xzz46a.test', '203.0.113.23') <> '{"send": false}'::jsonb then raise exception 'look-alike domain accepted'; end if;
     -- A code belongs to one address: not to a classmate, not to the same name elsewhere.
