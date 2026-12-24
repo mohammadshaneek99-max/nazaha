@@ -1,10 +1,15 @@
 # Google Play Console: نزاهة
 
-> ما انرفع إشي. هذا الملف هو كل اللي بينكتب بـ Play Console، بالترتيب. ترتيب الخطوات وشو لسا واقف: `store/SUBMIT.md`.
+> ما انرفع إشي. هذا الملف هو كل اللي بينكتب بـ Play Console، بالترتيب. ترتيب الخطوات وشو لسا واقف: `store/SUBMIT.md`. التدقيق ومصادره: `store/approval-audit.md`. التعامل مع المراجعة والرفض: `store/review-playbook.md`.
+
+آخر مراجعة: 25-12-2026، على فرع `integration`.
+
+> **قبل أي رفع:** نسخة Play ناقصها علامة `isMonitoringTool` بملف الأندرويد (شغل مهندس، سطر واحد). جوجل بتطلبها من كل تطبيق مراقبة، وبدونها الرفض شبه أكيد. وحتى معها: سياسة جوجل بتسمح بالمراقبة للأهل ولأصحاب العمل بس، والطالب مش واحد منهم، فممكن جوجل ترفض النوع كله. التفاصيل بالتدقيق (P1 و P2).
 
 ## شو اللي بينرفع
 - نسخة **play**: مراقبة فقط، زي الآيفون. ما فيها إمكانية الوصول ولا VPN ولا منع الحذف ولا رفض المكالمات ولا عدم الإزعاج.
 - نسخة **full** (القفل الكامل) ما بتنرفع على Play أبداً. بتوزّعها الجامعة مباشرة.
+- **ممنوع** أي رابط أو ذكر لنسخة full بصفحة المتجر أو بالموقع أو بأي رسالة بتوصل لمستخدم Play: جوجل بتعتبر الرابط لنسخة مخالفة خارج المتجر مخالفة بحد ذاتها. اليوم ما في ولا رابط.
 - الملف: `nazaha-play.aab` من GitHub ← Actions ← **Android Play bundle** ← Run workflow ← نزّل الـ artifact.
 
 | القدرة | قاعدة Play | القرار |
@@ -15,7 +20,9 @@
 | رفض المكالمات، عدم الإزعاج، العرض فوق التطبيقات، استثناء البطارية | ما إلها مبرر كافي لتطبيق امتحانات | خارج نسخة Play |
 | خدمة الخلفية (specialUse) | بدها إقرار وفيديو | موجودة، النص تحت |
 | البلوتوث، الكاميرا، الإشعارات، التشغيل بعد إعادة التشغيل | أذونات عادية | موجودة |
-| تثبيت الشاشة (النظام بيسأل الطالب) | واجهة عامة بموافقة المستخدم | موجودة |
+| تثبيت الشاشة (النظام بيسأل الطالب، وبيقدر يلغيه بأي وقت) | واجهة عامة بموافقة المستخدم؛ صفحة «إساءة استخدام الجهاز» ما بتذكره | موجودة، ومذكورة بالوصف |
+| علامة `isMonitoringTool` | مطلوبة من كل تطبيق مراقبة، بكل نسخة وكل مسار | **ناقصة**: لازم تنضاف بقيمة `other` قبل أي رفع |
+| إشعارات من السيرفر للمراقب | بدها Firebase | مش موجودة بالأندرويد: التنبيه بيظهر والتطبيق مفتوح بس، فالوصف ما بيوعد فيها |
 | تحديثات Shorebird | الكود التنفيذي لازم يجي من Play | نسخة Play بدونها |
 
 ## 1. مفتاح الرفع (مرة وحدة، محمد بإيده)
@@ -46,12 +53,15 @@ Create app ← الاسم: `نزاهة - مراقبة الامتحانات` ← 
 
 **App access:** "All or some functionality is restricted" ← Add instructions (قبل الإرسال شغّل زر التجربة من لوحة المالك وخلّيه شغّال لآخر المراجعة):
 ```
-No account is needed. On the sign-in screen, under «تجربة سريعة» (Quick demo):
-1. Tap «كدكتور» (as proctor): opens a proctor demo with sample students. Start a session and open the live view.
-2. Tap «كطالب» (as student): shows the student's QR code and then the exam screen.
-The full flow needs two phones: on the proctor phone tap «مسح طالب» (scan student) and scan the QR shown on the student phone.
-Real accounts are issued by the university and sign in with the university's Microsoft account.
+No account is needed. The app follows the phone's language (Arabic labels in brackets). On the sign-in screen, under "Quick demo" («تجربة سريعة»):
+1. Tap "As a proctor" («كدكتور»): opens a proctor demo. Tap "New session", keep the simulated students, "Open session", "Start the exam".
+2. Tap "As a student" («كطالب»): shows the student's QR code and then the exam screen.
+The full flow needs two phones: on the proctor phone tap "Scan a student" and scan the QR shown on the student phone. Android then asks the student to confirm screen pinning; it can be undone at any time.
+Typed accounts in the same demo university, if you prefer: the username and password fields above (proctor); student: [STUDENT LOGIN]. Choose "Sign in with university number".
+The demo buttons are switched on from our server for review and for demonstrations to universities.
+Real users sign in with the Microsoft or Google Workspace account their university gave them, or with a code sent to their university email.
 ```
+بدّل `[STUDENT LOGIN]` بحساب الطالب التجريبي قبل اللصق (القرار 1 بـ`SUBMIT.md`). إذا قررت بدون حسابات مكتوبة احذف سطر Typed accounts.
 
 **Ads:** No.
 
@@ -65,11 +75,11 @@ Real accounts are issued by the university and sign in with the university's Mic
 
 **Data safety:**
 - Collects or shares user data: **Yes**. Encrypted in transit: **Yes**.
-- Provides a way to request deletion: **Yes**. Delete account URL: `https://nazaha.unimate.my/delete-account.html`. بالخانة اللي بتسأل شو بيضل: `The university keeps the student's name, university number, university email and past exam records as its official exam record.`
+- Provides a way to request deletion: **Yes**. Delete account URL: `https://nazaha.unimate.my/delete-account.html`. بالخانة اللي بتسأل شو بيضل: `If the student sat an exam, the university keeps the student's name, university number and exam record, marked as a deleted account, as its official exam record. The email, password, phone link, sign-in sessions and medical note are deleted.`
 
 | النوع بـ Play | شو هو فعلياً | بينجمع | بينشارك | إلزامي | الغرض |
 |---|---|---|---|---|---|
-| Personal info: Name | الاسم من الجامعة أو من حساب مايكروسوفت | نعم | لا | نعم | App functionality, Account management |
+| Personal info: Name | الاسم من الجامعة أو من حساب مايكروسوفت أو جوجل الجامعي | نعم | لا | نعم | App functionality, Account management |
 | Personal info: Email address | البريد الجامعي | نعم | لا | نعم | App functionality, Account management |
 | Personal info: User IDs | الرقم الجامعي ورقم الحساب | نعم | لا | نعم | App functionality, Account management |
 | App activity: App interactions | الخروج من التطبيق والرجوع له | نعم | لا | نعم | App functionality, Fraud prevention, security, and compliance |
@@ -84,12 +94,14 @@ Real accounts are issued by the university and sign in with the university's Mic
   - العذر الطبي بتكتبه الجامعة من لوحة الويب والتطبيق بيعرضه بس، فما بينجمع من الجوال حسب تعريف جوجل. عند أبل معلن `Health` احتياطاً.
 - اسم التطبيق اللي انفتح وقت الامتحان بينسجّل بس بنسخة full، ومش موجود بنسخة Play، فـ`Installed apps` = لا.
 - Supabase مزوّد خدمة، فما بينحسب مشاركة.
+- Location = لا: التطبيق ما بيقرأ الموقع أبداً. على أندرويد 11 وأقدم النظام بيسمّي إذن البلوتوث «الموقع»، وهذا مكتوب بالوصف.
 
 **Foreground service (Special use):**
 - Description: `From the moment the proctor scans the student's QR code at the hall door until the exam ends, the service reports to the proctor whether the exam app is in front, whether the screen is on, the battery level and that the phone is still in the hall (Bluetooth beacon). An ongoing notification "وضع الامتحان مفعّل" is shown the whole time.`
 - User impact if deferred: `The proctor would see the student as disconnected and would have to stop the exam for that student.`
 - It starts when: the student shows the QR and the proctor scans it. It stops: when the exam ends or the proctor finishes the student.
-- فيديو (غير مدرج على يوتيوب، دقيقة): افتح التطبيق ← «كطالب» ← المسح من جوال المراقب ← الإشعار الدائم ← نهاية الامتحان واختفاء الإشعار.
+- فيديو (غير مدرج على يوتيوب، دقيقة): افتح التطبيق ← «كطالب» ← المسح من جوال المراقب ← نافذة تثبيت الشاشة من أندرويد ← الإشعار الدائم ← نهاية الامتحان واختفاء الإشعار. لازم يبين إنه الطالب هو اللي بدأ، مش إشي اشتغل لحاله.
+- إذا جوجل قالت إنه النوع المناسب `connectedDevice`: الجواب إنه شغل الخدمة الأساسي تبليغ حالة التطبيق والشاشة، وهذا ما إله نوع، والبلوتوث جزء منه بس.
 
 **ما في إقرارات ثانية:** نسخة Play ما فيها Accessibility ولا VPN ولا أذونات حساسة. الفحص الآلي بيفشّل البناء إذا رجع واحد منها.
 
@@ -123,8 +135,13 @@ Real accounts are issued by the university and sign in with the university's Mic
 الخصوصية
 نزاهة لا يقرأ الصور ولا الرسائل ولا أي محتوى على الهاتف، ولا يسجّل صوتاً أو صورة، ولا يحدد الموقع. من المسح حتى نهاية الامتحان فقط يسجّل: الخروج من التطبيق، فتح الهاتف، حالة الشاشة، نسبة البطارية، رفع الهاتف عن الطاولة، وأن مكالمة أُجيبت أو أن الكاميرا الخلفية اشتغلت (بلا رقم ولا صورة).
 
+نزاهة لا يقرأ موقعك أبداً. على أندرويد 11 وما قبله يسمّي النظام إذن البلوتوث «الموقع».
+
 الحسابات
-الدخول بحساب الجامعة فقط. لا يوجد تسجيل حساب جديد من التطبيق. الطالب الذي لا يرغب باستخدام التطبيق يسلّم هاتفه للمراقب.
+الدخول بحساب الجامعة فقط: حساب مايكروسوفت أو جوجل الذي أعطتك إياه جامعتك، أو رمز يصل بريدك الجامعي. تستطيع حذف حسابك من القائمة داخل التطبيق في أي وقت. الطالب الذي لا يرغب باستخدام التطبيق يسلّم هاتفه للمراقب.
+
+اللغة
+العربية والإنجليزية، وتغيّرها من القائمة.
 ```
 
 **Full description (en-US):**
@@ -150,8 +167,13 @@ For students
 Privacy
 Nazaha does not read photos, messages or any content on the phone, does not record audio or video, and does not use location. Only from the scan until the exam ends it records: leaving the app, opening the phone, screen state, battery level, the phone being lifted from the desk, and that a call was answered or the back camera came on (never a number or a picture).
 
+Nazaha never reads your location. On Android 11 and older the system labels the Bluetooth permission as location.
+
 Accounts
-Sign-in is with a university account only. There is no sign-up in the app. A student who prefers not to use the app hands the phone to the proctor.
+Sign-in is with a university account only: the Microsoft or Google account your university gave you, or a code sent to your university email. You can delete your account from the menu at any time. A student who prefers not to use the app hands the phone to the proctor.
+
+Language
+Arabic and English. Change it from the menu.
 ```
 
 - **Category:** Education. **Tags:** Education. **Countries:** الأردن فقط بالبداية.
@@ -164,7 +186,7 @@ Sign-in is with a university account only. There is no sign-up in the app. A stu
 | Feature graphic 1024 × 500 | عربي `feature-ar-1024x500.png`، إنجليزي `feature-en-1024x500.png` |
 | Phone screenshots 1080 × 1920 (6 لكل لغة، بالترتيب 1 إلى 6) | `ar/phone/` و`en/phone/` |
 
-  إعادة التوليد: `python3 store/tools/play_graphics.py` و`python3 store/tools/play_screenshots.py <مجلد صور المتجر من فرع screenshots>`. صور `en/phone/` لازم تنعاد بعد ما تخلص ترجمة التطبيق للإنجليزي: اليوم العنوان إنجليزي والشاشة جوّاه عربية.
+  إعادة التوليد: `python3 store/tools/play_graphics.py` و`python3 store/tools/play_screenshots.py <مجلد صور المتجر من فرع screenshots>`. التطبيق صار بالإنجليزي كمان، فصور `en/phone/` لازم تنعاد من فرع `screenshots` بعد أول تشغيل للاختبارات على هذا الفرع، وتتأكد بعينك إنه الشاشة جوّا الصورة إنجليزية.
 
 ## 6. الرفع
 1. Testing ← Internal testing ← Create release ← ارفع `nazaha-play.aab` ← أضف حالك كمختبر وجرّب على جوال حقيقي.
@@ -172,7 +194,10 @@ Sign-in is with a university account only. There is no sign-up in the app. A stu
 3. Production ← Create release ← الأردن ← Send for review.
 
 ## بيضل مفتوح قبل الإرسال
-1. سياسة جوجل لتطبيقات المراقبة بتسمح بس بمراقبة الأهل والمؤسسات. نزاهة بيبعت حالة جوال الطالب للمراقب، فممكن المراجع يسأل. الجواب الصادق: الطالب نفسه بيشغّله، بإشعار ظاهر طول الوقت، لوقت الامتحان بس، وبقرار الجامعة.
-2. حذف الحساب: الصفحة موجودة ومكتوب فيها شو بيضل، بس الدخول بحساب الجامعة بعد الحذف بيرجّع الحساب. نفس النقطة المفتوحة عند أبل.
-3. فيديو خدمة الخلفية (دقيقة، غير مدرج على يوتيوب).
-4. الباقي والترتيب: `store/SUBMIT.md`.
+1. علامة `isMonitoringTool` بقيمة `other` (شغل مهندس). بدونها ما في رفع.
+2. سياسة جوجل لتطبيقات المراقبة بتسمّي الأهل وأصحاب العمل بس، وبتقول «ولا أي حدا ثاني حتى بعلمه وموافقته». نزاهة بيبعت حالة جوال الطالب للمراقب، فهو تطبيق مراقبة بتعريفهم. الجواب الصادق إذا سألوا: الجامعة هي اللي بتشغّله، الطالب نفسه بيبدأه بمسح رمزه، إشعار ظاهر طول الوقت، لوقت الامتحان بس، وما بيقرأ أي محتوى. ممكن يقبلوا وممكن يرفضوا النوع كله. القرار 5 بـ`SUBMIT.md`.
+3. حذف الحساب: صار حقيقي بالكود (053) والصفحة جاهزة، بس 053 والموقع مش منزّلين لسا.
+4. شاشة «شو بينشاف» قبل الأذونات ما بتذكر تثبيت الشاشة، وزرّها «فهمت» مش «أوافق». جوجل بتطلب إفصاح وموافقة صريحة قبل الإذن (شغل مهندس).
+5. فيديو خدمة الخلفية (دقيقة، غير مدرج على يوتيوب).
+6. اسم الناشر: حساب المؤسسة باسم المخبز. القرار 6 بـ`SUBMIT.md`.
+7. الباقي والترتيب: `store/SUBMIT.md`.

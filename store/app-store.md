@@ -1,6 +1,6 @@
 # App Store Connect: ملف تقديم نزاهة
 
-آخر مراجعة: 25-12-2026، على إرشادات أبل المحدّثة بتاريخ 16-10-2026. التدقيق ومصادره: `store/app-store-audit.md`. ترتيب الخطوات وشو لسا واقف: `store/SUBMIT.md`.
+آخر مراجعة: 25-12-2026، على فرع `integration` (حذف حساب حقيقي، إشعارات للمراقب، دخول بمايكروسوفت أو جوجل أو رمز على البريد الجامعي، عربي وإنجليزي) وعلى إرشادات أبل المحدّثة بتاريخ 16-10-2026. التدقيق ومصادره: `store/approval-audit.md`. كيف نتعامل مع المراجعة والرفض: `store/review-playbook.md`. ترتيب الخطوات وشو لسا واقف: `store/SUBMIT.md`.
 
 > ما بينرفع إشي ولا بينبعت للمراجعة قبل موافقة محمد. هذا الملف للنسخ واللصق فقط.
 
@@ -57,6 +57,7 @@ From the scan at the hall door until the exam ends, the proctor is told at once 
 
 للمراقب
 • قائمة حيّة بحالة كل طالب: داخل نزاهة، خرج من التطبيق، فتح القفل، انقطع الاتصال.
+• إشعار يصل المراقب عند كل تنبيه، حتى لو كان جواله مقفلاً.
 • كاشف الأجهزة: يعرض أجهزة البلوتوث النشطة القريبة ويساعد على تحديد مكانها.
 • تسجيل الطالب الذي لا يحمل جوالاً.
 • بعد كل تنبيه القرار للمراقب: عذر أو مخالفة.
@@ -70,7 +71,10 @@ From the scan at the hall door until the exam ends, the proctor is told at once 
 نزاهة لا يقرأ الصور ولا الرسائل ولا أي محتوى على الجوال، ولا يسجّل صوتاً أو صورة، ولا يحدد الموقع. من المسح حتى نهاية الامتحان فقط يسجّل: الخروج من التطبيق، فتح القفل، حالة الشاشة، نسبة البطارية، رفع الجوال عن الطاولة، وأن مكالمة أُجيبت (بلا رقم).
 
 الحسابات
-الدخول بحساب الجامعة فقط. لا يوجد تسجيل حساب جديد من التطبيق. إذا لم تكن جامعتك مشتركة فلن تستطيع الدخول.
+الدخول بحساب الجامعة فقط: حساب مايكروسوفت أو جوجل الذي أعطتك إياه جامعتك، أو رمز يصل بريدك الجامعي. إذا لم تكن جامعتك مشتركة فلن تستطيع الدخول. تستطيع حذف حسابك من القائمة داخل التطبيق في أي وقت.
+
+اللغة
+العربية والإنجليزية، وتغيّرها من القائمة.
 ```
 
 English:
@@ -84,6 +88,7 @@ On iPhone, Nazaha monitors and reports. It does not lock the phone or block any 
 
 For proctors
 • A live list with each student's status: in Nazaha, left the app, phone unlocked, connection lost.
+• A notification for each alert, even when the proctor's phone is locked.
 • Device finder: lists active Bluetooth devices nearby and helps locate them.
 • A way to record a student who has no phone.
 • After each alert the proctor decides: excused or violation.
@@ -97,7 +102,10 @@ Privacy
 Nazaha does not read photos, messages or any content on the phone, does not record audio or video, and does not use location. Only from the scan until the exam ends it records: leaving the app, unlocking the phone, screen state, battery level, the phone being lifted from the desk, and that a call was answered (never the number).
 
 Accounts
-Sign-in is with a university account only. There is no sign-up in the app. If your university has not joined, you cannot sign in.
+Sign-in is with a university account only: the Microsoft or Google account your university gave you, or a code sent to your university email. If your university has not joined, you cannot sign in. You can delete your account from the menu at any time.
+
+Language
+Arabic and English. Change it from the menu.
 ```
 
 ### Keywords (100 بايت، والحرف العربي ببايتين)
@@ -151,11 +159,11 @@ exam,proctor,invigilator,university,integrity,hall,student,monitoring,test,campu
 
 | Data type (اسم أبل) | بنجمعه | شو هو فعلياً | Linked to user | Tracking | Purpose |
 |---|---|---|---|---|---|
-| Contact Info › Name | نعم | الاسم من الجامعة أو من حساب مايكروسوفت | Yes | No | App Functionality |
+| Contact Info › Name | نعم | الاسم من الجامعة أو من حساب مايكروسوفت أو جوجل الجامعي | Yes | No | App Functionality |
 | Contact Info › Email Address | نعم | البريد الجامعي | Yes | No | App Functionality |
 | Health & Fitness › Health | نعم | ملاحظة العذر الطبي اللي بتكتبها الجامعة من اللوحة وبتنعرض للمراقب | Yes | No | App Functionality |
 | Identifiers › User ID | نعم | الرقم الجامعي ورقم الحساب | Yes | No | App Functionality |
-| Identifiers › Device ID | نعم | رقم داخلي للجهاز بيصدره السيرفر، مع الطراز ونسخة النظام | Yes | No | App Functionality |
+| Identifiers › Device ID | نعم | رقم داخلي للجهاز بيصدره السيرفر، مع الطراز ونسخة النظام، ورمز الإشعارات لجوال المراقب | Yes | No | App Functionality |
 | Usage Data › Product Interaction | نعم | الخروج من التطبيق والرجوع له | Yes | No | App Functionality |
 | Usage Data › Other Usage Data | نعم | حالة الشاشة، فتح القفل، رفع الجوال، إنه في مكالمة، إعادة التشغيل | Yes | No | App Functionality |
 | User Content › Other User Content | نعم | نص الاعتراض، واسم المادة والقاعة ورقم المقعد اللي بيكتبهم المراقب | Yes | No | App Functionality |
@@ -166,13 +174,13 @@ exam,proctor,invigilator,university,integrity,hall,student,monitoring,test,campu
 - Tracking: **No**. ما في إعلانات ولا أي SDK تحليلات.
 - الكاميرا بتمسح الرمز على الجهاز وما بتنرسل صورة، فما بتنحسب «جمع».
 - إشارات البلوتوث لأجهزة الناس بتضل على جوال المراقب، فما بتنحسب «جمع».
+- الإشعارات بتوصل عن طريق أبل (APNs). نص الإشعار فيه نوع التنبيه ورقم المقعد واسم الامتحان بس، بدون اسم الطالب.
 
 ملف `PrivacyInfo.xcprivacy` داخل التطبيق فيه نفس الأنواع العشرة، فالجدول والملف متطابقين.
 
 **بيضل مفتوح قبل التقديم** (خارج هذا الملف):
-1. «حذف الحساب»: السيرفر بيخلّي الاسم والرقم والبريد لدى الجامعة، والدخول بحساب الجامعة بعد الحذف بيرجّع الحساب (الهجرات 046 و047). مكتوب بصراحة بالسياسة وبصفحة الحذف، بس هو أضعف نقطة قدام أبل.
-2. ثابت `privacyUrl` بالتطبيق (`app/lib/config.dart`) لسا بيأشر على GitHub.
-3. البريد مكتوب بشكلين بالمستودع (`mohammadshaneek0@` و`mohammadshaneek99@`): لازم بريد واحد شغّال بكل مكان.
+1. حذف الحساب صار حقيقي بالكود (الهجرة 053: هوية الدخول بتنمسح وما بترجع)، بس 053 مش منزّلة على السيرفر لسا. قبل التنزيل، المراجع بيجرّب الحذف القديم.
+2. البريد مكتوب بشكلين بالمستودع (`mohammadshaneek0@` و`mohammadshaneek99@`): لازم بريد واحد شغّال بكل مكان.
 
 ## 6. Export Compliance
 
@@ -184,7 +192,7 @@ exam,proctor,invigilator,university,integrity,hall,student,monitoring,test,campu
 
 | الخانة | القيمة |
 |---|---|
-| Sign-in required | **بدون علامة** (التجربة بدون حساب، والشرح بالملاحظات) |
+| Sign-in required | **مع علامة**، واسم المستخدم وكلمة السر لحساب المراقب التجريبي اللي بتعمله إنت بجامعة التجربة (القرار 1 بـ`SUBMIT.md`). حساب الطالب التجريبي بينكتب بالملاحظات مكان `[STUDENT LOGIN]`. إذا قررت بدون حسابات: بدون علامة، واحذف فقرة TYPED ACCOUNTS من الملاحظات |
 | Contact First/Last name | Mohammad Shannik |
 | Contact phone | رقم المالك بصيغة دولية تبدأ بـ `+962` |
 | Contact email | نفس بريد صفحة الدعم |
@@ -192,49 +200,52 @@ exam,proctor,invigilator,university,integrity,hall,student,monitoring,test,campu
 
 ### Notes (انسخها كما هي، أقل من 4000 بايت)
 
-```
-Nazaha is an exam-integrity app for universities. Students sit a paper exam in a hall; the app monitors the student's phone from the QR check-in at the door until the exam ends, and the proctor sees a live list on a second phone. Business model: universities pay per student under a contract outside the app. No in-app purchases, no ads. iPhone only, iOS 16 or later. The app is intended for unlisted distribution; the request form has been sent.
+قبل اللصق: بدّل `[STUDENT LOGIN]` باسم المستخدم وكلمة السر لحساب الطالب التجريبي. لا تكتبهم بهذا الملف ولا بالمستودع.
 
-REVIEW ACCESS (no credentials needed)
-Real accounts come from the university's directory, so we cannot issue one. The login screen has two review buttons under "تجربة سريعة" (Quick demo). Each tap creates a fresh, full-function account on our live server, in a separate demo university:
-- "كدكتور" = proctor
-- "كطالب" = student
-The steps below use the Arabic labels, with their meaning in brackets.
+```
+Nazaha is an exam-integrity app sold to universities. Students sit a paper exam in a hall. The app monitors the student's own phone from the QR check-in at the door until the exam ends, and the proctor sees a live list on a second phone. Universities pay per student by contract outside the app: no in-app purchases, no ads. iPhone only, iOS 16+. Arabic and English (menu > Language). Intended for unlisted distribution; the request form is being sent today.
+
+TYPED ACCOUNTS
+Proctor: the credentials in the sign-in fields above. Student: [STUDENT LOGIN]. On the login screen choose "Sign in with university number". Both belong to a separate demo university on our live server.
+
+REVIEW BUTTONS (same result, no typing)
+Under "Quick demo" on the login screen, "As a proctor" and "As a student" each create a fresh full-function account in the demo university. We switch them on from our server for review and for demonstrations to universities.
 
 ONE DEVICE
-1. Tap "كدكتور".
-2. Tap "جلسة جديدة" (New session), keep the 40 simulated students, tap "فتح الجلسة" (Open).
-3. Tap "بدء الامتحان" (Start exam). The live list shows statuses and alerts from the simulated students. Tap a student to decide on an alert.
-4. The radar icon in the top bar opens the device finder, which lists nearby Bluetooth devices.
-5. Tap "إنهاء الامتحان" (End exam) to see the decisions screen.
+1. As proctor: "New session", keep the 40 simulated students ("bots"), "Open session", "Start the exam".
+2. The live list shows statuses and alerts. Tap a student to decide on an alert.
+3. The radar icon opens the device finder (nearby Bluetooth devices).
+4. "End the exam" shows the decisions screen.
 
-TWO DEVICES (full flow, also in the attached video)
-1. Device A: "كدكتور", new session without simulated students.
-2. Device B: "كطالب". A QR code appears.
-3. On A tap "مسح طالب" (Scan student) and scan B. Start the exam on A.
-4. On B leave the app or lock and unlock the phone: A shows the alert within seconds.
+TWO DEVICES (also in the attached video)
+1. Device A: proctor, new session without bots.
+2. Device B: student. A QR code appears.
+3. On A tap "Scan a student", scan B, start the exam.
+4. On B leave the app or lock and unlock: A shows the alert within seconds, and gets a notification if A is locked.
 5. End the exam on A. B returns to normal.
 
-WHAT THE IPHONE APP DOES AND DOES NOT DO
-It monitors and reports. It does not lock the device or block apps. It reports: leaving the app, unlocking, screen state, battery level, the phone being lifted (accelerometer), and that a call was answered (CXCallObserver, never the number). It cannot see which app was opened and reads no content. Students see a screen listing what is and is not seen before any permission prompt, and the exam screen shows a "مراقَب" (monitored) badge the whole time.
+WHAT IT DOES AND DOES NOT DO
+It monitors and reports. It does not lock the device or block apps. It reports: leaving the app, unlocking, screen state, battery level, the phone being lifted (accelerometer), and that a call was answered (CXCallObserver, never the number). It cannot see which app was opened and reads no content. Before any permission prompt the student sees a screen listing what is and is not seen, and the exam screen says that leaving or unlocking is shown to the proctor (2.5.14).
 
 BACKGROUND MODES
-bluetooth-peripheral and bluetooth-central only. During an exam the student's phone publishes one Bluetooth LE service with one readable value (number inside the session, battery, in-app and unlocked flags). The proctor's phone connects to the students of its own session and reads it every four seconds. That is how the proctor knows each phone is present without internet, and each read lets the student's app report an exit while its screen is off. It starts at the scan and stops when the exam ends. Outside an exam the app does nothing in the background.
+bluetooth-peripheral and bluetooth-central only. During an exam the student's phone publishes one Bluetooth LE service with one readable value (number inside the session, battery, in-app and unlocked flags). The proctor's phone reads it every four seconds from the students of its own session, so presence is known without internet. It starts at the scan and stops when the exam ends.
+
+NOTIFICATIONS (4.5.4)
+Proctors get a push for hall alerts (kind, seat, exam name; never a student's name). Students get local notifications only. Nothing depends on allowing notifications. No marketing.
 
 SIGN-IN (4.8)
-Education app that requires an existing education account: the university's Microsoft account, or an account the university issued. No sign-up exists in the app.
+Education app that requires an existing education account: the university's Microsoft or Google Workspace account, or a code sent to the university email. A student's Nazaha account is created at the first such sign-in.
 
 ACCOUNT DELETION (5.1.1(v))
-Menu > "حذف الحساب" (Delete account), in both demo roles. It removes the password, device link, sign-in sessions and medical note at once. The name, university number, university email and past exam records stay with the university, which keeps them as its official exam record; the user is told this before confirming. The same steps and a request by email are at https://nazaha.unimate.my/en/delete-account.html
+Menu > "Delete account", in every role. It permanently removes the email, password, phone link, sign-in sessions and medical note; a later sign-in does not bring the account back. If the student sat an exam, the university keeps the name, university number and exam record, marked "deleted account", as its official exam record; the app says so before the user confirms. Web: https://nazaha.unimate.my/en/delete-account.html
 
 OTHER
 - The medical note (Health in App Privacy) is typed by the university in its web panel; the app only shows it to that exam's proctor.
-- The binary links FamilyControls, DeviceActivity, ManagedSettings and AutomaticAssessmentConfiguration. They are inactive: the build has no such entitlements. We will request them separately.
-- The demo buttons are switched on from our server for review and for demonstrations to universities.
-- Code push (Shorebird) is used only for bug fixes in Dart code, never to add or change features.
+- The binary links FamilyControls, DeviceActivity, ManagedSettings and AutomaticAssessmentConfiguration for a future device-lock option. That code cannot run: this build has none of those entitlements and no screen reaches it.
+- Shorebird code push is used only for bug fixes in Dart code, never to add or change features.
 ```
 
-الملاحظات مكتوبة للنسخة اللي بدون صوت بالخلفية (البلوتوث بس). النسخة 35 القديمة ما بتنبعت للمراجعة.
+الملاحظات مكتوبة لنسخة هذا الفرع (بلوتوث بالخلفية، إشعارات، ثلاث طرق دخول، حذف حقيقي). النسخة 35 القديمة ما بتنبعت للمراجعة. أسماء الأزرار بالإنجليزي لأنه جوال المراجع إنجليزي والتطبيق بيتبع لغة الجوال؛ قبل اللصق طابقها مع الشاشة على جوالك وهو بالإنجليزي.
 
 ## 8. Screenshots
 
@@ -266,7 +277,11 @@ App Preview (فيديو): اختياري، مش مطلوب.
 
 الشروط وترتيبها وشو لسا واقف بملف واحد: `store/SUBMIT.md`.
 
-بيضل خطر حتى لما كل إشي يجهز: حذف الحساب (السيرفر بيخلّي الهوية وبيرجّع الحساب عند الدخول)، وحساب مطوّر فردي لتطبيق فيه بيانات حساسة (5.1.1(ix)). التفاصيل والأسئلة اللي بدها قرارك بالتدقيق.
+بيضل خطر حتى لما كل إشي يجهز (التفاصيل بـ`approval-audit.md`):
+- أزرار التجربة: أبل بتطلب حساب تجريبي، و«وضع التجربة» بده موافقتها المسبقة (2.1). عشان هيك الملاحظات بتبدأ بحسابين مكتوبين.
+- كود القفل النايم جوّا النسخة (2.5.19): مصرّح عنه بالملاحظات، والحل الأقوى إنه ينشال من نسخة المتجر.
+- اسم الطالب ورقمه وسجل امتحاناته بيضلوا عند الجامعة بعد الحذف (5.1.1(v)): مكتوب للطالب قبل ما يأكد، وممكن أبل تسأل عن السبب القانوني.
+- الاسم القانوني على حساب المطوّر (5.1.1(ix)).
 
 ## 10. ترتيب الكبسات يوم التقديم
 
