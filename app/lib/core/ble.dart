@@ -13,7 +13,8 @@ import 'uuid.dart';
 ///   student: 4E 5A 01  code(2)  bleId(2)  battery(1)  flags(1)  00…   flags: bit0 locked, bit1 screen on
 ///   proctor: 4E 5A 02  code(2)  status(1) endsAt(4, epoch s)    00…   status: 1 preparing, 2 running, 3 ended
 ///
-/// Android students advertise from NazahaBeacon.kt; the two layouts must match.
+/// Students advertise natively, from NazahaBeacon.kt and from StudentLink in AppDelegate.swift; the
+/// layouts must match.
 class NzBeacon {
   final int kind;
   final int code;
@@ -56,6 +57,13 @@ class NzBeacon {
       }
     }
     return null;
+  }
+
+  /// A student's state as the iOS proctor link read it over a connection (`LockBridge.linkStates`).
+  static NzBeacon? fromLink(Map<String, dynamic> m, {required int code}) {
+    final bleId = m['b'], battery = m['bat'], flags = m['f'], rssi = m['rssi'];
+    if (bleId is! int || battery is! int || flags is! int || rssi is! int) return null;
+    return NzBeacon(kind: 1, code: code, bleId: bleId, battery: battery, flags: flags, rssi: rssi);
   }
 
   static String proctorUuid({required int code, required int status, DateTime? endsAt}) {
@@ -220,10 +228,6 @@ class BleService {
   /// Lets student phones learn the exam state and end time with no network.
   Future<void> advertiseProctor({required int code, required int status, DateTime? endsAt}) =>
       _advertise(NzBeacon.proctorUuid(code: code, status: status, endsAt: endsAt));
-
-  /// Used on iOS in the foreground; Android advertises from the native service, even screen-off.
-  Future<void> advertiseStudent({required int code, required int bleId, required int battery, required int flags}) =>
-      _advertise(NzBeacon.studentUuid(code: code, bleId: bleId, battery: battery, flags: flags));
 
   Future<void> stopAdvertising() async {
     _advertising = null;

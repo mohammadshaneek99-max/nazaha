@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -86,7 +85,6 @@ class StudentController extends ChangeNotifier {
     _disposed = true;
     _timer?.cancel();
     BleService.instance.stopScan();
-    if (Platform.isIOS) unawaited(BleService.instance.stopAdvertising());
     super.dispose();
   }
 
@@ -197,20 +195,7 @@ class StudentController extends ChangeNotifier {
         }
         await LockBridge.instance.setPowerApproved(sess.powerApproved);
         powerRequested = sess.myState == 'power_requested';
-
-        // iOS advertises from Dart while foregrounded; Android advertises natively.
-        if (Platform.isIOS) {
-          if (active && sess.status != 'ended' && sess.bleId > 0) {
-            await BleService.instance.advertiseStudent(
-              code: sess.bleCode, bleId: sess.bleId, battery: battery,
-              flags: (native.locked && native.enforced ? 1 : 0) | (native.screenOn ? 2 : 0),
-            );
-          } else {
-            await BleService.instance.stopAdvertising();
-          }
-        }
       } else {
-        if (Platform.isIOS) await BleService.instance.stopAdvertising();
         // The exam ended, was deleted, or the phone only heard the beacon of a hall its owner is not in.
         if (native.locked) {
           await LockBridge.instance.stopLock();

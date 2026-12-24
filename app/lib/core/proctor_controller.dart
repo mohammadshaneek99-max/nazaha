@@ -167,7 +167,7 @@ class ProctorController extends ChangeNotifier {
   final Map<String, DateTime> _lastAlarmAt = {}; // by "account:status"
   DateTime _lastRing = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _lastNetworkNotice = DateTime.fromMillisecondsSinceEpoch(0);
-  bool _keepAlive = false;
+  bool _linked = false;
   DateTime? _remindedFor; // end times, so an extension is announced again
   DateTime? _endedFor;
   bool _endedHere = false; // this phone pressed "end"
@@ -294,7 +294,7 @@ class ProctorController extends ChangeNotifier {
     _bleFlush?.cancel();
     BleService.instance.stopScan();
     BleService.instance.stopAdvertising();
-    if (_keepAlive) LockBridge.instance.keepAlive(false);
+    if (_linked) LockBridge.instance.proctorLink(false);
     WakelockPlus.disable();
     super.dispose();
   }
@@ -328,10 +328,11 @@ class ProctorController extends ChangeNotifier {
       online = true;
       updatedAt = DateTime.now();
       lastError = null;
-      final running = session!.status == 'running';
-      if (running != _keepAlive) {
-        _keepAlive = running;
-        unawaited(LockBridge.instance.keepAlive(running));
+      // From check-in, not from the start: students wait at their desks with the screen off.
+      final live = session!.status != 'ended';
+      if (live != _linked) {
+        _linked = live;
+        unawaited(LockBridge.instance.proctorLink(live, code: session!.bleCode));
       }
       if (session!.status != 'ended') _checkAlarms();
     } on ApiError catch (e) {
@@ -358,7 +359,13 @@ class ProctorController extends ChangeNotifier {
   }
 
   Future<void> _flushBle() async {
-    if (_seen.isEmpty || session == null) return;
+    final s = session;
+    if (s == null) return;
+    for (final m in await LockBridge.instance.linkStates()) {
+      final b = NzBeacon.fromLink(m, code: s.bleCode);
+      if (b != null) handleBeacon(b);
+    }
+    if (_seen.isEmpty) return;
     final items = _seen.entries.map((e) => {'b': e.key, 'bat': e.value['bat'], 'f': e.value['f']}).toList();
     _seen.clear();
     try {

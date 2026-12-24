@@ -263,6 +263,12 @@ void main() {
     expect((proctor.kind, proctor.code, proctor.status, proctor.endsAt), (2, 65535, 2, end));
   });
 
+  test('a state read over the iOS proctor link counts as that student\'s beacon', () {
+    final b = NzBeacon.fromLink({'b': 300, 'bat': 77, 'f': 3, 'rssi': -58}, code: 0xABCD)!;
+    expect((b.kind, b.code, b.bleId, b.battery, b.flags, b.rssi), (1, 0xABCD, 300, 77, 3, -58));
+    expect(NzBeacon.fromLink({'b': 300, 'bat': 77}, code: 1), isNull, reason: 'a cut-off answer is dropped');
+  });
+
   test('classify', () {
     expect(DeviceKind.of('', apple(0x07)).$1, 'سماعة آبل (AirPods أو Beats)');
     expect(DeviceKind.of('', Uint8List.fromList([0x75, 0x00])).$1, 'جهاز سامسونج');

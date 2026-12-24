@@ -81,7 +81,6 @@ class MainActivity : FlutterActivity() {
                         for (i in 0 until arr.length()) list.add(jsonToMap(arr.getJSONObject(i)))
                         result.success(list)
                     }
-                    "keepAlive" -> result.success(null) // iOS only
                     "setRunning" -> { Alerts.setRunning(this, call.argument<Boolean>("value") == true); result.success(null) }
                     "ring" -> {
                         Alerts.ring(this, call.argument<String>("sound") ?: "doctor_chime",

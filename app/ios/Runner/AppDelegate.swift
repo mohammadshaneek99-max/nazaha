@@ -3,6 +3,7 @@ import AudioToolbox
 import AuthenticationServices
 import AutomaticAssessmentConfiguration
 import CallKit
+import CoreBluetooth
 import CoreMotion
 import DeviceActivity
 import FamilyControls
@@ -48,7 +49,8 @@ import UserNotifications
 ///  2. Screen Time (ManagedSettings): a shield over all apps that survives reboots and
 ///     is lifted at exam end by the NazahaMonitor extension.
 /// Both require entitlements (family-controls, automatic-assessment-configuration). Without them the
-/// phone is not confined: monitor mode detects every exit and reports it.
+/// phone is not confined: monitor mode detects every exit and reports it. With the screen off, monitor
+/// mode runs on the Bluetooth reads of the proctor's phone (`StudentLink`).
 final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticationPresentationContextProviding {
     static let shared = NazahaLock()
     static let appGroup = "group.jo.nazaha"
@@ -68,6 +70,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     private var awayToken = 0
     /// False while the app is only covered, by a call banner or the notification shade.
     private var enteredBackground = false
+    private let studentLink = StudentLink()
+    private let hallLink = HallLink()
     /// The student cannot leave, so exits are not watched.
     private var hardLocked: Bool { assessment?.isActive == true || UIAccessibility.isGuidedAccessEnabled }
 
@@ -145,14 +149,22 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                 result(self.startLock(
                     endsAt: Date(timeIntervalSince1970: ms / 1000),
                     title: args["title"] as? String ?? "امتحان",
-                    sessionId: args["sessionId"] as? String))
+                    sessionId: args["sessionId"] as? String,
+                    bleCode: (args["bleCode"] as? NSNumber)?.intValue ?? 0,
+                    bleId: (args["bleId"] as? NSNumber)?.intValue ?? 0))
             case "stopLock":
                 self.stopLock()
                 result(nil)
-            case "keepAlive":
-                // Proctor: alarms must sound with the phone locked.
-                self.keepAlive(args["on"] as? Bool ?? false)
+            case "proctorLink":
+                if args["on"] as? Bool == true {
+                    self.requestNotifications()
+                    self.hallLink.start(code: (args["code"] as? NSNumber)?.intValue ?? 0)
+                } else {
+                    self.hallLink.stop()
+                }
                 result(nil)
+            case "linkStates":
+                result(self.hallLink.drain())
             case "setRunning":
                 self.setExamRunning(args["value"] as? Bool ?? false)
                 result(nil)
@@ -211,12 +223,23 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
             defaults.removeObject(forKey: "token")
         }
         UIDevice.current.isBatteryMonitoringEnabled = true
+        NazahaLock.installBell()
+        studentLink.state = { [weak self] in
+            guard let self = self else { return (0, 0) }
+            let flags: UInt8 = (self.enforced ? 1 : 0) | (self.screenOn ? 2 : 0)
+            return (max(0, min(100, self.battery)), flags)
+        }
+        studentLink.onRead = { [weak self] in self?.syncScreenState() }
+        studentLink.onRadioOff = { [weak self] in
+            guard let self = self, self.isActive else { return }
+            self.addEvent("permission_missing", ["kind": "bluetooth_off"])
+        }
 
         // Relaunched mid-exam.
         checkRestart()
         if isActive {
             reportGap()
-            keepAlive(true)
+            startStudentLink()
             scheduleStop()
             beginAssessment()
             updateWatch()
@@ -281,10 +304,12 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
 
     // MARK: - Lock
 
-    private func startLock(endsAt: Date, title: String, sessionId: String?) -> Bool {
+    private func startLock(endsAt: Date, title: String, sessionId: String?, bleCode: Int, bleId: Int) -> Bool {
         guard endsAt > Date() else { return false }
         let wasActive = isActive && defaults.string(forKey: "sessionId") == sessionId
         defaults.set(true, forKey: "locked")
+        defaults.set(bleCode, forKey: "bleCode")
+        defaults.set(bleId, forKey: "bleId")
         defaults.set(endsAt.timeIntervalSince1970, forKey: "endsAt")
         defaults.set(title, forKey: "title")
         defaults.set(sessionId, forKey: "sessionId")
@@ -305,7 +330,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
             defaults.set(true, forKey: "shieldOn")
             scheduleUnlock(at: endsAt)
         }
-        keepAlive(true)
+        requestNotifications()
+        startStudentLink()
         scheduleStop()
         beginAssessment()
         return true
@@ -357,17 +383,48 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         DeviceActivityCenter().stopMonitoring([NazahaLock.activityName])
         if let s = assessment, s.isActive { s.end() }
         assessment = nil
-        keepAlive(false)
+        studentLink.stop()
     }
 
-    // MARK: - Bell and background keep-alive
+    // MARK: - Bluetooth link to the proctor's phone
 
-    private var keepPlayer: AVAudioPlayer?
+    private func startStudentLink() {
+        studentLink.start(code: defaults.integer(forKey: "bleCode"), bleId: defaults.integer(forKey: "bleId"))
+    }
+
+    /// A read from the proctor's phone can be the first code to run since iOS suspended the app, and
+    /// iOS may have dropped the lock or unlock notice meanwhile.
+    private func syncScreenState() {
+        let unlocked = UIApplication.shared.isProtectedDataAvailable
+        if unlocked && !screenOn { screenOnNotif() }
+        if !unlocked && screenOn { screenOff() }
+    }
+
+    // MARK: - Bell
+
+    private static let studentBell = "student_bell.wav"
     private var alarmPlayer: AVAudioPlayer?
-    private var audioObserver: NSObjectProtocol?
 
-    /// In-memory WAV; `tone == nil` produces silence.
-    private static func wav(seconds: Double, tone: ((Double) -> Double)?) -> Data {
+    private func requestNotifications() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+
+    /// iOS plays a notification sound only from the main bundle or Library/Sounds; Flutter keeps its
+    /// assets inside the app framework. Copied on every launch so an updated bell replaces the old one.
+    private static func installBell() {
+        let files = FileManager.default
+        let key = FlutterDartProject.lookupKey(forAsset: "assets/sounds/\(studentBell)")
+        guard let source = Bundle.main.path(forResource: key, ofType: nil),
+              let library = files.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
+        let folder = library.appendingPathComponent("Sounds", isDirectory: true)
+        let target = folder.appendingPathComponent(studentBell)
+        try? files.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? files.removeItem(at: target)
+        try? files.copyItem(at: URL(fileURLWithPath: source), to: target)
+    }
+
+    /// In-memory WAV.
+    private static func wav(seconds: Double, tone: (Double) -> Double) -> Data {
         let rate = 22050
         let n = Int(seconds * Double(rate))
         var d = Data()
@@ -379,7 +436,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         d.append("data".data(using: .ascii)!); le32(UInt32(n * 2))
         for i in 0..<n {
             let t = Double(i) / Double(rate)
-            let v = tone?(t) ?? 0
+            let v = tone(t)
             var x = Int16(max(-1, min(1, v)) * 32000).littleEndian
             d.append(Data(bytes: &x, count: 2))
         }
@@ -395,52 +452,6 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         return 0.95 * fade * (sin(2 * .pi * f * t) * 0.7 + sin(2 * .pi * f * 2 * t) * 0.3)
     }
 
-    /// Looping silence: iOS suspends a background app that plays nothing.
-    private func keepAlive(_ on: Bool) {
-        let session = AVAudioSession.sharedInstance()
-        if on {
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
-            if keepPlayer?.isPlaying == true { return }
-            // Mixing: otherwise starting music from the lock screen would silence and suspend the app.
-            try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-            try? session.setActive(true)
-            keepPlayer = try? AVAudioPlayer(data: NazahaLock.wav(seconds: 2, tone: nil))
-            keepPlayer?.numberOfLoops = -1
-            keepPlayer?.volume = 0
-            keepPlayer?.play()
-            if audioObserver == nil {
-                // Resume after a call or alarm interrupts the audio session.
-                audioObserver = NotificationCenter.default.addObserver(
-                    forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
-                ) { [weak self] note in
-                    guard let self = self, self.keepPlayer != nil,
-                          let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }
-                    if AVAudioSession.InterruptionType(rawValue: raw) == .ended {
-                        self.resumeAudio()
-                    } else {
-                        // A call, Siri or an alarm. Some never report their end.
-                        self.runInBackground(seconds: 25) { done in done() }
-                        for wait in [3.0, 10.0, 20.0] {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self.resumeAudio() }
-                        }
-                    }
-                }
-            }
-        } else {
-            keepPlayer?.stop()
-            keepPlayer = nil
-            if alarmPlayer?.isPlaying != true {
-                try? session.setActive(false, options: .notifyOthersOnDeactivation)
-            }
-        }
-    }
-
-    private func resumeAudio() {
-        guard let p = keepPlayer, !p.isPlaying else { return }
-        try? AVAudioSession.sharedInstance().setActive(true)
-        p.play()
-    }
-
     /// The playback category ignores the silent switch; loudness follows the device volume.
     /// The system vibration also works with the app in the background; haptic feedback does not.
     /// One buzz for a lost connection, two for a student's alert.
@@ -453,8 +464,9 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     }
 
     private func ring(_ sound: String, quiet: Bool = false, network: Bool = false) {
-        if sound != "student_bell" { vibrate(network: network) }
-        if quiet { return }
+        vibrate(network: network)
+        // iOS plays nothing for an app in the background; there the notification carries the sound.
+        if quiet || UIApplication.shared.applicationState == .background { return }
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
         try? session.setActive(true)
@@ -469,12 +481,14 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         alarmPlayer?.play()
     }
 
-    private func notify(title: String, body: String) {
+    private func notify(title: String, body: String, bell: Bool = false) {
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
         c.threadIdentifier = "nazaha-alerts"
-        // Silent notification: the app plays the bell, so two sounds would overlap.
+        // Heard only with the app in the background: in front the banner is shown without its sound,
+        // because there the app plays the bell itself.
+        c.sound = bell ? UNNotificationSound(named: UNNotificationSoundName(NazahaLock.studentBell)) : .default
         c.interruptionLevel = .timeSensitive
         UNUserNotificationCenter.current().add(
             UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil), withCompletionHandler: nil)
@@ -507,6 +521,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     // MARK: - Screen state
 
     @objc private func screenOff() {
+        guard screenOn else { return }
         screenOn = false
         guard isActive else { return }
         addEvent("screen_off")
@@ -514,6 +529,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     }
 
     @objc private func screenOnNotif() {
+        guard !screenOn else { return }
         screenOn = true
         guard isActive else { return }
         addEvent("screen_on")
@@ -565,8 +581,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                 return
             }
             if defaults.bool(forKey: "examRunning") {
-                ring("student_bell")
-                notify(title: "ارجع لنزاهة الآن", body: "طلعت من التطبيق وقت الامتحان، وتسجّل خروجك عند المراقب.")
+                notify(title: "ارجع لنزاهة الآن", body: "طلعت من التطبيق وقت الامتحان، وتسجّل خروجك عند المراقب.",
+                       bell: true)
             }
             sendEventNow("exit_attempt", ["kind": "left_app"]) {
                 self.heartbeat(status: "background", done: done)
@@ -585,7 +601,6 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         awayAfterUnlock = false
         enteredBackground = false
         awayToken += 1
-        resumeAudio()
         guard isActive else { return }
         if let left = left, !hardLocked {
             let away = Date().timeIntervalSince(left)
@@ -800,6 +815,326 @@ struct LiftDetector {
         let n = (a.x * a.x + a.y * a.y + a.z * a.z).squareRoot() * (b.x * b.x + b.y * b.y + b.z * b.z).squareRoot()
         guard n > 1e-6 else { return 0 }
         return acos(max(-1, min(1, (a.x * b.x + a.y * b.y + a.z * b.z) / n))) * 180 / .pi
+    }
+}
+
+/// Addresses of the Bluetooth link. The session code is part of the service, so a proctor's phone finds
+/// the students of its own hall only, also while their apps are in the background.
+private enum LinkUUID {
+    static let state = CBUUID(string: "4E5A0400-0000-0000-0000-000000000000")
+
+    static func service(code: Int) -> CBUUID {
+        uuid([0x4E, 0x5A, 0x03, UInt8((code >> 8) & 0xFF), UInt8(code & 0xFF)])
+    }
+
+    /// Same layout as `NzBeacon.studentUuid` in ble.dart and NazahaBeacon.kt.
+    static func beacon(code: Int, bleId: Int, battery: Int, flags: UInt8) -> CBUUID {
+        uuid([0x4E, 0x5A, 0x01, UInt8((code >> 8) & 0xFF), UInt8(code & 0xFF),
+              UInt8((bleId >> 8) & 0xFF), UInt8(bleId & 0xFF), UInt8(battery), flags])
+    }
+
+    private static func uuid(_ bytes: [UInt8]) -> CBUUID {
+        CBUUID(data: Data(bytes + [UInt8](repeating: 0, count: 16 - bytes.count)))
+    }
+}
+
+/// The student's side of the Bluetooth link: the beacon, and one readable value with the exam state.
+/// Each read by the proctor's phone is a Core Bluetooth event, for which iOS runs the app in the
+/// background. So the app keeps watching and reporting with the screen off for as long as the proctor's
+/// phone is near, and the proctor's phone learns the state without internet.
+final class StudentLink: NSObject, CBPeripheralManagerDelegate {
+    /// Battery (0...100) and beacon flags at this moment.
+    var state: () -> (battery: Int, flags: UInt8) = { (0, 0) }
+    var onRead: () -> Void = {}
+    var onRadioOff: () -> Void = {}
+
+    private var manager: CBPeripheralManager?
+    private var code = 0
+    private var bleId = 0
+    private var published = false
+    private var advertised: [CBUUID] = []
+    private var refresh: Timer?
+
+    func start(code: Int, bleId: Int) {
+        if manager != nil && code == self.code && bleId == self.bleId { return }
+        stop()
+        self.code = code
+        self.bleId = bleId
+        manager = CBPeripheralManager(
+            delegate: self, queue: nil, options: [CBPeripheralManagerOptionShowPowerAlertKey: false])
+        // The beacon carries the battery and the lock state, which change during the exam.
+        refresh = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.advertise() }
+    }
+
+    func stop() {
+        refresh?.invalidate()
+        refresh = nil
+        if let m = manager, m.state == .poweredOn {
+            m.stopAdvertising()
+            m.removeAllServices()
+        }
+        manager?.delegate = nil
+        manager = nil
+        published = false
+        advertised = []
+    }
+
+    func peripheralManagerDidUpdateState(_ peripheral: CBPeripheralManager) {
+        // iOS drops the services and the broadcast whenever the radio leaves the powered-on state.
+        published = false
+        advertised = []
+        switch peripheral.state {
+        case .poweredOn:
+            let value = CBMutableCharacteristic(
+                type: LinkUUID.state, properties: [.read], value: nil, permissions: [.readable])
+            let service = CBMutableService(type: LinkUUID.service(code: code), primary: true)
+            service.characteristics = [value]
+            peripheral.removeAllServices()
+            peripheral.add(service)
+        case .poweredOff, .unauthorized:
+            onRadioOff()
+        default:
+            break
+        }
+    }
+
+    func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?) {
+        published = error == nil
+        advertise()
+    }
+
+    private func advertise() {
+        guard let m = manager, m.state == .poweredOn, published else { return }
+        let now = state()
+        var uuids = [LinkUUID.service(code: code)]
+        // First, so it stays in the part of the broadcast that an Android proctor phone can read.
+        if bleId > 0 {
+            uuids.insert(LinkUUID.beacon(code: code, bleId: bleId, battery: now.battery, flags: now.flags), at: 0)
+        }
+        guard uuids != advertised else { return }
+        if m.isAdvertising { m.stopAdvertising() }
+        m.startAdvertising([CBAdvertisementDataServiceUUIDsKey: uuids])
+        advertised = uuids
+    }
+
+    func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveRead request: CBATTRequest) {
+        guard request.characteristic.uuid == LinkUUID.state, request.offset == 0 else {
+            peripheral.respond(to: request, withResult: .invalidOffset)
+            return
+        }
+        onRead()
+        let now = state()
+        request.value = Data([UInt8((bleId >> 8) & 0xFF), UInt8(bleId & 0xFF), UInt8(now.battery), now.flags])
+        peripheral.respond(to: request, withResult: .success)
+        advertise()
+    }
+}
+
+/// The proctor's side of the Bluetooth link: finds the students of its session, stays connected to as
+/// many as iOS allows and reads each one's state every few seconds. The reads keep the students' apps
+/// running with their screens off; the answers keep this app running if the proctor leaves it.
+final class HallLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
+    private final class Student {
+        let peripheral: CBPeripheral
+        var value: CBCharacteristic?
+        var linkedAt: Date?
+        var rssi: Int
+
+        init(_ peripheral: CBPeripheral, rssi: Int) {
+            self.peripheral = peripheral
+            self.rssi = rssi
+        }
+    }
+
+    /// Well inside the roughly 10 s that iOS runs an app for one Bluetooth event.
+    private static let readEvery = 4.0
+    /// A student keeps a connection at least this long before giving it to one who waits.
+    private static let shortestTurn = 12.0
+    private static let lookAgainAfter = 30.0
+
+    private var manager: CBCentralManager?
+    private var service: CBUUID?
+    private var students: [UUID: Student] = [:]
+    /// Refused because iOS holds no more connections. Apple does not publish that number, so it is
+    /// found by being refused. These take turns with the connected students.
+    private var waiting: [UUID] = []
+    private var givingUpTurn: UUID?
+    private var skipUntil: [UUID: Date] = [:]
+    private var states: [Int: [String: Int]] = [:]
+    private var timer: Timer?
+    private var ticks = 0
+
+    func start(code: Int) {
+        let wanted = LinkUUID.service(code: code)
+        if manager != nil && service == wanted { return }
+        stop()
+        service = wanted
+        manager = CBCentralManager(
+            delegate: self, queue: nil, options: [CBCentralManagerOptionShowPowerAlertKey: false])
+        timer = Timer.scheduledTimer(withTimeInterval: HallLink.readEvery, repeats: true) { [weak self] _ in
+            self?.tick()
+        }
+    }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+        if let m = manager, m.state == .poweredOn {
+            m.stopScan()
+            students.values.forEach { m.cancelPeripheralConnection($0.peripheral) }
+        }
+        manager?.delegate = nil
+        manager = nil
+        service = nil
+        reset()
+    }
+
+    /// The latest state of each student read since the last call: `b` number, `bat`, `f` flags, `rssi`.
+    func drain() -> [[String: Int]] {
+        defer { states = [:] }
+        return Array(states.values)
+    }
+
+    private func reset() {
+        students = [:]
+        waiting = []
+        givingUpTurn = nil
+        skipUntil = [:]
+        states = [:]
+    }
+
+    private func scan() {
+        guard let m = manager, m.state == .poweredOn, let service = service else { return }
+        m.stopScan()
+        m.scanForPeripherals(withServices: [service], options: nil)
+    }
+
+    private func tick() {
+        guard let m = manager, m.state == .poweredOn else { return }
+        ticks += 1
+        // A scan reports each phone once; a new scan finds the student who opened the app again.
+        if ticks % 8 == 0 { scan() }
+        for (id, student) in students {
+            let p = student.peripheral
+            if let value = student.value, p.state == .connected {
+                p.readValue(for: value)
+                p.readRSSI()
+            } else if p.state == .disconnected, id != givingUpTurn, !waiting.contains(id) {
+                // The request stays open until the phone is back in range.
+                m.connect(p, options: nil)
+            }
+        }
+        passTurn()
+    }
+
+    /// With more students than connections, the one connected longest gives its place to the next.
+    private func passTurn() {
+        guard givingUpTurn == nil, !waiting.isEmpty, let m = manager else { return }
+        let linked = students.compactMap { id, student in student.linkedAt.map { (id: id, at: $0) } }
+        guard let oldest = linked.min(by: { $0.at < $1.at }) else {
+            // Nothing of ours to free: other apps hold the connections. Ask again.
+            waiting = []
+            return
+        }
+        guard Date().timeIntervalSince(oldest.at) >= HallLink.shortestTurn,
+              let p = students[oldest.id]?.peripheral else { return }
+        givingUpTurn = oldest.id
+        m.cancelPeripheralConnection(p)
+    }
+
+    private func forget(_ peripheral: CBPeripheral) {
+        let id = peripheral.identifier
+        students[id] = nil
+        waiting.removeAll { $0 == id }
+        if givingUpTurn == id { givingUpTurn = nil }
+        skipUntil[id] = Date().addingTimeInterval(HallLink.lookAgainAfter)
+        manager?.cancelPeripheralConnection(peripheral)
+    }
+
+    // MARK: CBCentralManagerDelegate
+
+    func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        // Peripherals from before a radio restart are no longer valid.
+        reset()
+        scan()
+    }
+
+    func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
+                        advertisementData: [String: Any], rssi RSSI: NSNumber) {
+        let id = peripheral.identifier
+        if let known = students[id] {
+            known.rssi = RSSI.intValue
+            return
+        }
+        if let until = skipUntil[id], until > Date() { return }
+        peripheral.delegate = self
+        students[id] = Student(peripheral, rssi: RSSI.intValue)
+        central.connect(peripheral, options: nil)
+    }
+
+    func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        peripheral.discoverServices(service.map { [$0] })
+    }
+
+    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        let id = peripheral.identifier
+        guard students[id] != nil, (error as? CBError)?.code == .connectionLimitReached,
+              !waiting.contains(id) else { return }
+        waiting.append(id)
+    }
+
+    func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        let id = peripheral.identifier
+        guard let student = students[id] else { return }
+        student.value = nil
+        student.linkedAt = nil
+        guard id == givingUpTurn else { return }
+        givingUpTurn = nil
+        waiting.append(id)
+        let next = waiting.removeFirst()
+        if let p = students[next]?.peripheral { central.connect(p, options: nil) }
+    }
+
+    // MARK: CBPeripheralDelegate
+
+    func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        guard let found = peripheral.services?.first(where: { $0.uuid == service }) else {
+            // Another device, or a student whose app is closed.
+            forget(peripheral)
+            return
+        }
+        peripheral.discoverCharacteristics([LinkUUID.state], for: found)
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        guard let student = students[peripheral.identifier],
+              let value = service.characteristics?.first(where: { $0.uuid == LinkUUID.state }) else {
+            forget(peripheral)
+            return
+        }
+        student.value = value
+        student.linkedAt = Date()
+        peripheral.readValue(for: value)
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
+        // The student's app was restarted and published its service again.
+        students[peripheral.identifier]?.value = nil
+        students[peripheral.identifier]?.linkedAt = nil
+        peripheral.discoverServices(service.map { [$0] })
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard let student = students[peripheral.identifier], let data = characteristic.value, data.count >= 4 else {
+            return
+        }
+        let bytes = [UInt8](data)
+        let bleId = Int(bytes[0]) << 8 | Int(bytes[1])
+        states[bleId] = ["b": bleId, "bat": Int(bytes[2]), "f": Int(bytes[3]), "rssi": student.rssi]
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didReadRSSI RSSI: NSNumber, error: Error?) {
+        if error == nil { students[peripheral.identifier]?.rssi = RSSI.intValue }
     }
 }
 

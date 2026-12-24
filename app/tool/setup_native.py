@@ -116,9 +116,8 @@ def ios():
     pl["NSBluetoothAlwaysUsageDescription"] = "يتواصل نزاهة مع جهاز المراقب بالبلوتوث أثناء الامتحان حتى بدون إنترنت، ويكشف الأجهزة القريبة عند الفحص."
     pl["NSCameraUsageDescription"] = "يستخدم المراقب الكاميرا لمسح رمز QR الخاص بالطالب."
     pl["NSMotionUsageDescription"] = "يستخدم نزاهة حساس الحركة وقت الامتحان لينبّه المراقب إذا انرفع الجوال، ولمعايرة كاشف الأجهزة."
-    modes = set(pl.get("UIBackgroundModes", []))
-    modes.update(["bluetooth-peripheral", "bluetooth-central", "audio"])
-    pl["UIBackgroundModes"] = sorted(modes)
+    # The student's phone answers the proctor's Bluetooth reads; the proctor's phone makes them.
+    pl["UIBackgroundModes"] = ["bluetooth-central", "bluetooth-peripheral"]
     types = pl.get("CFBundleURLTypes", [])
     if not any(SCHEME in t.get("CFBundleURLSchemes", []) for t in types):
         types.append({"CFBundleURLName": "nazaha-auth", "CFBundleURLSchemes": [SCHEME]})
