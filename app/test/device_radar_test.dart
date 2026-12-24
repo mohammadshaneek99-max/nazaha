@@ -236,14 +236,13 @@ void main() {
 
   test('headsets are recognised by maker and by service', () {
     Uint8List maker(int id) => Uint8List.fromList([id & 0xFF, id >> 8]);
-    expect(DeviceKind.of('', maker(0x009E)), ('سماعة Bose', true));
-    expect(DeviceKind.of('', maker(0x09C6)), ('جوال Honor', true));
+    expect(DeviceKind.of('', maker(0x009E)), ('سماعة Bose', true, DeviceShape.earbuds));
+    expect(DeviceKind.of('', maker(0x09C6)), ('جوال Honor', true, DeviceShape.phone));
     expect(DeviceKind.of('', maker(0x0282)).$1, 'سماعة، ممكن طبية');
     expect(DeviceKind.of('', Uint8List(0), {0x184E}).$1, 'سماعة أذن');
-    expect(DeviceKind.of('', Uint8List(0), {0xFE2C}), ('سماعة أو ملحق', true));
+    expect(DeviceKind.of('', Uint8List(0), {0xFE2C}), ('سماعة أو ملحق', true, DeviceShape.earbuds));
     expect(DeviceKind.of('WF-1000XM5', Uint8List(0)).$1, 'سماعة أذن');
-    expect(DeviceKind.icon('سماعة Bose'), 'earbuds');
-    expect(DeviceKind.icon('سماعة'), 'speaker');
+    expect(DeviceKind.of('JBL Flip 6', Uint8List(0)).$3, DeviceShape.speaker);
   });
 
   DiscoveredDevice advert(List<Uuid> services) => DiscoveredDevice(
@@ -273,8 +272,8 @@ void main() {
     expect(DeviceKind.of('', apple(0x07)).$1, 'سماعة آبل (AirPods أو Beats)');
     expect(DeviceKind.of('', Uint8List.fromList([0x75, 0x00])).$1, 'جهاز سامسونج');
     expect(DeviceKind.of('Mi Band 7', Uint8List(0)).$1, 'ساعة ذكية');
-    expect(DeviceKind.of('', Uint8List(0)), ('جهاز غير معروف', false));
-    expect(DeviceKind.of('', Uint8List.fromList([0x06, 0x00])), ('لابتوب / كمبيوتر', true));
+    expect(DeviceKind.of('', Uint8List(0)), ('جهاز غير معروف', false, DeviceShape.other));
+    expect(DeviceKind.of('', Uint8List.fromList([0x06, 0x00])), ('لابتوب / كمبيوتر', true, DeviceShape.laptop));
     expect(DeviceKind.of('', Uint8List.fromList([0x06, 0x00, 0x01, 0x2F])).$1, 'لابتوب');
     expect(DeviceKind.of('', Uint8List.fromList([0x06, 0x00, 0x01, 0x09])).$1, 'كمبيوتر مكتبي');
     expect(DeviceKind.of("Mohammad's MacBook Pro", Uint8List(0)).$1, 'لابتوب / كمبيوتر');
@@ -283,15 +282,13 @@ void main() {
     expect(DeviceKind.of("Bandar's iPhone", Uint8List(0)).$1, 'آيفون');
     expect(DeviceKind.of('JBL Flip 6', Uint8List(0)).$1, 'سماعة');
     expect(DeviceKind.of('Redmi Note 13', Uint8List(0)).$1, 'جوال');
-    expect(DeviceKind.of('Samsung TV', Uint8List(0)), ('شاشة / بروجكتر', false));
-    expect(DeviceKind.icon('سماعة أذن'), 'earbuds');
-    expect(DeviceKind.icon('لابتوب / كمبيوتر'), 'laptop');
-    expect(DeviceKind.icon('جهاز غير معروف'), 'other');
+    expect(DeviceKind.of('Samsung TV', Uint8List(0)), ('شاشة / بروجكتر', false, DeviceShape.tv));
+    expect(DeviceKind.of('WF-1000XM5', Uint8List(0)).$3, DeviceShape.earbuds);
   });
 
   test('apple devices are told apart by what they broadcast', () {
     Uint8List ad(List<int> messages) => Uint8List.fromList([0x4C, 0x00, ...messages]);
-    expect(DeviceKind.of('', ad([0x07, 0x05, 0x01, 0x0E, 0x20, 0x55, 0x00])), ('سماعة AirPods Pro', true));
+    expect(DeviceKind.of('', ad([0x07, 0x05, 0x01, 0x0E, 0x20, 0x55, 0x00])), ('سماعة AirPods Pro', true, DeviceShape.earbuds));
     expect(DeviceKind.of('', ad([0x07, 0x03, 0x01, 0x99, 0x20])).$1, 'سماعة آبل (AirPods أو Beats)');
     expect(DeviceKind.of('', ad([0x10, 0x05, 0x03, 0x1C, 0x00, 0x00, 0x00])).$1, 'آيفون أو آيباد');
     expect(DeviceKind.of('', ad([0x10, 0x05, 0x0B, 0x1C, 0x00, 0x00, 0x00])).$1, 'آيفون أو آيباد، شاشته شغّالة');
@@ -299,21 +296,21 @@ void main() {
     // Hand-off first, then the message that says more.
     expect(DeviceKind.of('', ad([0x0C, 0x02, 0x00, 0x00, 0x10, 0x02, 0x0E, 0x00])).$1, 'آيفون، عليه مكالمة');
     expect(DeviceKind.of('', ad([0x12, 0x02, 0x00, 0x00])).$1, 'جهاز آبل أو AirTag');
-    expect(DeviceKind.of('', ad([0x02, 0x15, ...List.filled(21, 0)])), ('بيكون ثابت', false));
+    expect(DeviceKind.of('', ad([0x02, 0x15, ...List.filled(21, 0)])), ('بيكون ثابت', false, DeviceShape.other));
     expect(DeviceKind.of('', ad([0x10, 0x09, 0x03])).$1, 'جهاز آبل', reason: 'a cut-off message is not read');
     expect(DeviceKind.of('', ad([])).$1, 'جهاز آبل');
   });
 
   test('camera glasses are named', () {
-    expect(DeviceKind.of('Ray-Ban | Meta 0A1B', Uint8List(0)), ('نظارة ذكية', true));
+    expect(DeviceKind.of('Ray-Ban | Meta 0A1B', Uint8List(0)), ('نظارة ذكية', true, DeviceShape.other));
     expect(DeviceKind.of('', Uint8List.fromList([0xAB, 0x01, 0x00])).$1, 'جهاز Meta (نظارة ذكية أو خوذة)');
   });
 
   test('services name trackers, bands and keyboards', () {
-    expect(DeviceKind.of('', Uint8List(0), {0xFEED}), ('متعقّب Tile', false));
-    expect(DeviceKind.of('', Uint8List(0), {0xFEE0}), ('ساعة أو سوار شاومي', true));
-    expect(DeviceKind.of('', Uint8List(0), {0x1812}), ('كيبورد أو ماوس', true));
-    expect(DeviceKind.icon('لابتوب'), 'laptop');
-    expect(DeviceKind.icon('ساعة آبل'), 'watch');
+    expect(DeviceKind.of('', Uint8List(0), {0xFEED}), ('متعقّب Tile', false, DeviceShape.other));
+    expect(DeviceKind.of('', Uint8List(0), {0xFEE0}), ('ساعة أو سوار شاومي', true, DeviceShape.watch));
+    expect(DeviceKind.of('', Uint8List(0), {0x1812}), ('كيبورد أو ماوس', true, DeviceShape.other));
+    expect(DeviceKind.of('', Uint8List.fromList([0x06, 0x00, 0x01, 0x2F])).$3, DeviceShape.laptop);
+    expect(DeviceKind.of('', Uint8List.fromList([0x4C, 0x00, 0x0B, 0x00])).$3, DeviceShape.watch);
   });
 }
