@@ -84,6 +84,8 @@ Future<void> _shot(WidgetTester tester, Widget home, String name,
   await tester.pump(const Duration(milliseconds: 900));
   if (act != null) {
     await act();
+    // One frame to start a dialog's entrance, one to finish it.
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
   }
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/$name.png'));
