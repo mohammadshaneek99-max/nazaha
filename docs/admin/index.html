@@ -275,13 +275,18 @@
       <input id="lInst" value="hu" autocomplete="organization" dir="ltr">
       <label for="lId">البريد الجامعي أو الرقم الوظيفي</label>
       <input id="lId" autocomplete="username" dir="ltr" required>
-      <label for="lPw">كلمة المرور</label>
+      <div id="lCodeWrap" class="hidden">
+        <label for="lCode">كود التفعيل</label>
+        <input id="lCode" dir="ltr" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="XXXXX-XXXXX">
+      </div>
+      <label for="lPw" id="lPwLabel">كلمة المرور</label>
       <input id="lPw" type="password" autocomplete="current-password" dir="ltr" required>
       <div id="lOtpWrap" class="hidden">
         <label for="lOtp">رمز التحقق من تطبيق المصادقة</label>
         <input id="lOtp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
       </div>
       <button class="btn login-main" style="margin-top:16px" id="lBtn">دخول</button>
+      <button type="button" class="login-alt" id="lCodeToggle" aria-expanded="false" aria-controls="lCodeWrap">معك كود تفعيل؟ فعّل حسابك</button>
     </div>
     <div class="err" id="lErr" role="alert"></div>
     <p class="login-note">ما عندك حساب؟ الحسابات بيضيفها مدير النظام في جامعتك، وما في تسجيل من هون.</p>
@@ -330,6 +335,8 @@ const ERR = {
   NZ_BAD_DURATION:'المدة بين 5 و 480 دقيقة', NZ_SELF_LOCKOUT:'لا يمكنك إيقاف حسابك', NZ_NETWORK:'تعذّر الاتصال',
   NZ_OTP_REQUIRED:'أدخل رمز التحقق من تطبيق المصادقة', NZ_BAD_OTP:'رمز التحقق غير صحيح أو مستخدم من قبل',
   NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)', NZ_DEMO_READONLY:'النسخة التجريبية للعرض فقط، ما بتقدر تعدّل فيها', NZ_FACULTY_REQUIRED:'اكتب الكلية لمسؤول الكلية', NZ_EMAIL_TAKEN:'هذا الإيميل مستخدم لحساب ثاني', NZ_DUPLICATE:'الرقم أو الإيميل مستخدم لحساب ثاني', NZ_CANNOT_VOID:'ما بتقدر تلغي فاتورة مدفوعة', NZ_NOT_ADMIN:'هذا الحساب مش مدير بنزاهة. اطلب من الإدارة تضيفك', NZ_APPEAL_DECIDED:'هذا الاعتراض انحسم من قبل', NZ_TENANT_TAKEN:'معرّف Microsoft هذا مربوط بجامعة ثانية', NZ_SESSION_ENDED:'الجلسة منتهية', NZ_IN_OTHER_SESSION:'الطالب داخل امتحان ثاني جارٍ', NZ_MS_TOKEN_INVALID:'ما قدرنا نتحقق من حساب Microsoft', NZ_MS_TENANT_UNKNOWN:'هذا الحساب مش من جامعة مشتركة بنزاهة', NZ_MS_FAILED:'ما زبط الدخول بحساب Microsoft', NZ_NUMBER_TAKEN:'هذا الرقم مستخدم لحساب ثاني', NZ_INVOICE_EXISTS:'في فاتورة صادرة بتغطي جزء من هالفترة. ألغيها أول أو غيّر الفترة', NZ_NOTHING_TO_BILL:'ما في طلاب قدّموا بهالفترة أو السعر صفر، فما في إشي ينحسب', NZ_CODE_TAKEN:'هذا الرمز مستخدم لجامعة ثانية', NZ_BAD_INPUT:'تأكد من البيانات المدخلة',
+  NZ_UNIVERSITY_NOT_JOINED:'جامعتك غير مشتركة بنزاهة بعد، أو دخلت بحساب غير حسابك الجامعي. جرّب بحسابك الجامعي أو تواصل مع إدارة جامعتك.', NZ_BAD_ACTIVATION:'كود التفعيل غير صحيح أو منتهي. اطلب كوداً جديداً من فريق نزاهة.',
+  NZ_MS_INCOMPLETE:'الدخول بحساب Microsoft يحتاج معرّف Microsoft واحد ونطاق واحد على الأقل', NZ_DOMAIN_TAKEN:'هذا النطاق مربوط بجامعة ثانية', NZ_MS_DOMAIN_NOT_FOUND:'هذا النطاق غير موجود على Microsoft 365. اكتب المعرّف يدوياً أو اترك الجامعة على كلمة المرور.', NZ_MS_LOOKUP_FAILED:'تعذّر البحث عند Microsoft. حاول مرة ثانية أو اكتب المعرّف يدوياً.',
 };
 let token = sessionStorage.getItem('nz_admin_token');
 let ownerToken = sessionStorage.getItem('nz_owner_token');
@@ -379,14 +386,32 @@ function showPasswordForm(open){
   if (open) $('#lId').focus();
 }
 $('#lPwToggle').addEventListener('click', () => showPasswordForm($('#lPwBox').classList.contains('hidden')));
+// An account that has no password yet: the same form takes the one-time code and the new password.
+function showActivation(on){
+  $('#lCodeWrap').classList.toggle('hidden', !on);
+  $('#lCodeToggle').setAttribute('aria-expanded', on);
+  $('#lCodeToggle').textContent = on ? 'عندك كلمة مرور؟ ادخل بها' : 'معك كود تفعيل؟ فعّل حسابك';
+  $('#lPwLabel').textContent = on ? 'كلمة مرور جديدة (8 أحرف على الأقل)' : 'كلمة المرور';
+  $('#lPw').autocomplete = on ? 'new-password' : 'current-password';
+  $('#lBtn').textContent = on ? 'تفعيل الحساب والدخول' : 'دخول';
+  $('#lPw').value = ''; $('#lCode').value = '';
+}
+const activating = () => !$('#lCodeWrap').classList.contains('hidden');
+$('#lCodeToggle').addEventListener('click', () => { $('#lErr').textContent = ''; showActivation(!activating()); });
+const SIGNIN_ERR = {
+  NZ_NEEDS_ACTIVATION:'هذا الحساب ليس له كلمة مرور بعد. اكتب كود التفعيل الذي وصلك واختر كلمة مرور جديدة. وإذا جامعتك تدخل بحساب Microsoft، استخدم الزر في الأعلى.',
+  NZ_USE_UNIVERSITY_LOGIN:'جامعتك تدخل بحساب Microsoft. استخدم الزر في الأعلى.',
+};
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   $('#lBtn').disabled = true; $('#lErr').textContent = '';
   try {
-    const otp = $('#lOtp').value.trim();
-    const r = await rpc('nz_login', {p_institution:$('#lInst').value.trim(), p_identifier:$('#lId').value.trim(),
-      p_password:$('#lPw').value, p_device:{platform:'web', model:navigator.userAgent.slice(0,100)},
-      ...(otp ? {p_otp: otp} : {})});
+    const otp = $('#lOtp').value.trim(), device = {platform:'web', model:navigator.userAgent.slice(0,100)};
+    const r = activating()
+      ? await rpc('nz_activate', {p_institution:$('#lInst').value.trim(), p_number:$('#lId').value.trim(),
+          p_verify_code:$('#lCode').value, p_new_password:$('#lPw').value, p_device:device})
+      : await rpc('nz_login', {p_institution:$('#lInst').value.trim(), p_identifier:$('#lId').value.trim(),
+          p_password:$('#lPw').value, p_device:device, ...(otp ? {p_otp: otp} : {})});
     if (!['admin','dean'].includes(r.account.role)) { await rpc('nz_logout',{p_token:r.token}); throw new Error('NZ_FORBIDDEN'); }
     token = r.token; me = r;
     sessionStorage.setItem('nz_admin_token', token);
@@ -396,7 +421,8 @@ $('#loginForm').addEventListener('submit', async e => {
     if (err.message === 'NZ_OTP_REQUIRED' || err.message === 'NZ_BAD_OTP') {
       $('#lOtpWrap').classList.remove('hidden'); $('#lOtp').value = ''; $('#lOtp').focus();
     }
-    $('#lErr').textContent = errMsg(err);
+    if (err.message === 'NZ_NEEDS_ACTIVATION') showActivation(true);
+    $('#lErr').textContent = SIGNIN_ERR[err.message] || errMsg(err);
   }
   finally { $('#lBtn').disabled = false; }
 });
@@ -406,7 +432,7 @@ function logout(reason=''){
   token=null; me=null; ownerToken=null; page='overview'; sessionStorage.clear();
   paint(enter(), ''); $('#print').innerHTML = ''; $('#dlg').close(); wallOff();
   $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
-  $('#lOtpWrap').classList.add('hidden'); $('#lOtp').value = ''; $('#lPw').value = '';
+  $('#lOtpWrap').classList.add('hidden'); $('#lOtp').value = ''; showActivation(false);
   $('#lErr').textContent = reason;
 }
 $('#logout').addEventListener('click', e => { e.preventDefault(); logout(); });
@@ -981,7 +1007,8 @@ function importDialog(){
 }
 
 // ===================== Microsoft sign-in (PKCE, no library) =====================
-const MS = { client: 'aab2d0aa-31d7-461c-9c29-bc0c19f82602', tenant: '5cb6ce2a-2f85-4834-8578-a9a8caac5d6f' };
+// "organizations" takes any work or school account; the server decides which university it belongs to.
+const MS = { client: 'aab2d0aa-31d7-461c-9c29-bc0c19f82602', authority: 'https://login.microsoftonline.com/organizations/oauth2/v2.0' };
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const msRedirect = () => location.origin + location.pathname;
 $('#lMs').addEventListener('click', async () => {
@@ -993,7 +1020,7 @@ $('#lMs').addEventListener('click', async () => {
   sessionStorage.setItem('nz_ms_pkce', JSON.stringify({verifier, state, nonce}));
   const q = new URLSearchParams({client_id:MS.client, response_type:'code', redirect_uri:msRedirect(), response_mode:'query',
     scope:'openid profile email', state, nonce:nonceClaim, code_challenge:challenge, code_challenge_method:'S256', prompt:'select_account'});
-  location.assign(`https://login.microsoftonline.com/${MS.tenant}/oauth2/v2.0/authorize?${q}`);
+  location.assign(`${MS.authority}/authorize?${q}`);
 });
 async function msReturn(){
   const q = new URLSearchParams(location.search);
@@ -1005,7 +1032,7 @@ async function msReturn(){
   try {
     if (q.has('error')) throw new Error(q.get('error') === 'access_denied' ? 'NZ_MS_CANCELLED' : 'NZ_MS_FAILED');
     if (!saved || saved.state !== q.get('state')) throw new Error('NZ_MS_FAILED');
-    const tr = await fetch(`https://login.microsoftonline.com/${MS.tenant}/oauth2/v2.0/token`, {method:'POST',
+    const tr = await fetch(`${MS.authority}/token`, {method:'POST',
       headers:{'Content-Type':'application/x-www-form-urlencoded'},
       body:new URLSearchParams({client_id:MS.client, grant_type:'authorization_code', code:q.get('code'),
         redirect_uri:msRedirect(), code_verifier:saved.verifier, scope:'openid profile email'})});
@@ -1046,6 +1073,8 @@ function askOtp(){
 
 // ===================== Owner console =====================
 let ownerDays = 120;
+let ownerUnis = [];
+const COUNTRY = {JO:'الأردن', SA:'السعودية', AE:'الإمارات', EG:'مصر'};
 async function orpc(fn, args={}){
   try { return await rpc(fn, {p_token: ownerToken, ...args}); }
   catch(e) {
@@ -1055,37 +1084,77 @@ async function orpc(fn, args={}){
     throw new Error('NZ_OWNER_EXPIRED');
   }
 }
+// The server contract for adding and editing a university (migration 044) is used only here.
+const ownerSaveUni = (id, f) => id
+  ? orpc('nz_owner_update_institution', {p_institution:id, p_name:f.name, p_country:f.country, p_email_domain:f.domain,
+      p_ms_domains:f.msDomains, p_ms_tenants:f.tenants, p_login_method:f.method, p_auto_enroll:f.autoEnroll})
+  : orpc('nz_owner_create_institution', {p_code:f.code, p_name:f.name, p_country:f.country, p_email_domain:f.domain,
+      p_ms_tenant:f.tenants[0] || '', p_auto_enroll:f.autoEnroll});
+async function ownerFindTenant(domain){
+  let res;
+  try {
+    res = await fetch(`${CFG.url}/functions/v1/nz-microsoft-login`, {method:'POST',
+      headers:{apikey:CFG.key,'Content-Type':'application/json'},
+      body:JSON.stringify({mode:'tenant_lookup', owner_token:ownerToken, domain})});
+  } catch { throw new Error('NZ_NETWORK'); }
+  const r = await res.json().catch(() => ({}));
+  if (!res.ok || r.error) throw new Error(r.error === 'NZ_FORBIDDEN' ? 'NZ_OWNER_EXPIRED' : r.error || 'NZ_MS_LOOKUP_FAILED');
+  return r;
+}
+const ownerAdmin = id => { for (const uni of ownerUnis) { const a = (uni.admins||[]).find(x => x.id === id); if (a) return {uni, a}; } };
+function ownerAdminRow(i, a){
+  const byCode = i.login_method === 'password' && a.role === 'admin';
+  const state = !a.active ? '<span class="chip">موقوف</span>'
+    : byCode && !a.has_password ? '<span class="chip amber">لم يفعّل حسابه بعد</span>'
+    : a.two_factor ? '' : '<span class="chip">لم يربط التحقق بخطوتين بعد</span>';
+  return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap">
+    <label class="switch" style="flex-shrink:0"><input type="checkbox" aria-label="حساب ${esc(a.full_name)} فعّال" ${a.active?'checked':''} onchange="ownerAdminActive('${a.id}', this.checked)"><span></span></label>
+    <span>${esc(a.full_name)}${a.role==='dean'?' <span class="chip amber">مسؤول كلية</span>':''} <span class="muted num">${esc(a.email||'')}</span></span>${state}
+    <span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap">
+      ${byCode && a.active ? `<button class="btn ghost sm" onclick="ownerAdminCode('${a.id}')">كود تفعيل جديد</button>` : ''}
+      ${a.two_factor ? `<button class="btn ghost sm" onclick="ownerReset2fa('${a.id}')">تصفير التحقق بخطوتين</button>` : ''}
+    </span></div>`;
+}
+function ownerUniCard(i){
+  const admins = (i.admins||[]).map(a => ownerAdminRow(i, a)).join('');
+  const noAdmin = (i.admins||[]).some(a => a.role === 'admin' && a.active) ? ''
+    : '<div style="border:1px solid #EFD7AE;background:#FFF7E6;color:#7A4A00;border-radius:8px;padding:10px 14px;margin:8px 0;line-height:1.7">لا يوجد مدير فعّال لهذه الجامعة. لا أحد يستطيع فتح لوحتها حتى تضيف مديراً.</div>';
+  const demo = i.code === 'demo';
+  return `<div class="kpi" style="margin-bottom:14px;text-align:start">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <b style="font-size:17px">${esc(i.name)}</b>
+      <span class="muted num">${esc(i.code)}${i.email_domain?' · '+esc(i.email_domain):''}</span>
+      ${demo ? '<span class="chip amber">تجريبية</span>' : `<span class="chip">${COUNTRY[i.country] || 'الدولة غير محددة'}</span>
+      ${i.login_method==='microsoft'?'<span class="chip green">دخول Microsoft</span>':'<span class="chip">دخول بكلمة المرور</span>'}`}
+      <span class="muted" style="margin-inline-start:auto">${i.last_session_at?'آخر امتحان '+fmtTime(i.last_session_at):'لا امتحانات بعد'}</span>
+      ${demo ? '' : `<button class="btn ghost sm" onclick="ownerUniForm('${i.id}')">تعديل</button>`}
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+      <label class="switch" style="flex-shrink:0"><input type="checkbox" aria-label="وضع الاختبار الأمني في ${esc(i.name)}" ${i.security_test?'checked':''} onchange="ownerSecurityTest('${i.id}', this.checked)"><span></span></label>
+      <span>وضع الاختبار الأمني ${i.security_test?'<span class="chip red">شغّال: لازم ينطفي قبل أي امتحان حقيقي</span>':'<span class="muted">مطفي: النظام صارم</span>'}</span>
+    </div>
+    <div style="display:flex;gap:28px;flex-wrap:wrap;margin:12px 0">
+      ${[['طلاب مسجّلين',i.students],['استخدموه بالفترة',i.active_students],['جلسات',i.sessions],['مخالفات',i.violations],['مراقبين',i.proctors]]
+        .map(([l,v]) => `<div><b class="num" style="font-size:20px">${v}</b><div class="muted" style="font-size:12px">${l}</div></div>`).join('')}
+    </div>
+    ${demo ? '' : `<div class="muted" style="font-size:12px;margin-top:4px">مدراء الجامعة</div>${noAdmin}${admins}
+    <button class="btn ghost sm" style="margin-top:8px" onclick="ownerAddAdmin('${i.id}')">+ إضافة مدير</button>`}
+  </div>`;
+}
 async function owner(){
   if (!ownerToken) return go('overview');
   const v = enter();
   try {
     const [r, cfg] = await Promise.all([orpc('nz_owner_overview', {p_from:daysAgo(ownerDays), p_to:today()}), rpc('nz_app_config')]);
-    const real = r.institutions.filter(i => i.code !== 'demo');
+    ownerUnis = r.institutions;
+    const real = ownerUnis.filter(i => i.code !== 'demo');
     const sum = k => real.reduce((a,i) => a + (i[k]||0), 0);
-    const rows = r.institutions.map(i => {
-      const admins = (i.admins||[]).map(a => `<div style="display:flex;align-items:center;gap:8px;margin:4px 0">
-        <label class="switch"><input type="checkbox" ${a.active?'checked':''} onchange="ownerAdminActive('${a.id}', this.checked)"><span></span></label>
-        <span>${esc(a.full_name)}${a.role==='dean'?' <span class="chip amber">مسؤول كلية</span>':''} <span class="muted num">${esc(a.email||'')}</span></span></div>`).join('');
-      return `<div class="kpi" style="margin-bottom:14px;text-align:start">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <b style="font-size:17px">${esc(i.name)}</b>
-          <span class="muted num">${esc(i.code)}${i.email_domain?' · '+esc(i.email_domain):''}</span>
-          ${i.code==='demo'?'<span class="chip amber">تجريبية</span>':''}${i.ms_enabled?'<span class="chip green">Microsoft</span>':''}
-          <span class="muted" style="margin-inline-start:auto">${i.last_session_at?'آخر امتحان '+fmtTime(i.last_session_at):'ولا امتحان لهلأ'}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
-          <label class="switch"><input type="checkbox" ${i.security_test?'checked':''} onchange="ownerSecurityTest('${i.id}', this.checked)"><span></span></label>
-          <span>وضع الاختبار الأمني ${i.security_test?'<span class="chip red">شغّال: لازم ينطفي قبل أي امتحان حقيقي</span>':'<span class="muted">مطفي: النظام صارم</span>'}</span>
-        </div>
-        <div style="display:flex;gap:28px;flex-wrap:wrap;margin:12px 0">
-          ${[['طلاب مسجّلين',i.students],['استخدموه بالفترة',i.active_students],['جلسات',i.sessions],['مخالفات',i.violations],['مراقبين',i.proctors]]
-            .map(([l,v]) => `<div><b class="num" style="font-size:20px">${v}</b><div class="muted" style="font-size:12px">${l}</div></div>`).join('')}
-        </div>
-        ${i.code==='demo' ? '' : `<div class="muted" style="font-size:12px;margin-top:4px">مدراء الجامعة</div>${admins || '<div class="muted">ما في مدير لهلأ</div>'}
-        <button class="btn ghost sm" style="margin-top:8px" onclick='ownerAddAdmin(${esc(JSON.stringify({id:i.id,name:i.name,dom:i.email_domain}))})'>+ إضافة مدير</button>`}
-      </div>`; }).join('');
+    const testOn = real.filter(i => i.security_test);
     paint(v, header('لوحة المالك', 'كل الجامعات المشتركة بنزاهة واستخدامها. «استخدموه بالفترة» هو الرقم اللي بتبني عليه فاتورة التأجير.',
-        `<button class="btn" onclick="ownerAddInst()">+ جامعة جديدة</button>`) + `
+        `<button class="btn" onclick="ownerUniForm()">+ جامعة جديدة</button>`) +
+      (testOn.length ? `<div style="border:1px solid var(--red);color:var(--red);border-radius:8px;padding:12px 16px;margin-bottom:18px;line-height:1.7">
+        <b>وضع الاختبار الأمني شغّال في: ${testOn.map(i => esc(i.name)).join('، ')}.</b>
+        الجوال الذي يتوقف عن الإرسال يظهر طبيعياً عند المراقب. أطفئه من بطاقة الجامعة قبل أي امتحان حقيقي.</div>` : '') + `
       <div class="range">${[[30,'شهر'],[120,'فصل'],[365,'سنة']].map(([d,l]) => `<button class="btn ${ownerDays===d?'':'ghost'} sm" onclick="ownerDays=${d};owner()">${l}</button>`).join('')}</div>
       <div class="kpis"><div class="kpi"><b>${real.length}</b><span>جامعة مشتركة</span></div>
         <div class="kpi"><b>${sum('active_students')}</b><span>طالب استخدمه بالفترة</span></div>
@@ -1098,10 +1167,20 @@ async function owner(){
           <label class="switch"><input type="checkbox" ${cfg.demo_button?'checked':''} onchange="ownerDemoButton(this.checked)"><span></span></label>
           <span>زر التجربة بشاشة دخول التطبيق <span class="muted">(شغّله وقت مراجعة Apple أو عرض، وطفّيه بعدها)</span></span>
         </div>
-      </div>` + rows);
+      </div>` + ownerUnis.map(ownerUniCard).join(''));
   } catch(e) { paint(v, header('لوحة المالك') + `<div class="empty">${errMsg(e)}</div>`); }
 }
 async function ownerSecurityTest(id, on){
+  if (on) {
+    // The page may have been open for hours, so the open exams are read again before the switch.
+    let uni;
+    try { uni = (await orpc('nz_owner_overview', {p_from:today(), p_to:today()})).institutions.find(i => i.id === id); }
+    catch(e) { toast(errMsg(e)); return owner(); }
+    if (uni?.running_sessions > 0) {
+      alert(`في «${uni.name}» امتحان مفتوح الآن. لا يمكن تشغيل وضع الاختبار الأمني حتى ينتهي.`);
+      return owner();
+    }
+  }
   const ask = on
     ? 'تشغيل وضع الاختبار الأمني؟ الجوال اللي بيسكت (وضع طيران، إطفاء، تسكير التطبيق) رح يبين طبيعي عند المراقب.'
     : 'إطفاء وضع الاختبار الأمني؟ أي جوال بيسكت رح يبين عند المراقب إنه انقطع.';
@@ -1113,30 +1192,105 @@ async function ownerDemoButton(on){
   try { await orpc('nz_owner_set_demo_button', {p_enabled:on}); toast(on?'زر التجربة ظاهر بالتطبيق':'زر التجربة مخفي عن الكل'); } catch(e) { toast(errMsg(e)); owner(); }
 }
 async function ownerAdminActive(id, on){
-  if (!on && !confirm('إيقاف هذا الحساب؟ بيطلع من اللوحة فوراً، وإذا هو المدير الوحيد الجامعة بتضل بدون مدير.')) return owner();
-  try { await orpc('nz_owner_set_admin_active', {p_account:id, p_active:on}); toast(on?'تم التفعيل':'تم الإيقاف'); } catch(e) { toast(errMsg(e)); owner(); }
+  const {uni, a} = ownerAdmin(id);
+  const last = a.role === 'admin' && uni.admins.filter(x => x.role === 'admin' && x.active).length === 1;
+  const ask = last
+    ? `«${a.full_name}» هو المدير الوحيد الفعّال في «${uni.name}». إذا أوقفته لن يستطيع أحد فتح لوحة الجامعة حتى تفعّله من جديد أو تضيف مديراً آخر. إيقاف؟`
+    : `إيقاف حساب «${a.full_name}»؟ يخرج من اللوحة فوراً.`;
+  if (!on && !confirm(ask)) return owner();
+  try { await orpc('nz_owner_set_admin_active', {p_account:id, p_active:on}); toast(on?'تم التفعيل':'تم الإيقاف'); } catch(e) { toast(errMsg(e)); }
+  owner();
 }
-function ownerForm(title, fields, onSave){
-  const d = $('#dlg'), b = $('#dlgBody');
-  b.innerHTML = `<h3>${esc(title)}</h3>` + fields.map(f => `<label>${esc(f.label)}</label><input id="${f.id}" ${f.ltr?'dir="ltr"':''} placeholder="${esc(f.ph||'')}">${f.note?`<p class="muted" style="font-size:12px;margin:4px 0 0">${esc(f.note)}</p>`:''}`).join('') +
-    `<div class="err" id="oErr"></div><div class="actions"><button class="btn" id="oSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
-  $('#oSave').onclick = async ev => { ev.preventDefault(); try { await onSave(); d.close(); owner(); } catch(e) { $('#oErr').textContent = errMsg(e); } };
+function ownerShowCode(uni, a, act){
+  $('#dlgBody').innerHTML = `<h3>كود تفعيل المدير</h3><p class="muted" style="margin:0">${esc(a.full_name)} · <span class="num">${esc(a.email)}</span></p>
+    <p class="num" dir="ltr" style="font-size:28px;font-weight:700;text-align:center;letter-spacing:2px;margin:18px 0">${esc(act.code)}</p>
+    <p class="muted" style="margin:0;line-height:1.7">لا يظهر مرة ثانية. يعمل مرة واحدة وينتهي ${fmtTime(act.expires_at)}. سلّمه للمدير بنفسك.</p>
+    <p class="muted" style="margin:8px 0 0;line-height:1.7">المدير يفتح اللوحة، يختار الدخول بكلمة المرور ثم «معك كود تفعيل؟»، ويكتب رمز الجامعة <b class="num">${esc(uni.code)}</b> وإيميله والكود وكلمة مرور جديدة.</p>
+    <div class="actions"><button class="btn" value="cancel" formnovalidate>تمام</button></div>`;
+  $('#dlg').showModal();
+}
+async function ownerAdminCode(id){
+  const {uni, a} = ownerAdmin(id);
+  if (a.has_password && !confirm(`كلمة مرور «${a.full_name}» الحالية تتوقف ويخرج من اللوحة، ويدخل بكود جديد. تأكدت أنه هو من طلب ذلك؟`)) return;
+  try { ownerShowCode(uni, a, await orpc('nz_owner_admin_code', {p_account:id})); owner(); } catch(e) { toast(errMsg(e)); }
+}
+async function ownerReset2fa(id){
+  const {a} = ownerAdmin(id);
+  if (!confirm(`تصفير التحقق بخطوتين لـ «${a.full_name}»؟ يخرج من اللوحة، وعند أول دخول يربط تطبيق المصادقة من جديد. تأكد أنه هو من طلب ذلك.`)) return;
+  try { await orpc('nz_owner_reset_admin_2fa', {p_account:id}); toast('تم التصفير. يربط تطبيق المصادقة عند أول دخول.'); } catch(e) { toast(errMsg(e)); }
+  owner();
+}
+function ownerUniForm(id){
+  const i = ownerUnis.find(x => x.id === id), d = $('#dlg');
+  const words = s => s.split(/[\s,]+/).filter(Boolean);
+  const hint = t => `<p class="muted" style="font-size:12px;margin:4px 0 0;line-height:1.6">${t}</p>`;
+  $('#dlgBody').innerHTML = `<h3>${i ? 'تعديل ' + esc(i.name) : 'جامعة جديدة'}</h3>
+    <label for="uName">اسم الجامعة</label><input id="uName" value="${esc(i?.name)}" placeholder="جامعة اليرموك">
+    ${i ? '' : `<label for="uCode">رمز قصير بالإنجليزي</label><input id="uCode" dir="ltr" placeholder="yu">${hint('لا يتغيّر بعد الحفظ. يكتبه من يدخل بكلمة المرور.')}`}
+    <label for="uCountry">الدولة</label>
+    <select id="uCountry"><option value="">اختر الدولة</option>${Object.entries(COUNTRY).map(([k,n]) => `<option value="${k}" ${i?.country===k?'selected':''}>${n}</option>`).join('')}</select>
+    <label for="uDom">نطاق إيميل الجامعة</label>
+    <div style="display:flex;gap:8px"><input id="uDom" dir="ltr" value="${esc(i?.email_domain)}" placeholder="yu.edu.jo"><button type="button" class="btn ghost" id="uFind" style="flex-shrink:0">ابحث عن معرّف Microsoft</button></div>
+    <p class="muted" id="uNote" style="font-size:12px;margin:4px 0 0;line-height:1.6">يشمل النطاقات الفرعية مثل std.yu.edu.jo. البحث يجلب معرّف Microsoft من النطاق، بدون الرجوع لقسم تكنولوجيا المعلومات.</p>
+    <label for="uTen">${i ? 'معرّفات Microsoft للجامعة (كل معرّف بسطر)' : 'معرّف Microsoft للجامعة (اختياري)'}</label>
+    <textarea id="uTen" dir="ltr" rows="${i ? 2 : 1}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">${esc((i?.ms_tenant_ids||[]).join('\n'))}</textarea>
+    ${i ? `<label for="uMsDom">نطاقات Microsoft إضافية (كل نطاق بسطر)</label>
+    <textarea id="uMsDom" dir="ltr" rows="2" placeholder="uni.onmicrosoft.com">${esc((i.ms_domains||[]).join('\n'))}</textarea>
+    <label for="uMethod">طريقة الدخول</label>
+    <select id="uMethod"><option value="microsoft" ${i.login_method==='microsoft'?'selected':''}>حساب الجامعة (Microsoft)</option><option value="password" ${i.login_method==='password'?'selected':''}>كلمة المرور وأكواد التفعيل</option></select>
+    ${hint('عند التحويل إلى كلمة المرور، أصدر كود تفعيل لكل مدير من بطاقة الجامعة.')}`
+    : hint('بدون معرّف، الجامعة تدخل بكلمة المرور وأكواد التفعيل.')}
+    <div style="display:flex;align-items:center;gap:8px;margin-top:14px">
+      <label class="switch" style="flex-shrink:0"><input type="checkbox" id="uAuto" aria-labelledby="uAutoText" ${i && !i.auto_enroll ? '' : 'checked'}><span></span></label>
+      <span id="uAutoText">الطالب ينضاف تلقائياً عند أول دخول بحساب Microsoft، بدون رفع قائمة طلاب</span>
+    </div>
+    <div class="err" id="uErr" role="alert"></div>
+    <div class="actions"><button class="btn" id="uSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  const note = (t, bad) => { $('#uNote').textContent = t; $('#uNote').style.color = bad ? 'var(--red)' : ''; };
+  $('#uFind').onclick = async () => {
+    $('#uFind').disabled = true; note('جارٍ البحث…');
+    try {
+      const r = await ownerFindTenant($('#uDom').value.trim());
+      if (r.taken_by && r.taken_by.id !== id) return note(`هذا النطاق مربوط بجامعة ثانية: ${r.taken_by.name}`, true);
+      const have = words($('#uTen').value);
+      if (!have.includes(r.tenant_id)) $('#uTen').value = (i ? [...have, r.tenant_id] : [r.tenant_id]).join('\n');
+      if (r.listed && !$('#uName').value.trim()) $('#uName').value = r.listed.name;
+      if (r.listed && !$('#uCountry').value && COUNTRY[r.listed.country]) $('#uCountry').value = r.listed.country;
+      note('وُجد معرّف Microsoft لهذا النطاق وانكتب في الخانة تحت.');
+    } catch(e) { note(errMsg(e), true); }
+    finally { $('#uFind').disabled = false; }
+  };
+  $('#uSave').onclick = async ev => {
+    ev.preventDefault(); $('#uErr').textContent = '';
+    if (!$('#uCountry').value) { $('#uErr').textContent = 'اختر الدولة'; return; }
+    try {
+      await ownerSaveUni(id, {name:$('#uName').value, code:$('#uCode')?.value, country:$('#uCountry').value, domain:$('#uDom').value,
+        tenants:words($('#uTen').value), msDomains:words($('#uMsDom')?.value || ''), method:$('#uMethod')?.value, autoEnroll:$('#uAuto').checked});
+      d.close(); toast(i ? 'تم حفظ التعديل' : 'انضافت الجامعة'); owner();
+    } catch(e) { $('#uErr').textContent = errMsg(e); }
+  };
   d.showModal();
 }
-function ownerAddInst(){
-  ownerForm('جامعة جديدة', [
-    {id:'oName', label:'اسم الجامعة', ph:'جامعة اليرموك'},
-    {id:'oCode', label:'رمز قصير بالإنجليزي', ph:'yu', ltr:true},
-    {id:'oDom', label:'نطاق إيميل الجامعة', ph:'yu.edu.jo', ltr:true},
-    {id:'oTen', label:'معرّف Microsoft للجامعة (اختياري)', ph:'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', ltr:true, note:'بيلزم عشان طلابها يدخلوا بحساب Microsoft. بتطلبه من قسم تكنولوجيا المعلومات بالجامعة.'},
-  ], async () => { await orpc('nz_owner_create_institution', {p_code:$('#oCode').value, p_name:$('#oName').value,
-      p_email_domain:$('#oDom').value, p_ms_tenant:$('#oTen').value, p_auto_enroll:true}); toast('انضافت الجامعة'); });
-}
-function ownerAddAdmin(i){
-  ownerForm('مدير لـ ' + i.name, [
-    {id:'oAName', label:'الاسم', ph:'د. فلان'},
-    {id:'oAMail', label:'الإيميل الجامعي', ph:'name@' + (i.dom || 'uni.edu.jo'), ltr:true, note:'بيدخل هاي اللوحة بحساب Microsoft بنفس الإيميل، وأول مرة بيفعّل التحقق بخطوتين.'},
-  ], async () => { await orpc('nz_owner_add_admin', {p_institution:i.id, p_full_name:$('#oAName').value, p_email:$('#oAMail').value}); toast('انضاف المدير'); });
+function ownerAddAdmin(id){
+  const uni = ownerUnis.find(x => x.id === id), d = $('#dlg'), byCode = uni.login_method === 'password';
+  $('#dlgBody').innerHTML = `<h3>مدير لـ ${esc(uni.name)}</h3>
+    <label for="oAName">الاسم</label><input id="oAName" placeholder="د. فلان">
+    <label for="oAMail">الإيميل الجامعي</label><input id="oAMail" dir="ltr" placeholder="name@${esc(uni.email_domain || 'uni.edu.jo')}">
+    <p class="muted" style="font-size:12px;margin:4px 0 0;line-height:1.6">${byCode
+      ? 'بعد الحفظ يظهر لك كود تفعيل لمرة واحدة. المدير يختار به كلمة مروره، ثم يفعّل التحقق بخطوتين.'
+      : 'يدخل هذه اللوحة بحساب Microsoft بنفس الإيميل، وأول مرة يفعّل التحقق بخطوتين.'}</p>
+    <div class="err" id="oErr" role="alert"></div>
+    <div class="actions"><button class="btn" id="oSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#oSave').onclick = async ev => {
+    ev.preventDefault();
+    const a = {full_name:$('#oAName').value.trim(), email:$('#oAMail').value.trim().toLowerCase()};
+    try {
+      const r = await orpc('nz_owner_add_admin', {p_institution:id, p_full_name:a.full_name, p_email:a.email});
+      d.close(); toast('انضاف المدير'); owner();
+      if (r.activation) ownerShowCode(uni, a, r.activation);
+    } catch(e) { $('#oErr').textContent = errMsg(e); }
+  };
+  d.showModal();
 }
 
 // ===================== Billing & payments =====================
