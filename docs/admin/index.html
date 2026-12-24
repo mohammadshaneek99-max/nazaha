@@ -1224,7 +1224,8 @@ async function billVoid(id){
 }
 
 // ===================== Record verification QR =====================
-const VERIFY_URL = 'mohammadshaneek99-max.github.io/nazaha/verify.html';
+// The verify page sits beside the admin folder on whichever host serves the panel.
+const VERIFY_URL = (location.host + location.pathname).replace(/admin\/.*$/, '') + 'verify.html';
 function verifyQr(code){
   if (!window.qrcode) return '';
   const q = qrcode(0, 'M'); q.addData(`https://${VERIFY_URL}?c=${code}`); q.make();
