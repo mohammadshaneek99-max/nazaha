@@ -4,6 +4,8 @@
 name: Android Play bundle
 
 on:
+  push:
+    branches: [release/android]
   workflow_dispatch:
   workflow_call:
 
