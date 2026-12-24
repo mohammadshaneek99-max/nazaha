@@ -58,4 +58,4 @@ jobs:
         working-directory: app
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
-        run: shorebird patch android --release-version latest --allow-asset-diffs --no-confirm
+        run: shorebird patch android --flavor full --release-version latest --allow-asset-diffs --no-confirm

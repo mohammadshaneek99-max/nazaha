@@ -1,0 +1,73 @@
+# Release bundle of the monitoring-only `play` flavor, kept as a run artifact. Nothing is sent to
+# Google Play: the owner downloads the bundle and uploads it in Play Console himself.
+# Signed when the upload-key secrets exist (store/google-play.md, "Upload key"); unsigned otherwise.
+name: Android Play bundle
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Check out
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Prepare the Flutter project
+        uses: ./.github/actions/flutter-project
+
+      - name: Load the upload key
+        id: key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::No upload key in the repository secrets: this bundle is unsigned and Play Console will refuse it."
+            echo "signing=unsigned" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          echo "NZ_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          echo "signing=signed" >> "$GITHUB_OUTPUT"
+
+      # Play accepts a version code once; the run number only grows.
+      - name: Build the bundle
+        env:
+          NZ_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          NZ_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          NZ_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: flutter build appbundle --release --flavor play --build-number=${{ github.run_number }}
+
+      - name: Check what the bundle declares
+        run: python3 tool/check_android_variant.py play
+
+      - name: Collect the bundle
+        env:
+          SIGNING: ${{ steps.key.outputs.signing }}
+        run: |
+          mkdir -p out
+          cp build/app/outputs/bundle/playRelease/app-play-release.aab out/nazaha-play.aab
+          if [ "$SIGNING" = signed ]; then
+            jarsigner -verify out/nazaha-play.aab | grep -q 'jar verified'
+          else
+            # Without an upload key Gradle signs with the runner's throwaway debug key.
+            zip -q -d out/nazaha-play.aab 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF'
+          fi
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nazaha-play-${{ steps.key.outputs.signing }}
+          path: app/out/nazaha-play.aab
+          if-no-files-found: error
