@@ -213,6 +213,8 @@
   .feed .when{color:var(--gray);font-size:12px;margin-inline-start:auto;white-space:nowrap}
   .feed a{color:var(--navy);text-decoration:none;font-weight:600}
   .link{color:var(--navy);cursor:pointer;text-decoration:none;font-weight:600}
+  .link.prev{font-size:12px;font-weight:400;text-decoration:underline;white-space:nowrap}
+  td .link.prev{display:block;width:fit-content;margin-top:2px}
   .link:hover{text-decoration:underline}
   /* Detail summary strip */
   .strip{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
@@ -689,6 +691,8 @@ async function sessionDetail(id){
 }
 // The student signed in on another phone shortly before the exam.
 // The student deleted the account; the record stays with the university.
+// The same university number had an earlier account that was deleted; its exam record is still there.
+const previousRecord = (id, fromSession=null) => id ? ` <span class="link prev" onclick="studentProfile('${id}', ${fromSession ? `'${fromSession}'` : 'null'})">له سجل سابق محذوف</span>` : '';
 const deletedChip = at => at ? ` <span class="chip red" style="font-size:11px"${at===true?'':` title="حذف حسابه ${fmtFull(at)}"`}>حساب محذوف</span>` : '';
 const newPhoneChip = x => x.new_phone ? ' <span class="chip amber" style="font-size:11px">جوال جديد</span>' : '';
 const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','unexpected_shutdown'].includes(s)?0
@@ -726,7 +730,7 @@ async function studentProfile(id, fromSession=null){
     return `<div class="appeal"><div style="display:flex;gap:8px;align-items:center"><b>${esc(x.course_name||'')}</b><span class="chip ${stt[1]}" style="margin-inline-start:auto">${stt[0]}</span></div>
       <div class="txt">${esc(x.text)}</div>${x.decision_note?`<div class="ev">قرار: ${esc(x.decision_note)}</div>`:''}<div class="ev">${fmtTime(x.created_at)}</div></div>`; }).join('');
   const back = fromSession ? `<button class="btn ghost" onclick="sessionDetail('${fromSession}')">رجوع للجلسة</button>` : page==='students' ? `<button class="btn ghost" onclick="students()">رجوع للطلاب</button>` : `<button class="btn ghost" onclick="go(page)">رجوع</button>`;
-  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}${deletedChip(a.deleted_at)}`, (isAdmin && !a.deleted_at ? `<button class="btn ghost" onclick="setStudentActive('${a.id}', ${!a.active}, ${fromSession ? `'${fromSession}'` : 'null'})">${a.active ? 'إيقاف الطالب' : 'إعادة تفعيل الطالب'}</button>` : '') + back) + `
+  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}${deletedChip(a.deleted_at)}${previousRecord(a.previous_record, fromSession)}`, (isAdmin && !a.deleted_at ? `<button class="btn ghost" onclick="setStudentActive('${a.id}', ${!a.active}, ${fromSession ? `'${fromSession}'` : 'null'})">${a.active ? 'إيقاف الطالب' : 'إعادة تفعيل الطالب'}</button>` : '') + back) + `
     <div class="grid2" style="align-items:start">
       <div class="card"><h2>الحساب</h2><dl class="kv">
         <dt>الرقم الجامعي</dt><dd class="num">${esc(a.university_number||'—')}</dd>
@@ -971,7 +975,7 @@ async function studentRows(offset=stu.offset, usesCodes=studentCodes){
   try {
     const r = await api('nz_admin_find_students', {...studentArgs(), p_limit:PAGE, p_offset:offset});
     const rows = r.rows.map(s => `<tr>
-      <td><span class="link" onclick="studentProfile('${s.id}')">${esc(s.full_name)}</span>${deletedChip(s.deleted_at)}</td><td class="muted num">${esc(s.university_number)}</td><td class="muted">${esc(s.faculty || '—')}</td>
+      <td><span class="link" onclick="studentProfile('${s.id}')">${esc(s.full_name)}</span>${deletedChip(s.deleted_at)}${previousRecord(s.previous_record)}</td><td class="muted num">${esc(s.university_number)}</td><td class="muted">${esc(s.faculty || '—')}</td>
       <td>${s.deleted_at?'':signedInChip(s.signed_in)}${s.active?'':' <span class="chip red">موقوف</span>'}</td>
       <td>${s.medical_note?`<span class="chip amber" title="${esc(s.medical_note)}">استثناء طبي</span>`:''}</td>
       <td style="white-space:nowrap"><button class="btn ghost sm" onclick="studentProfile('${s.id}')">الملف</button>
