@@ -1,4 +1,5 @@
 // Golden screenshots, generated in CI and pushed to the `screenshots` branch.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:nazaha/config.dart';
+import 'package:nazaha/core/ble.dart';
 import 'package:nazaha/core/device_radar.dart';
 import 'package:nazaha/core/lock_bridge.dart';
 import 'package:nazaha/core/proctor_controller.dart';
@@ -329,7 +331,7 @@ void main() {
         'ends_at': DateTime.now().add(const Duration(minutes: 50)).toUtc().toIso8601String(), 'ble_code': 1, 'duration_min': 120,
       }, {'seat': 'B12', 'ble_id': 3, 'state': 'finished'})
       ..phase = StudentPhase.ended;
-    await _shot(t, StudentHome(controller: c), '16_student_released');
+    await _shot(t, StudentHome(controller: c), '20_student_released');
   });
 
   // Past the first run, with a low battery and both permissions refused.
@@ -340,9 +342,11 @@ void main() {
     const permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
     m.setMockMethodCallHandler(storage, (call) async => call.method == 'read' ? '1' : null);
     m.setMockMethodCallHandler(permissions, (call) async => PermissionStatus.denied.index);
+    // The Bluetooth plugin has no implementation under test and fails once, in the background, when first touched.
+    runZonedGuarded(() => BleService.instance.radioOff, (_, __) {});
     try {
-      await _shot(t, StudentHome(controller: StudentController(onSignedOut: () {})..battery = 12), '17_student_warnings');
-      await _shot(t, StudentHome(controller: StudentController(onSignedOut: () {})..battery = 12), '17b_student_warnings_large_text',
+      await _shot(t, StudentHome(controller: StudentController(onSignedOut: () {})..battery = 12), '21_student_warnings');
+      await _shot(t, StudentHome(controller: StudentController(onSignedOut: () {})..battery = 12), '21b_student_warnings_large_text',
           textScale: 1.3);
     } finally {
       m.setMockMethodCallHandler(storage, (call) async => null);
@@ -380,8 +384,8 @@ void main() {
               recorded: {'reason': 'exit_attempt', 'at': '2026-12-14T08:15:00Z', 'decided_at': '2026-12-14T08:16:00Z', 'note': null}),
           exam('s1', 'مختبر فحص المواد', '09'),
         ];
-    await _shot(t, RecordScreen(load: load), '18_record');
-    await _shot(t, RecordScreen(load: load), '18b_record_large_text', textScale: 1.3);
-    await _shot(t, RecordScreen(load: load), '19_record_appeal', act: () => t.tap(find.text('اعتراض على المخالفة')));
+    await _shot(t, RecordScreen(load: load), '22_record');
+    await _shot(t, RecordScreen(load: load), '22b_record_large_text', textScale: 1.3);
+    await _shot(t, RecordScreen(load: load), '23_record_appeal', act: () => t.tap(find.text('اعتراض على المخالفة')));
   });
 }
