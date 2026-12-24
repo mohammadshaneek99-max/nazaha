@@ -64,35 +64,22 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
+    return _ButtonFrame(
       onTap: busy ? null : onPressed,
-      child: Container(
-        height: 56,
-        width: double.infinity,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 8))],
-        ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
-          child: busy
-              ? SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white, semanticsLabel: label),
-                )
-              : Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (icon != null) ...[Icon(icon, size: 20, color: Colors.white), const SizedBox(width: 8)],
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
-                    ),
-                  ),
-                ]),
-        ),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 8))],
+      ),
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 180),
+        child: busy
+            ? SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white, semanticsLabel: label),
+              )
+            : _ButtonLabel(label, icon: icon, color: Colors.white, weight: FontWeight.w700),
       ),
     );
   }
@@ -108,30 +95,61 @@ class SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
+    return _ButtonFrame(
       onTap: busy ? null : onPressed,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color == Nz.ink ? Nz.border : color),
+      ),
+      child: busy
+          ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: label))
+          : _ButtonLabel(label, icon: icon, color: color, weight: FontWeight.w600),
+    );
+  }
+}
+
+/// The full-width, 56-point tap area both buttons share.
+class _ButtonFrame extends StatelessWidget {
+  final VoidCallback? onTap;
+  final BoxDecoration decoration;
+  final Widget child;
+  const _ButtonFrame({required this.onTap, required this.decoration, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
       child: Container(
         height: 56,
         width: double.infinity,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color == Nz.ink ? Nz.border : color),
-        ),
-        child: busy
-            ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: label))
-            : Row(mainAxisSize: MainAxisSize.min, children: [
-                if (icon != null) ...[Icon(icon, size: 20, color: color), const SizedBox(width: 8)],
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w600)),
-                  ),
-                ),
-              ]),
+        decoration: decoration,
+        child: child,
       ),
     );
+  }
+}
+
+/// Icon and text of a button; a long text shrinks to fit instead of wrapping.
+class _ButtonLabel extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final Color color;
+  final FontWeight weight;
+  const _ButtonLabel(this.label, {required this.icon, required this.color, required this.weight});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      if (icon != null) ...[Icon(icon, size: 20, color: color), const SizedBox(width: 8)],
+      Flexible(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, style: TextStyle(color: color, fontSize: 16, fontWeight: weight)),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -230,7 +248,7 @@ class FadeSlideIn extends StatelessWidget {
 }
 
 void showError(BuildContext context, Object e) {
-  showInfo(context, e is ApiError ? e.message : 'حدث خطأ، حاول مرة أخرى');
+  showInfo(context, e is ApiError ? e.message : errorText('NZ_UNKNOWN'));
 }
 
 void showInfo(BuildContext context, String msg) {
