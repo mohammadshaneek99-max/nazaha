@@ -40,7 +40,7 @@ begin
     r := public.nz_email_code_request(' 20210001@ZZ46A.test ', '203.0.113.1');
     c1 := r->>'code';
     if (r->>'send')::boolean is not true or c1 !~ '^\d{6}$' or r->>'to' <> '20210001@zz46a.test'
-       or r->>'university' <> 'جامعة أ' or (r->>'minutes')::int <> 10 then raise exception 'request: %', r; end if;
+       or (r->>'minutes')::int <> 10 then raise exception 'request: %', r; end if;
     if exists (select 1 from nazaha.email_codes where code_hash = c1 or code_hash like '%' || c1 || '%' or email_hash like '%@%') then raise exception 'code or address stored in the clear'; end if;
     if exists (select 1 from nazaha.login_attempts where key like '%zz46a%') then raise exception 'address kept in the attempts log'; end if;
     if (select expires_at - created_at from nazaha.email_codes) <> interval '10 minutes' then raise exception 'expiry is not ten minutes'; end if;

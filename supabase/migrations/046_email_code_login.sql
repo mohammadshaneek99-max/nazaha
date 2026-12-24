@@ -128,8 +128,7 @@ begin
   if p.action is null then return jsonb_build_object('send', false); end if;
   insert into nazaha.email_codes(email_hash, code_hash, expires_at)
   values (nazaha.email_hash(v_email), v_hash, now() + interval '10 minutes');
-  return jsonb_build_object('send', true, 'to', v_email, 'code', v_code, 'minutes', 10,
-    'university', (select name from nazaha.institutions where id = p.institution_id));
+  return jsonb_build_object('send', true, 'to', v_email, 'code', v_code, 'minutes', 10);
 end $$;
 revoke all on function public.nz_email_code_request(text, text) from public, anon, authenticated;
 grant execute on function public.nz_email_code_request(text, text) to service_role;
