@@ -11,9 +11,10 @@ class LockBridge {
 
   static const _ch = MethodChannel('nazaha/lock');
 
-  Future<T?> _call<T>(String m, [dynamic args]) async {
+  /// A platform without the method, or one that fails it, answers null; callers choose the fallback.
+  Future<T?> _call<T>(String method, [Map<String, Object?>? args]) async {
     try {
-      return await _ch.invokeMethod<T>(m, args);
+      return await _ch.invokeMethod<T>(method, args);
     } on MissingPluginException {
       return null;
     } on PlatformException {
@@ -64,11 +65,10 @@ class LockBridge {
   /// Arms the leave-app bell only once the exam has started, not at check-in.
   Future<void> setRunning(bool v) => _call('setRunning', {'value': v});
 
-  /// Plays on the alarm channel, so it is audible in silent mode.
+  /// Plays the proctor's chime on the alarm channel, so it is audible in silent mode.
   /// [quiet] vibrates without the sound. [network] uses the pattern for a lost connection,
   /// so the proctor can tell it from a student's alert without looking.
-  Future<void> ring({String sound = 'doctor_chime', bool quiet = false, bool network = false}) =>
-      _call('ring', {'sound': sound, 'quiet': quiet, 'network': network});
+  Future<void> ring({bool quiet = false, bool network = false}) => _call('ring', {'quiet': quiet, 'network': network});
 
   Future<void> notify(String title, String body) => _call('notify', {'title': title, 'body': body});
 
