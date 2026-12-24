@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src https://bzzpanwrwcxgjtainpwn.supabase.co https://login.microsoftonline.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>نزاهة — لوحة الجامعة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Vendored qrcode-generator 1.4.4 (MIT): no third-party script runs on the admin page. -->
+<script src="qrcode.js"></script>
+<style>
+  :root{--navy:#1B2A4A;--green:#1F8A4C;--red:#C62828;--amber:#B26A00;--border:#E3E6EB;--surface:#F7F8FA;--ink:#111827;--muted:#6B7280;--gray:#9CA3AF}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink);background:#fff;font-size:14px}
+  button,input,select,textarea{font-family:inherit;font-size:14px}
+  .hidden{display:none!important}
+  /* Sign-in */
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--surface)}
+  .login-card{width:360px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:32px}
+  .brand{display:flex;align-items:center;gap:8px;color:var(--navy);font-weight:700;font-size:18px}
+  .brand svg{width:22px;height:22px}
+  /* Layout */
+  #app{display:flex;min-height:100vh}
+  aside{width:220px;border-left:1px solid var(--border);padding:20px 12px;display:flex;flex-direction:column;gap:4px;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto}
+  aside .brand{padding:0 8px 18px}
+  .nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--muted);cursor:pointer;border:0;background:none;text-align:right;width:100%}
+  .nav:hover{background:var(--surface)}
+  .nav.active{background:var(--surface);color:var(--ink);font-weight:600}
+  .nav svg{width:18px;height:18px;flex-shrink:0}
+  #apCount{margin-inline-start:auto}
+  aside .foot{margin-top:auto;padding:12px 8px;color:var(--gray);font-size:12px}
+  main{flex:1;padding:28px 36px;min-width:0}
+  #demoBar{background:#FFF7E6;border:1px solid #EFD7AE;color:#7A4A00;border-radius:8px;padding:10px 14px;margin-bottom:18px;font-size:13px}
+  .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap}
+  h1{font-size:22px;margin:0}
+  .sub{color:var(--muted);margin-top:4px}
+  /* Components */
+  .btn{height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--navy);background:var(--navy);color:#fff;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:#fff;color:var(--ink);border-color:var(--border)}
+  .btn.danger{background:#fff;color:var(--red);border-color:var(--red)}
+  .btn.sm{height:32px;padding:0 10px;font-size:13px;font-weight:500}
+  input,select,textarea{height:40px;border:1px solid var(--border);border-radius:8px;padding:0 12px;width:100%;background:#fff}
+  textarea{height:auto;padding:8px 12px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--navy)}
+  label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+  table{width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  th{background:var(--surface);font-weight:600;color:var(--muted);font-size:13px;text-align:right;padding:10px 14px;border-bottom:1px solid var(--border)}
+  td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  td.muted,.muted{color:var(--muted)}
+  .num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+  td.num,.kpi b.num{text-align:right}
+  .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;border:1px solid var(--border);color:var(--muted)}
+  .chip.green{color:var(--green);border-color:#BFE3CD}
+  .chip.red{color:var(--red);border-color:#F2C4C4}
+  .chip.amber{color:var(--amber);border-color:#EFD7AE}
+  .switch{position:relative;width:38px;height:22px;display:inline-block}
+  .switch input{position:absolute;opacity:0;width:100%;height:100%}
+  .switch input:focus-visible+span{outline:2px solid var(--navy);outline-offset:2px}
+  .switch span{position:absolute;inset:0;background:#D1D5DB;border-radius:999px;cursor:pointer;transition:.15s}
+  .switch span:after{content:"";position:absolute;width:16px;height:16px;top:3px;right:3px;background:#fff;border-radius:50%;transition:.15s}
+  .switch input:checked+span{background:var(--navy)}
+  .switch input:checked+span:after{right:19px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+  .kpi{border:1px solid var(--border);border-radius:8px;padding:16px}
+  .kpi b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+  .kpi span{color:var(--muted);font-size:13px}
+  .empty{padding:40px;text-align:center;color:var(--gray);border:1px dashed var(--border);border-radius:8px}
+  .toolbar{display:flex;gap:8px;margin-bottom:14px}
+  .toolbar input{max-width:280px}
+  /* Dialog */
+  dialog{border:0;border-radius:12px;padding:0;width:440px;max-width:92vw}
+  dialog::backdrop{background:rgba(17,24,39,.35)}
+  .dlg{padding:24px}
+  .dlg h3{margin:0 0 4px;font-size:18px}
+  .dlg .actions{display:flex;gap:8px;justify-content:flex-start;margin-top:20px}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.2s;pointer-events:none}
+  #toast.show{opacity:1}
+  .err{color:var(--red);font-size:13px;margin-top:10px;min-height:18px}
+  /* Two-factor */
+  .otp{letter-spacing:.5em;text-align:center;font-size:20px;font-variant-numeric:tabular-nums;direction:ltr}
+  .setup{max-width:520px}
+  .setup ol{padding-right:18px;line-height:1.9;color:var(--ink)}
+  .qrbox{display:flex;gap:20px;align-items:center;border:1px solid var(--border);border-radius:12px;padding:18px;margin:16px 0}
+  .qrbox #qr{width:168px;height:168px;flex-shrink:0}
+  .qrbox #qr svg{width:100%;height:100%}
+  .secret{font-family:ui-monospace,Menlo,monospace;direction:ltr;word-break:break-all;background:var(--surface);border-radius:6px;padding:8px 10px;font-size:13px}
+  /* Reports */
+  .range{display:flex;gap:8px;align-items:end;margin-bottom:18px;flex-wrap:wrap}
+  .range label{margin:0 0 4px}
+  .range input{width:160px}
+  .kpis.six{grid-template-columns:repeat(6,1fr)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+  .grid2 h2,.block h2{font-size:15px;margin:0 0 10px}
+  .block{margin-bottom:24px}
+  .bar{height:8px;background:var(--surface);border-radius:4px;overflow:hidden;min-width:80px}
+  .bar i{display:block;height:100%;background:var(--red)}
+  .days{display:flex;align-items:flex-end;gap:4px;height:120px;border-bottom:1px solid var(--border);padding-top:8px}
+  .days div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;min-width:0}
+  .days span.b{width:100%;max-width:28px;background:var(--navy);border-radius:3px 3px 0 0}
+  .days span.v{width:100%;max-width:28px;background:var(--red);border-radius:3px 3px 0 0}
+  .days small{font-size:10px;color:var(--gray);direction:ltr}
+  .legend{display:flex;gap:14px;color:var(--muted);font-size:12px;margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-left:4px;vertical-align:-1px}
+  /* Printable exam record */
+  #print{display:none}
+  @media print{
+    @page{size:A4;margin:14mm}
+    body>*:not(#print){display:none!important}
+    #print{display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:"IBM Plex Sans Arabic",sans-serif;color:#000;font-size:11.5pt}
+  }
+  .rec h1{font-size:17pt;text-align:center;margin:0}
+  .rec .inst{text-align:center;font-size:12pt;margin-bottom:2px}
+  .rec .no{text-align:center;color:#444;font-size:10pt;margin-bottom:12px}
+  .rec h2{font-size:12pt;background:#E9ECEF;padding:4px 8px;margin:14px 0 6px}
+  .rec table{border:1px solid #999;border-radius:0;font-size:10pt}
+  .rec th,.rec td{border:1px solid #999;padding:4px 6px;color:#000}
+  .rec th{background:#F3F4F6}
+  .rec .meta td:nth-child(odd){background:#F3F4F6;font-weight:600;width:18%}
+  .rec .sum{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid #999}
+  .rec .sum div{padding:6px;text-align:center;border-left:1px solid #999}
+  .rec .sum div:last-child{border-left:0}
+  .rec .sum b{display:block;font-size:15pt}
+  .rec .sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:26px}
+  .rec .sign div{border-top:1px solid #000;padding-top:4px;text-align:center;font-size:10pt}
+  .rec .foot{margin-top:16px;font-size:8.5pt;color:#555;text-align:center}
+  .rec .red{font-weight:700}
+  .rec .verify{display:flex;gap:14px;align-items:center;border:1px solid #999;padding:8px 10px;margin-top:14px;font-size:9.5pt}
+  .rec .vq svg{width:86px;height:86px;display:block}
+  /* Appeals */
+  .appeal{border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:14px;background:#fff}
+  .appeal .txt{background:var(--surface);border-radius:8px;padding:10px 12px;margin:10px 0;white-space:pre-wrap}
+  .appeal .ev{font-size:12.5px;color:var(--muted);margin:2px 0}
+  /* Wall display */
+  #wall{position:fixed;inset:0;z-index:50;background:#0B1530;color:#fff;padding:28px 36px;overflow:auto;display:none}
+  #wall.on{display:block}
+  #wall h1{font-size:30px;margin:0 0 4px} #wall .sub{color:#9FB0D6;margin-bottom:22px}
+  #wall .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+  #wall .tile{background:#14224A;border-radius:14px;padding:18px;border:2px solid transparent}
+  #wall .tile.red{border-color:#F04438;animation:wallPulse 1.6s ease-in-out infinite}
+  #wall .tile b{font-size:20px;display:block} #wall .tile .h{color:#9FB0D6;font-size:14px}
+  #wall .big{display:flex;gap:22px;margin-top:14px} #wall .big div{font-size:13px;color:#9FB0D6} #wall .big strong{display:block;font-size:28px;color:#fff}
+  #wall .big .r strong{color:#FF6B5E}
+  #wall .x{position:fixed;top:18px;left:22px;background:#fff2;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+  @keyframes wallPulse{50%{box-shadow:0 0 0 6px #F0443833}}
+  @media (prefers-reduced-motion:reduce){#wall .tile.red{animation:none}}
+  .kpis.four{grid-template-columns:repeat(4,1fr)}
+  .kpi.alert b{color:var(--red)}
+  .kpi .delta{font-size:12px;color:var(--muted);margin-top:2px}
+  .kpi.primary{border-width:2px}
+  .kpi.primary b{font-size:32px}
+  h2.sec{font-size:15px;font-weight:700;margin:24px 0 12px}
+  /* Live session cards */
+  .live{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:26px}
+  .lc{border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:.12s;background:#fff;text-align:right}
+  .lc:hover{border-color:var(--navy);box-shadow:0 2px 10px rgba(17,24,39,.06)}
+  .lc.red{border-color:#F2C4C4;background:#FEFBFB}
+  .lc .t{display:flex;align-items:start;justify-content:space-between;gap:8px}
+  .lc .t b{font-size:15px}
+  .lc .meta{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .lc .prog{height:5px;background:var(--surface);border-radius:3px;overflow:hidden;margin:12px 0 10px}
+  .lc .prog i{display:block;height:100%;background:var(--navy)}
+  .split{display:flex;gap:4px;border-radius:6px;overflow:hidden;height:30px;margin-top:4px}
+  .split span{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;min-width:28px;font-variant-numeric:tabular-nums}
+  .split .s-red{background:var(--red)} .split .s-amber{background:var(--amber)} .split .s-grey{background:var(--gray)} .split .s-ok{background:var(--green)}
+  .split .z{background:var(--surface);color:var(--gray);flex:1}
+  /* Feed */
+  .feed{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .feed .row{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);font-size:13.5px}
+  .feed .row:last-child{border-bottom:0}
+  .feed .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .feed .dot.red{background:var(--red)} .feed .dot.amber{background:var(--amber)} .feed .dot.navy{background:var(--navy)}
+  .feed .when{color:var(--gray);font-size:12px;margin-inline-start:auto;white-space:nowrap}
+  .feed a{color:var(--navy);text-decoration:none;font-weight:600}
+  .link{color:var(--navy);cursor:pointer;text-decoration:none;font-weight:600}
+  .link:hover{text-decoration:underline}
+  /* Detail summary strip */
+  .strip{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .pill{border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:13px;display:flex;gap:6px;align-items:center}
+  .pill b{font-variant-numeric:tabular-nums}
+  .pill.red{border-color:#F2C4C4;color:var(--red)} .pill.amber{border-color:#EFD7AE;color:var(--amber)} .pill.green{border-color:#BFE3CD;color:var(--green)}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .seg button{height:34px;padding:0 14px;border:0;background:#fff;color:var(--muted);cursor:pointer;font-size:13px;border-inline-start:1px solid var(--border)}
+  .seg button:first-child{border-inline-start:0}
+  .seg button.on{background:var(--navy);color:#fff}
+  .age{font-size:12px} .age.old{color:var(--red)} .age.mid{color:var(--amber)}
+  .tl{border-inline-start:2px solid var(--border);margin-inline-start:8px;padding-inline-start:16px}
+  .tl .e{position:relative;padding:7px 0;font-size:13px}
+  .tl .e:before{content:"";position:absolute;inset-inline-start:-21px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--gray)}
+  .tl .e.red:before{background:var(--red)} .tl .e.amber:before{background:var(--amber)} .tl .e.navy:before{background:var(--navy)}
+  .tl .e .ct{color:var(--gray);font-size:11.5px;display:inline-block;margin-inline-end:8px}
+  .card{border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  .card h2{font-size:14px;margin:0 0 12px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13.5px}
+  .kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+  @media screen and (max-width:800px){
+    aside{width:64px}.nav span,aside .brand span,#meName{display:none}aside .foot{padding:12px 0;font-size:11px;text-align:center}
+    .nav{position:relative}#apCount{position:absolute;top:0;left:0;padding:0 5px;background:#fff}
+    main{padding:20px}.kpis,.kpis.six,.kpis.four,.grid2{grid-template-columns:minmax(0,1fr)}.live{grid-template-columns:1fr}
+    #main table{display:block;overflow-x:auto;white-space:nowrap}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 10l8-6 8 6v9a1 1 0 01-1 1h-5v-6h-4v6H5a1 1 0 01-1-1z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.3-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 9L12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v5c3 2.5 8 2.5 11 0v-5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></symbol>
+  <symbol id="i-log" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h6M9 15h6"/></symbol>
+</svg>
+
+<!-- ============ Sign-in ============ -->
+<section id="login" class="hidden">
+  <form class="login-card" id="loginForm">
+    <div class="brand"><svg><use href="#i-shield"/></svg><span>نزاهة</span></div>
+    <p class="muted" style="margin:6px 0 20px">لوحة الجامعة</p>
+    <button type="button" class="btn" style="width:100%;justify-content:center" id="lMs">دخول بحساب Microsoft الجامعي</button>
+    <p class="muted" style="font-size:12px;margin:8px 0 14px;text-align:center">للمدراء ومسؤولي الكليات وصاحب النظام. أو ادخل بكلمة السر:</p>
+    <label for="lInst">رمز الجامعة</label>
+    <input id="lInst" value="hu" autocomplete="organization">
+    <label for="lId">البريد أو الرقم</label>
+    <input id="lId" autocomplete="username" required>
+    <label for="lPw">كلمة المرور</label>
+    <input id="lPw" type="password" autocomplete="current-password" required>
+    <div id="lOtpWrap" class="hidden">
+      <label for="lOtp">رمز التحقق من تطبيق المصادقة</label>
+      <input id="lOtp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+    </div>
+    <div class="err" id="lErr"></div>
+    <button class="btn" style="width:100%;justify-content:center;margin-top:8px" id="lBtn">دخول</button>
+    <div id="lDemoWrap" class="hidden">
+    <button type="button" class="btn ghost" style="width:100%;justify-content:center;margin-top:10px" id="lDemo">تجربة سريعة: دخول بدون كلمة سر</button>
+    <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">التجربة على بيانات وهمية وللعرض فقط</p>
+    </div>
+  </form>
+</section>
+
+<!-- ============ Console ============ -->
+<div id="app" class="hidden">
+  <aside>
+    <div class="brand"><svg><use href="#i-shield"/></svg><span>نزاهة</span></div>
+    <button class="nav hidden" data-page="owner"><svg><use href="#i-chart"/></svg><span>لوحة المالك</span></button>
+    <button class="nav" data-page="overview"><svg><use href="#i-home"/></svg><span>الرئيسية</span></button>
+    <button class="nav" data-page="proctors"><svg><use href="#i-users"/></svg><span>المراقبون</span></button>
+    <button class="nav" data-page="devices"><svg><use href="#i-phone"/></svg><span>الأجهزة</span></button>
+    <button class="nav" data-page="exams"><svg><use href="#i-cal"/></svg><span>الامتحانات</span></button>
+    <button class="nav" data-page="students"><svg><use href="#i-cap"/></svg><span>الطلاب</span></button>
+    <button class="nav" data-page="sessions"><svg><use href="#i-list"/></svg><span>الجلسات والمحاضر</span></button>
+    <button class="nav" data-page="appeals"><svg><use href="#i-log"/></svg><span>الاعتراضات</span><b id="apCount" class="chip red hidden"></b></button>
+    <button class="nav" data-page="reports"><svg><use href="#i-chart"/></svg><span>التقارير</span></button>
+    <button class="nav" data-page="billing"><svg><use href="#i-chart"/></svg><span>الفواتير والدفعات</span></button>
+    <button class="nav" data-page="log"><svg><use href="#i-log"/></svg><span>السجل</span></button>
+    <div class="foot"><div id="meName"></div><a href="#" id="logout" style="color:var(--muted)">تسجيل الخروج</a></div>
+  </aside>
+  <main><div id="demoBar" class="hidden">نسخة تجريبية على بيانات وهمية: بتقدر تشوف وتطبع كل إشي، بس ما بتقدر تعدّل.</div><div id="main"></div></main>
+</div>
+
+<dialog id="dlg"><form method="dialog" class="dlg" id="dlgBody"></form></dialog>
+<div id="toast"></div>
+<div id="print"></div>
+<div id="wall"></div>
+
+<script>
+// ===================== Config =====================
+const CFG = {
+  url: 'https://bzzpanwrwcxgjtainpwn.supabase.co',
+  key: 'sb_publishable_K8YPHAg4TvQguB7V8s_tSg_DEQ5eZX0',
+};
+const ERR = {
+  NZ_USE_UNIVERSITY_LOGIN:'طلاب جامعتك بيدخلوا بحسابهم الجامعي، ما بيحتاجوا أكواد', NZ_IN_EXAM:'الطالب بامتحان هلأ. استنى لحد ما يخلص',
+  NZ_BAD_LOGIN:'البيانات غير صحيحة', NZ_RATE:'محاولات كثيرة، حاول بعد 15 دقيقة', NZ_AUTH:'انتهت الجلسة',
+  NZ_FORBIDDEN:'هذه اللوحة للمدراء ومسؤولي الكليات فقط', NZ_OWNER_EXPIRED:'انتهت جلسة المالك. ادخل من جديد بحساب Microsoft.', NZ_NEEDS_ACTIVATION:'ما في كلمة سر لهذا الحساب. ادخل بحساب Microsoft', NZ_WEAK_PASSWORD:'كلمة المرور 8 أحرف على الأقل', NZ_NOT_FOUND:'غير موجود',
+  NZ_BAD_DURATION:'المدة بين 5 و 480 دقيقة', NZ_SELF_LOCKOUT:'لا يمكنك إيقاف حسابك', NZ_NETWORK:'تعذّر الاتصال',
+  NZ_OTP_REQUIRED:'أدخل رمز التحقق من تطبيق المصادقة', NZ_BAD_OTP:'رمز التحقق غير صحيح أو مستخدم من قبل',
+  NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)', NZ_DEMO_READONLY:'النسخة التجريبية للعرض فقط، ما بتقدر تعدّل فيها', NZ_FACULTY_REQUIRED:'اكتب الكلية لمسؤول الكلية', NZ_EMAIL_TAKEN:'هذا الإيميل مستخدم لحساب ثاني', NZ_DUPLICATE:'الرقم أو الإيميل مستخدم لحساب ثاني', NZ_CANNOT_VOID:'ما بتقدر تلغي فاتورة مدفوعة', NZ_NOT_ADMIN:'هذا الحساب مش مدير بنزاهة. اطلب من الإدارة تضيفك', NZ_APPEAL_DECIDED:'هذا الاعتراض انحسم من قبل', NZ_TENANT_TAKEN:'معرّف Microsoft هذا مربوط بجامعة ثانية', NZ_SESSION_ENDED:'الجلسة منتهية', NZ_IN_OTHER_SESSION:'الطالب داخل امتحان ثاني جارٍ', NZ_MS_TOKEN_INVALID:'ما قدرنا نتحقق من حساب Microsoft', NZ_MS_TENANT_UNKNOWN:'هذا الحساب مش من جامعة مشتركة بنزاهة', NZ_MS_FAILED:'ما زبط الدخول بحساب Microsoft', NZ_NUMBER_TAKEN:'هذا الرقم مستخدم لحساب ثاني', NZ_INVOICE_EXISTS:'في فاتورة صادرة بتغطي جزء من هالفترة. ألغيها أول أو غيّر الفترة', NZ_NOTHING_TO_BILL:'ما في طلاب قدّموا بهالفترة أو السعر صفر، فما في إشي ينحسب', NZ_CODE_TAKEN:'هذا الرمز مستخدم لجامعة ثانية', NZ_BAD_INPUT:'تأكد من البيانات المدخلة',
+};
+let token = sessionStorage.getItem('nz_admin_token');
+let ownerToken = sessionStorage.getItem('nz_owner_token');
+let me = JSON.parse(sessionStorage.getItem('nz_admin_me') || 'null');
+let page = 'overview';
+let timer = null;
+let view = 0;
+const DEAN_PAGES = ['sessions','appeals','reports'];
+
+// ===================== Helpers =====================
+const $ = (s, r=document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTime = iso => iso ? new Date(iso).toLocaleString('ar-JO', {hour:'numeric', minute:'2-digit', day:'numeric', month:'short', numberingSystem:'latn'}) : '—';
+const fmtDateInput = iso => { if(!iso) return ''; const d=new Date(iso); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2600); }
+
+// Each page takes a view number; a slow reply for a page the user already left is dropped.
+const enter = () => { clearInterval(timer); return ++view; };
+const paint = (v, html) => { if (v === view) $('#main').innerHTML = html; };
+
+async function rpc(fn, args={}) {
+  let res;
+  try {
+    res = await fetch(`${CFG.url}/rest/v1/rpc/${fn}`, {
+      method:'POST', headers:{apikey:CFG.key,'Content-Type':'application/json'}, body:JSON.stringify(args)});
+  } catch { throw new Error('NZ_NETWORK'); }
+  const txt = await res.text();
+  const data = txt ? JSON.parse(txt) : null;
+  if (!res.ok) {
+    const code = data?.message?.startsWith('NZ_') ? data.message : data?.code === '23505' ? 'NZ_DUPLICATE' : 'NZ_UNKNOWN';
+    if (code === 'NZ_AUTH' || code === 'NZ_DEVICE_REVOKED') { logout(ERR.NZ_AUTH); }
+    if (code === 'NZ_2FA_REQUIRED' && token) { setup2fa(); }
+    if (code === 'NZ_OTP_REQUIRED' && token) { askOtp(); }
+    throw new Error(code);
+  }
+  // Rate-limited functions return {"error": ...} so the failed attempt is committed.
+  if (typeof data?.error === 'string' && data.error.startsWith('NZ_')) throw new Error(data.error);
+  return data;
+}
+const api = (fn, args={}) => rpc(fn, {p_token: token, ...args});
+const errMsg = e => ERR[e.message] || 'حدث خطأ';
+
+// ===================== Sign-in =====================
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('#lBtn').disabled = true; $('#lErr').textContent = '';
+  try {
+    const otp = $('#lOtp').value.trim();
+    const r = await rpc('nz_login', {p_institution:$('#lInst').value.trim(), p_identifier:$('#lId').value.trim(),
+      p_password:$('#lPw').value, p_device:{platform:'web', model:navigator.userAgent.slice(0,100)},
+      ...(otp ? {p_otp: otp} : {})});
+    if (!['admin','dean'].includes(r.account.role)) { await rpc('nz_logout',{p_token:r.token}); throw new Error('NZ_FORBIDDEN'); }
+    token = r.token; me = r;
+    sessionStorage.setItem('nz_admin_token', token);
+    sessionStorage.setItem('nz_admin_me', JSON.stringify(r));
+    boot();
+  } catch(err) {
+    if (err.message === 'NZ_OTP_REQUIRED' || err.message === 'NZ_BAD_OTP') {
+      $('#lOtpWrap').classList.remove('hidden'); $('#lOtp').value = ''; $('#lOtp').focus();
+    }
+    $('#lErr').textContent = errMsg(err);
+  }
+  finally { $('#lBtn').disabled = false; }
+});
+function logout(reason=''){
+  if (token) rpc('nz_logout',{p_token:token}).catch(()=>{});
+  if (ownerToken) rpc('nz_owner_logout',{p_token:ownerToken}).catch(()=>{});
+  token=null; me=null; ownerToken=null; page='overview'; sessionStorage.clear();
+  paint(enter(), ''); $('#print').innerHTML = ''; $('#dlg').close(); wallOff();
+  $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+  $('#lOtpWrap').classList.add('hidden'); $('#lOtp').value = ''; $('#lPw').value = '';
+  $('#lErr').textContent = reason;
+}
+$('#logout').addEventListener('click', e => { e.preventDefault(); logout(); });
+$('#lDemo').addEventListener('click', async () => {
+  $('#lDemo').disabled = true; $('#lErr').textContent = '';
+  try {
+    const r = await rpc('nz_demo_admin_login', {p_device:{platform:'web', model:navigator.userAgent.slice(0,100)}});
+    token = r.token; me = {...r, demo:true};
+    sessionStorage.setItem('nz_admin_token', token);
+    sessionStorage.setItem('nz_admin_me', JSON.stringify(me));
+    page = 'sessions'; boot();
+  } catch(err) { $('#lErr').textContent = errMsg(err); }
+  finally { $('#lDemo').disabled = false; }
+});
+
+// ===================== Navigation =====================
+document.querySelectorAll('.nav').forEach(b => { b.title = $('span', b).textContent; b.addEventListener('click', () => go(b.dataset.page)); });
+function go(p){
+  page = p;
+  document.querySelectorAll('.nav').forEach(b => b.classList.toggle('active', b.dataset.page === p));
+  ({owner, overview, proctors, devices, exams, students, sessions, appeals, reports, billing, log})[p]();
+}
+async function boot(){
+  document.querySelectorAll('.nav').forEach(b => b.disabled = false);
+  if (!token && ownerToken) {
+    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+    $('#meName').textContent = me?.owner?.full_name || 'صاحب النظام';
+    document.querySelectorAll('.nav').forEach(b => b.classList.toggle('hidden', !['owner','billing'].includes(b.dataset.page)));
+    return go('owner');
+  }
+  if (!token) { $('#login').classList.remove('hidden'); return; }
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#meName').textContent = me?.account?.full_name || '';
+  const isDean = me?.account?.role === 'dean';
+  document.querySelectorAll('.nav').forEach(b => b.classList.toggle('hidden', b.dataset.page === 'owner' ? !ownerToken : isDean && !DEAN_PAGES.includes(b.dataset.page)));
+  if (isDean && !DEAN_PAGES.includes(page)) page = 'reports';
+  $('#demoBar').classList.toggle('hidden', !me?.demo);
+  try {
+    const st = await api('nz_admin_2fa_status');
+    if (!st.enabled) return setup2fa();
+  } catch { if (!token) return; }
+  refreshAppealCount();
+  go(page);
+}
+
+// ===================== Two-factor (mandatory for admins) =====================
+async function setup2fa(){
+  const v = enter();
+  document.querySelectorAll('.nav').forEach(b => { b.classList.remove('active'); b.disabled = true; });
+  paint(v, `<div class="setup">${header('تفعيل التحقق بخطوتين', 'حماية إضافية لحساب المدير. مطلوبة مرة واحدة قبل استخدام اللوحة')}
+    <ol>
+      <li>نزّل تطبيق مصادقة على جوالك، مثل <bdi>Google Authenticator</bdi> أو <bdi>Microsoft Authenticator</bdi></li>
+      <li>امسح الرمز بالتطبيق، أو أدخل المفتاح يدوياً.</li>
+      <li>اكتب الرمز المكوّن من 6 أرقام اللي بيطلع بالتطبيق.</li>
+    </ol>
+    <div class="qrbox"><div id="qr"></div><div style="min-width:0"><div class="muted" style="margin-bottom:6px">المفتاح اليدوي</div><div class="secret" id="sec">…</div></div></div>
+    <label>رمز التحقق</label>
+    <input id="tCode" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="max-width:220px">
+    <div class="err" id="tErr"></div>
+    <button class="btn" id="tBtn" style="margin-top:6px">تفعيل</button></div>`);
+  try {
+    const r = await api('nz_admin_2fa_setup');
+    if (v !== view) return;
+    $('#sec').textContent = r.secret.replace(/(.{4})/g, '$1 ').trim();
+    if (window.qrcode) {
+      const q = qrcode(0, 'M'); q.addData(r.uri); q.make();
+      $('#qr').innerHTML = q.createSvgTag({cellSize: 4, margin: 0, scalable: true});
+    } else $('#qr').innerHTML = '<div class="muted" style="padding-top:60px;text-align:center">أدخل المفتاح يدوياً</div>';
+  } catch(e) { if (v !== view) return; $('#tErr').textContent = errMsg(e); }
+  $('#tBtn').onclick = async () => {
+    $('#tBtn').disabled = true; $('#tErr').textContent = '';
+    try {
+      await api('nz_admin_2fa_enable', {p_code: $('#tCode').value.trim()});
+      toast('تم تفعيل التحقق بخطوتين');
+      boot();
+    } catch(e) { if (v === view) { $('#tErr').textContent = errMsg(e); $('#tBtn').disabled = false; } }
+  };
+}
+// Filters the rows of the table that follows, among what the page already loaded.
+const plainText = t => String(t ?? '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[\u064B-\u0652\u0640]/g, '')
+  .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const filterBox = hint => `<input class="filter" type="search" placeholder="${hint}" style="max-width:320px;margin-bottom:12px" oninput="filterRows(this)">`;
+function filterRows(box){
+  const words = plainText(box.value).split(/\s+/).filter(Boolean);
+  let table = box.nextElementSibling; while (table && table.tagName !== 'TABLE') table = table.nextElementSibling;
+  if (!table) return;
+  for (const tr of table.tBodies[0].rows) { const t = plainText(tr.textContent); tr.hidden = !words.every(w => t.includes(w)); }
+}
+const header = (t, sub, action='') => `<div class="head"><div><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div style="display:flex;gap:8px">${action}</div></div>`;
+
+// ===================== Overview =====================
+let serverSkew = 0; // server_now - client now, ms
+const ago = iso => {
+  if (!iso) return '—';
+  const s = Math.max(0, Math.round((Date.now() + serverSkew - new Date(iso).getTime())/1000));
+  if (s < 60) return 'قبل ثوانٍ'; if (s < 3600) return `قبل ${Math.floor(s/60)} د`;
+  if (s < 86400) return `قبل ${Math.floor(s/3600)} س`; return `قبل ${Math.floor(s/86400)} يوم`;
+};
+const EVFEED = {exit_attempt:['طلع من التطبيق','red'],screen_opened:['فتح جواله','red'],boot_unlocked:['شغّل جواله بدون حجز','red'],
+  lock_failed:['فشل القفل','red'],shutdown:['طفّى جواله','red'],sweep_detected:['رُصد جهاز قريب','red'],power_request:['طلب إطفاء الجهاز','amber'],
+  decision_violation:['سُجّلت مخالفة','red'],decision_excuse:['قُبل عذر','navy'],decision_clear_violation:['أُلغيت مخالفة','navy'],
+  decision_release:['أُخرج من الامتحان','navy'],decision_reactivate:['أُعيد تفعيله','navy'],decision_approve_power:['وافق على الإطفاء','navy'],decision_deny_power:['رفض الإطفاء','navy'],decision_checked:['شيّك عليه المراقب','navy']};
+function liveCard(s){
+  const tot = s.students || 0;
+  const now = Date.now() + serverSkew;
+  let prog = 0, timeTxt = 'تحضير';
+  if (s.status === 'running' && s.started_at && s.ends_at) {
+    const a = new Date(s.started_at).getTime(), b = new Date(s.ends_at).getTime();
+    prog = Math.min(100, Math.max(0, (now - a)/(b - a)*100));
+    const left = Math.round((b - now)/60000);
+    timeTxt = left > 0 ? `باقي ${left} دقيقة` : 'انتهى الوقت';
+  }
+  const seg = (n, cls) => n > 0 ? `<span class="${cls}" style="flex:${n}">${n}</span>` : '';
+  const bar = tot ? `<div class="split">${seg(s.red,'s-red')}${seg(s.amber,'s-amber')}${seg(s.grey,'s-grey')}${seg(s.ok,'s-ok')}</div>`
+                  : '<div class="muted" style="font-size:12.5px;padding:6px 0">لا طلاب بعد</div>';
+  return `<button class="lc ${s.red>0?'red':''}" onclick="sessionDetail('${s.id}')">
+    <div class="t"><div><b>${esc(s.course_name || 'بدون اسم')}</b><div class="meta">${esc(s.hall_name || '—')} · ${esc(s.proctor || '')}${s.proctors>1?` <span class="num">+${s.proctors-1}</span>`:''}</div></div>
+      ${s.status==='running'?'<span class="chip green">جارٍ</span>':'<span class="chip">تحضير</span>'}</div>
+    <div class="meta" style="margin-top:8px">${timeTxt} · <span class="num">${tot}</span> طالب</div>
+    <div class="prog"><i style="width:${prog}%"></i></div>
+    ${bar}
+    ${s.red>0?`<div class="meta" style="color:var(--red);margin-top:8px">${s.red} يحتاج تدخّل الآن</div>`:''}
+  </button>`;
+}
+function weekChart(week){
+  if (!week.length) return '';
+  const max = Math.max(1, ...week.map(d => d.students));
+  const bars = week.map(d => {
+    const h = d.students/max*90, vh = d.violations/max*90;
+    const dd = new Date(d.day), lbl = dd.toLocaleDateString('ar-JO',{weekday:'short',numberingSystem:'latn'});
+    return `<div title="${d.day}: ${d.students} طالب، ${d.violations} مخالفة، ${d.sessions} جلسة">
+      <span class="b" style="height:${Math.max(d.students?3:0,h)}px"></span>${d.violations?`<span class="v" style="height:${Math.max(3,vh)}px"></span>`:''}
+      <small>${lbl}</small></div>`;
+  }).join('');
+  return `<div class="block"><h2>آخر 7 أيام</h2><div class="days">${bars}</div>
+    <div class="legend"><span><i style="background:var(--navy)"></i>طلاب مُراقَبون</span><span><i style="background:var(--red)"></i>مخالفات</span></div></div>`;
+}
+async function overview(){
+  const v = enter();
+  const render = async () => {
+    try {
+      const r = await api('nz_admin_overview');
+      serverSkew = new Date(r.server_now).getTime() - Date.now();
+      const t = r.today, totalStudents = r.running.reduce((a,s)=>a+(s.students||0),0);
+      const totalRed = r.running.reduce((a,s)=>a+(s.red||0),0);
+      const feed = r.recent.map(e => { const [lbl,lvl] = EVFEED[e.type] || [e.type,'navy'];
+        return `<div class="row"><span class="dot ${lvl}"></span>
+          <span>${esc(lbl)}${e.student?` — <span class="link" onclick="studentProfile('${e.student_id}')">${esc(e.student)}</span>`:''}
+          <span class="muted">${esc([e.course_name,e.hall_name].filter(Boolean).join(' · '))}</span>${e.actor?` <span class="muted">· ${esc(e.actor)}</span>`:''}</span>
+          <span class="when">${ago(e.at)}</span></div>`; }).join('');
+      paint(v, header('الرئيسية', 'تتحدث تلقائياً كل 10 ثوانٍ', `<button class="btn" onclick="wall()">شاشة العمادة</button>`) + `
+        ${r.security_test ? '<div class="empty" style="border-color:var(--red);color:var(--red);margin-bottom:14px">وضع الاختبار الأمني مفعّل على هذه الجامعة. لا تُعقد امتحانات رسمية قبل إطفائه.</div>' : ''}
+        <div class="kpis four">
+          <div class="kpi"><b>${r.running.length}</b><span>جلسة مفتوحة الآن</span></div>
+          <div class="kpi"><b>${totalStudents}</b><span>طالب داخل القاعات</span><div class="delta">${totalRed?`<span style="color:var(--red)">${totalRed} يحتاج تدخّل</span>`:'الكل سليم'}</div></div>
+          <div class="kpi ${t.violations?'alert':''}"><b>${t.violations}</b><span>مخالفة اليوم</span><div class="delta">${t.excused} عذر مقبول</div></div>
+          <div class="kpi"><b>${t.alerts}</b><span>تنبيه آلي اليوم</span><div class="delta">${t.students} طالب · ${t.sessions} جلسة</div></div>
+        </div>
+        <h2 style="font-size:15px;margin:0 0 12px">الامتحانات الجارية</h2>
+        ${r.running.length ? `<div class="live">${r.running.map(liveCard).join('')}</div>` : '<div class="empty" style="margin-bottom:26px">لا توجد امتحانات جارية الآن</div>'}
+        <div class="grid2" style="align-items:start">
+          <div><h2 style="font-size:15px;margin:0 0 12px">آخر التنبيهات والقرارات (24 ساعة)</h2>
+            ${feed ? `<div class="feed">${feed}</div>` : '<div class="empty">لا تنبيهات في آخر 24 ساعة</div>'}</div>
+          <div>${weekChart(r.week)}</div>
+        </div>`);
+    } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
+  };
+  await render();
+  if (v === view) timer = setInterval(() => !$('#dlg').open && render(), 10000);
+}
+
+const STATUS = {locked:['الشاشة شغّالة','amber'],asleep:['الشاشة مطفأة','green'],asleep_check:['الشاشة مطفأة، تحقّق منه','amber'],ready:['تم المسح','green'],violation:['مخالفة مسجّلة','red'],
+  exit_attempt:['طلع من التطبيق','red'],screen_opened:['فتح جواله','red'],not_locked:['خارج نزاهة','red'],offline:['انقطع الاتصال','red'],unlocked_boot:['اشتغل الجهاز بدون حجز','red'],
+  device_detected:['تم رصد جهاز','red'],unexpected_shutdown:['أُطفئ بدون إذن','red'],power_requested:['يطلب إطفاء الجهاز','amber'],unseen:['جهازه ما ظهر قريب','amber'],phone_moved:['رفع جواله','amber'],camera_opened:['الكاميرا اشتغلت','amber'],screen_lit:['الشاشة ضايلة مضوّية','amber'],call_connected:['في مكالمة','amber'],monitor_gap:['المراقبة انقطعت شوي','amber'],app_covered:['في إشي غطّى نزاهة','amber'],
+  powered_off:['مطفأ بإذن',''],battery_dead:['نفدت البطارية',''],no_device:['بلا جهاز',''],finished:['انتهى','']};
+const chip = s => { const [t,c] = STATUS[s] || [s,'']; return `<span class="chip ${c}">${t}</span>`; };
+
+let sdFilter = 'all'; let sdId = null;
+const devTxt = d => d ? [d.platform==='ios'?'آيفون':d.platform==='android'?'أندرويد':d.platform, d.model].filter(Boolean).join(' · ') : '—';
+async function sessionDetail(id){
+  if (id !== sdId) { sdFilter = 'all'; sdId = id; }
+  const v = enter();
+  const render = async () => {
+    let r; try { r = await api('nz_admin_session_detail', {p_session_id:id}); } catch(e) { return paint(v, `<div class="empty">${errMsg(e)}</div>`); }
+    serverSkew = new Date(r.server_now).getTime() - Date.now();
+    const s = r.session, all = r.students || [];
+    const rank = x => STATUS_RANK(x.status);
+    const nRed = all.filter(x=>rank(x)===0).length, nAmber = all.filter(x=>rank(x)===1).length,
+          nGrey = all.filter(x=>rank(x)===2).length, nOk = all.filter(x=>rank(x)===3).length;
+    const shown = all.filter(x => sdFilter==='all' || (sdFilter==='flagged' ? rank(x)<=1 : sdFilter==='green' ? rank(x)===3 : true));
+    const live = s.status === 'running' || s.status === 'preparing';
+    const rows = shown.map(x => {
+      const last = x.last_seen, a = last ? Math.round((Date.now()+serverSkew-new Date(last).getTime())/1000) : null;
+      const ageCls = !live||a==null?'':a>90?'old':a>40?'mid':'';
+      return `<tr style="cursor:pointer" onclick="studentProfile('${x.account_id}', '${id}')">
+        <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}${newPhoneChip(x)}</td>
+        <td class="muted num">${esc(x.university_number||'—')}</td>
+        <td class="muted">${esc(x.seat || '—')}</td>
+        <td>${chip(x.status)}</td>
+        <td class="muted">${esc(devTxt(x.device))}</td>
+        <td class="num muted">${x.battery!=null?x.battery+'%':'—'}</td>
+        <td class="age ${ageCls}">${live ? (last?ago(last):'—') : '—'}</td>
+        <td class="muted">${x.checked_in_at?fmtClock(x.checked_in_at):'—'}</td></tr>`;
+    }).join('');
+    const keyEv = (r.events||[]).filter(e => EV[e.type]);
+    const tl = keyEv.slice().reverse().map(e => { const lvl = (EVFEED[e.type]||[])[1] || (e.type.startsWith('decision')?'navy':'');
+      return `<div class="e ${lvl}"><span class="ct">${fmtClock(e.at)}</span>${esc(EV[e.type]||e.type)}${e.student?` — ${esc(e.student)}`:''}${e.actor?` <span class="muted">(${esc(e.actor)})</span>`:''}</div>`; }).join('');
+    const fbtn = (k,l,n) => `<button class="${sdFilter===k?'on':''}" onclick="sdFilter='${k}';sessionDetail('${id}')">${l}${n!=null?` <span class="num">${n}</span>`:''}</button>`;
+    paint(v, header(esc(s.course_name || 'جلسة بدون اسم'),
+        `${esc(s.hall_name||'')} · ${SST[s.status]?SST[s.status][0]:s.status}${s.join_code?` · رمز الانضمام <span class="num">${s.join_code}</span>`:''}${s.started_at?` · بدأ ${fmtClock(s.started_at)}`:''}`,
+        `<button class="btn" onclick="printRecord('${s.id}')">طباعة المحضر</button><button class="btn ghost" onclick="go(page)">رجوع</button>`) + `
+      <div class="strip">
+        <span class="pill"><b class="num">${all.length}</b> طالب</span>
+        ${nRed?`<span class="pill red"><b class="num">${nRed}</b> يحتاج تدخّل</span>`:''}
+        ${nAmber?`<span class="pill amber"><b class="num">${nAmber}</b> تحقّق</span>`:''}
+        ${nGrey?`<span class="pill"><b class="num">${nGrey}</b> بلا جهاز/مطفأ</span>`:''}
+        <span class="pill green"><b class="num">${nOk}</b> سليم</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+        <div class="seg">${fbtn('all','الكل',all.length)}${fbtn('flagged','يحتاج انتباه',nRed+nAmber)}${fbtn('green','سليم',nOk)}</div>
+        ${live?'<span class="muted" style="font-size:12px">يتحدّث كل 5 ثوانٍ · «آخر إشارة» يعني آخر مرة وصل خبر من جوال الطالب</span>':''}
+      </div>
+      <table><thead><tr><th>الطالب</th><th>الرقم</th><th>المقعد</th><th>الحالة</th><th>الجهاز</th><th>البطارية</th><th>آخر إشارة</th><th>وقت المسح</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="8" class="muted">لا يوجد طلاب بهذا التصنيف</td></tr>'}</tbody></table>
+      ${tl ? `<div class="block" style="margin-top:22px"><h2 style="font-size:15px;margin:0 0 12px">سجل أحداث الجلسة</h2><div class="tl">${tl}</div></div>` : ''}`);
+  };
+  await render();
+  if (v === view) timer = setInterval(() => !$('#dlg').open && render(), 5000);
+}
+// The student signed in on another phone shortly before the exam.
+const newPhoneChip = x => x.new_phone ? ' <span class="chip amber" style="font-size:11px">جوال جديد</span>' : '';
+const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','unexpected_shutdown'].includes(s)?0
+  :['power_requested','unseen','asleep_check','screen_lit','phone_moved','camera_opened','call_connected','monitor_gap','app_covered'].includes(s)?1:['no_device','powered_off','battery_dead'].includes(s)?2:3);
+
+// ===================== Student profile =====================
+async function setStudentActive(id, on, fromSession){
+  if (!on && !confirm('إيقاف هذا الطالب؟ بيطلع من التطبيق وما بيقدر يدخل لحد ما ترجّعه. سجلاته بتضل.')) return;
+  try { await api('nz_admin_set_student', {p_account_id:id, p_active:on, p_reset_password:false}); toast(on ? 'رجع الطالب فعّال' : 'توقف الطالب'); }
+  catch(e) { toast(errMsg(e)); }
+  studentProfile(id, fromSession);
+}
+async function studentProfile(id, fromSession=null){
+  const v = enter();
+  let r; try { r = await api('nz_admin_student_profile', {p_account_id:id}); } catch(e) { return toast(errMsg(e)); }
+  const a = r.account, med = r.medical, dev = r.devices||[], exams = r.exams||[], ev = r.events||[], ap = r.appeals||[];
+  const viol = exams.filter(x=>x.violation).length, examined = exams.filter(x=>x.checked_in_at).length;
+  const examRows = exams.map(x => `<tr style="cursor:pointer" onclick="sessionDetail('${x.session_id}')">
+    <td>${esc(x.course_name||'بدون اسم')}</td><td class="muted">${esc(x.hall_name||'—')}</td>
+    <td class="muted">${fmtFull(x.checked_in_at || x.created_at)}</td>
+    <td class="muted">${esc(x.seat||'—')}</td>
+    <td>${x.session_status!=='ended'?chip(x.status):x.violation?'<span class="chip red">مخالفة</span>':x.status==='no_device'?chip(x.status):x.excused?'<span class="chip">عذر مقبول</span>':'<span class="chip green">سليم</span>'}</td>
+    <td class="num">${x.alerts||0}</td></tr>`).join('');
+  const devRows = dev.map(d => `<tr><td>${esc(devTxt(d))}</td><td class="muted num">${esc(d.app_version||'—')}</td>
+    <td class="muted">${fmtTime(d.created_at)}</td><td class="muted">${fmtTime(d.last_seen_at)}</td>
+    <td>${d.revoked_at?'<span class="chip red">موقوف</span>':'<span class="chip green">فعّال</span>'}</td></tr>`).join('');
+  const evRows = ev.filter(e => e.type!=='heartbeat').slice(0,40).map(e => { const lvl=(EVFEED[e.type]||[])[1]||(e.type.startsWith('decision')?'navy':'');
+    return `<div class="e ${lvl}"><span class="ct">${fmtFull(e.at)}</span>${esc(EV[e.type]||e.type)}${e.course_name?` <span class="muted">· ${esc(e.course_name)}</span>`:''}${e.actor?` <span class="muted">(${esc(e.actor)})</span>`:''}</div>`; }).join('');
+  const apCards = ap.map(x => { const stt={pending:['بانتظار القرار','amber'],accepted:['مقبول','green'],rejected:['مرفوض','red']}[x.status]||[x.status,''];
+    return `<div class="appeal"><div style="display:flex;gap:8px;align-items:center"><b>${esc(x.course_name||'')}</b><span class="chip ${stt[1]}" style="margin-inline-start:auto">${stt[0]}</span></div>
+      <div class="txt">${esc(x.text)}</div>${x.decision_note?`<div class="ev">قرار: ${esc(x.decision_note)}</div>`:''}<div class="ev">${fmtTime(x.created_at)}</div></div>`; }).join('');
+  const back = fromSession ? `<button class="btn ghost" onclick="sessionDetail('${fromSession}')">رجوع للجلسة</button>` : page==='students' ? `<button class="btn ghost" onclick="students(lastStudentQuery)">رجوع للطلاب</button>` : `<button class="btn ghost" onclick="go(page)">رجوع</button>`;
+  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}`, (me?.account?.role === 'admin' ? `<button class="btn ghost" onclick="setStudentActive('${a.id}', ${!a.active}, ${fromSession ? `'${fromSession}'` : 'null'})">${a.active ? 'إيقاف الطالب' : 'إعادة تفعيل الطالب'}</button>` : '') + back) + `
+    <div class="grid2" style="align-items:start">
+      <div class="card"><h2>الحساب</h2><dl class="kv">
+        <dt>الرقم الجامعي</dt><dd class="num">${esc(a.university_number||'—')}</dd>
+        <dt>الكلية</dt><dd>${esc(a.faculty||'—')}</dd>
+        <dt>البريد</dt><dd class="num" dir="ltr">${esc(a.email||'—')}</dd>
+        <dt>الحساب</dt><dd>${a.activated?'مفعّل':'غير مفعّل'}${a.active?'':' · موقوف'}</dd>
+        <dt>أول تسجيل</dt><dd>${fmtTime(a.created_at)}</dd>
+        ${med?`<dt>استثناء طبي</dt><dd>${med.current?'<span class="chip amber">ساري</span>':'<span class="chip">منتهٍ</span>'}${med.note?` — ${esc(med.note)}`:''}${med.valid_until?` (حتى ${esc(med.valid_until)})`:''}</dd>`:''}
+      </dl></div>
+      <div class="card"><h2>الخلاصة</h2><div class="strip" style="margin:0">
+        <span class="pill"><b class="num">${examined}</b> امتحان دخله</span>
+        ${viol?`<span class="pill red"><b class="num">${viol}</b> مخالفة</span>`:'<span class="pill green">بلا مخالفات</span>'}
+        <span class="pill"><b class="num">${ap.length}</b> اعتراض</span>
+        <span class="pill"><b class="num">${dev.length}</b> جهاز</span>
+      </div></div>
+    </div>
+    <div class="card"><h2>سجل الامتحانات</h2>${examRows?`<table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المقعد</th><th>النتيجة</th><th>تنبيهات</th></tr></thead><tbody>${examRows}</tbody></table>`:'<div class="muted">لم يدخل أي امتحان بعد</div>'}</div>
+    ${apCards?`<div class="card"><h2>الاعتراضات</h2>${apCards}</div>`:''}
+    <div class="grid2" style="align-items:start">
+      <div class="card"><h2>الأجهزة</h2>${devRows?`<table><thead><tr><th>الجهاز</th><th>الإصدار</th><th>أول تسجيل</th><th>آخر ظهور</th><th>الحالة</th></tr></thead><tbody>${devRows}</tbody></table>`:'<div class="muted">لا أجهزة مسجّلة</div>'}</div>
+      <div class="card"><h2>آخر الأحداث</h2>${evRows?`<div class="tl">${evRows}</div>`:'<div class="muted">لا أحداث</div>'}</div>
+    </div>`);
+}
+
+// ===================== Staff =====================
+async function proctors(){
+  const v = enter();
+  try {
+    const list = await api('nz_admin_list', {p_kind:'proctors'});
+    const rows = list.map(p => `<tr>
+      <td>${esc(p.full_name)} ${p.role==='admin'?'<span class="chip">مدير</span>':p.role==='dean'?`<span class="chip amber">مسؤول كلية: ${esc(p.faculty||'')}</span>`:''}</td>
+      <td class="muted num">${esc(p.email || '—')}</td><td class="muted num">${esc(p.university_number || '—')}</td>
+      <td><label class="switch"><input type="checkbox" ${p.active?'checked':''} onchange='toggleStaff(${esc(JSON.stringify(p))}, this.checked)'><span></span></label></td>
+      <td><button class="btn ghost sm" onclick='staffDialog(${esc(JSON.stringify(p))})'>تعديل</button></td></tr>`).join('');
+    paint(v, header('المراقبون والصلاحيات', 'المراقب بيفتح جلسات الامتحان، ومسؤول الكلية (عميد أو رئيس قسم) بيشوف تقارير ومحاضر كليته بس', `<button class="btn" onclick="staffDialog()">+ إضافة مراقب</button>`) +
+      filterBox('ابحث بالاسم أو البريد') +
+      `<table><thead><tr><th>الاسم</th><th>البريد الجامعي</th><th>الرقم</th><th>مصرّح</th><th></th></tr></thead><tbody>${rows}</tbody></table>`);
+  } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
+}
+async function toggleStaff(p, active){
+  try { await api('nz_admin_upsert_staff', {p_id:p.id, p_full_name:p.full_name, p_email:p.email, p_number:p.university_number, p_role:p.role, p_active:active, p_faculty:p.faculty ?? null}); toast(active?'تم التصريح':'تم إيقاف التصريح'); }
+  catch(e) { toast(errMsg(e)); }
+  if (page === 'proctors') proctors();
+}
+function staffDialog(p){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>${p?'تعديل مراقب':'إضافة مراقب'}</h3><p class="muted" style="margin:0">يدخل المراقب بحساب Microsoft الجامعي بنفس هذا البريد، أو بالبريد وكلمة المرور. الدكتور لازم ينضاف هون قبل ما يدخل.</p>
+    <label>الاسم</label><input id="sName" value="${esc(p?.full_name)}">
+    <label>البريد الجامعي</label><input id="sEmail" type="email" dir="ltr" value="${esc(p?.email)}">
+    <label>الرقم الوظيفي (اختياري)</label><input id="sNum" dir="ltr" value="${esc(p?.university_number)}">
+    <label>الدور</label><select id="sRole"><option value="proctor">مراقب</option><option value="dean" ${p?.role==='dean'?'selected':''}>مسؤول كلية (عميد أو رئيس قسم)</option><option value="admin" ${p?.role==='admin'?'selected':''}>مدير</option></select>
+    <div id="sFacWrap" class="${p?.role==='dean'?'':'hidden'}"><label>الكلية (لازم تطابق كلية الطلاب بالضبط)</label><input id="sFac" value="${esc(p?.faculty)}" placeholder="مثلاً: كلية الهندسة"></div>
+    <label>${p?'كلمة مرور جديدة (اتركها فارغة للإبقاء)':'كلمة المرور (8 أحرف على الأقل، ومش لازمة إذا بيدخل بحساب Microsoft)'}</label><input id="sPw" type="password" autocomplete="new-password">
+    <div class="err" id="sErr"></div>
+    <div class="actions"><button class="btn" value="ok" id="sSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>${
+      p && ['admin','dean'].includes(p.role) && p.id !== me?.account?.id ? '<button class="btn ghost" id="sReset" type="button" style="margin-inline-start:auto">إعادة ضبط التحقق بخطوتين</button>' : ''}</div>`;
+  if ($('#sReset')) $('#sReset').onclick = async () => {
+    if (!confirm(`إعادة ضبط التحقق بخطوتين لـ ${p.full_name}؟ بيطلع من اللوحة، وأول ما يدخل بيربط تطبيق المصادقة من جديد.`)) return;
+    try { await api('nz_admin_2fa_reset', {p_account_id: p.id}); d.close(); toast('انضبط. بيربط تطبيق المصادقة بأول دخول.'); proctors(); }
+    catch(e) { $('#sErr').textContent = errMsg(e); }
+  };
+  $('#sRole').onchange = () => $('#sFacWrap').classList.toggle('hidden', $('#sRole').value !== 'dean');
+  $('#sSave').onclick = async ev => {
+    ev.preventDefault();
+    if (!$('#sName').value.trim()) { $('#sErr').textContent = 'اكتب الاسم'; return; }
+    if (!$('#sEmail').value.trim() && !$('#sNum').value.trim()) { $('#sErr').textContent = 'اكتب البريد أو الرقم، بدونهم ما بيقدر يدخل'; return; }
+    try {
+      await api('nz_admin_upsert_staff', {p_id:p?.id ?? null, p_full_name:$('#sName').value, p_email:$('#sEmail').value,
+        p_number:$('#sNum').value, p_role:$('#sRole').value, p_active:p ? p.active : true, p_password:$('#sPw').value || null,
+        p_faculty:$('#sRole').value === 'dean' ? ($('#sFac').value.trim() || null) : null});
+      d.close(); toast('تم الحفظ'); proctors();
+    } catch(e) { $('#sErr').textContent = errMsg(e); }
+  };
+  d.showModal();
+}
+
+// ===================== Devices =====================
+async function devices(which='staff'){
+  const v = enter();
+  try {
+    const list = await api('nz_admin_list', {p_kind:'devices', p_query: which==='students'?'students':null});
+    const rows = list.map(x => `<tr><td>${esc(x.full_name)}</td><td class="muted">${x.role==='student'?'طالب':x.role==='admin'?'مدير':'مراقب'}</td>
+      <td class="muted">${esc(x.model || x.platform)}</td><td class="muted num">${esc(x.app_version || '—')}</td><td class="muted">${fmtTime(x.last_seen_at)}</td>
+      <td><button class="btn danger sm" onclick="revokeDevice('${x.id}', '${which}')">إيقاف</button></td></tr>`).join('');
+    paint(v, header('الأجهزة', 'الأجهزة المسجّلة والفعّالة. إيقاف الجهاز يسجّل خروجه فوراً',
+      `<button class="btn ${which==='staff'?'':'ghost'}" onclick="devices('staff')">المراقبون</button><button class="btn ${which==='students'?'':'ghost'}" onclick="devices('students')">الطلاب</button>`) +
+      (rows ? `<table><thead><tr><th>الحساب</th><th>الدور</th><th>الجهاز</th><th>الإصدار</th><th>آخر ظهور</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد أجهزة</div>'));
+  } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
+}
+async function revokeDevice(id, which){
+  if (!confirm('إيقاف هذا الجهاز؟ سيحتاج صاحبه لتسجيل الدخول من جديد.')) return;
+  try { await api('nz_admin_revoke_device', {p_device_id:id}); toast('تم الإيقاف'); devices(which); } catch(e) { toast(errMsg(e)); }
+}
+
+// ===================== Exams =====================
+let proctorCache = [];
+async function exams(){
+  const v = enter();
+  try {
+    const [list, ps] = await Promise.all([api('nz_admin_list', {p_kind:'exams'}), api('nz_admin_list', {p_kind:'proctors'})]);
+    proctorCache = ps.filter(p => p.active && p.role !== 'dean');
+    const rows = list.map(e => `<tr>
+      <td>${e.course_name ? esc(e.course_name) : '<span class="muted">بدون اسم</span>'}${e.course_code?` <span class="muted num">${esc(e.course_code)}</span>`:''}</td>
+      <td class="muted">${esc(e.hall_name || '—')}</td><td class="muted">${fmtTime(e.starts_at)}</td><td class="muted">${e.duration_min} د</td>
+      <td class="muted">${esc(e.proctor_name || 'أي مراقب')}</td>
+      <td><button class="btn ghost sm" onclick='examDialog(${esc(JSON.stringify(e))})'>تعديل</button></td></tr>`).join('');
+    paint(v, header('الامتحانات', 'اسم المادة اختياري. بدون امتحان مجدول يستطيع المراقب فتح جلسة بالمدة فقط', `<button class="btn" onclick="examDialog()">+ إضافة امتحان</button>`) +
+      (rows ? `<table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المدة</th><th>المراقب</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد امتحانات مجدولة</div>'));
+  } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
+}
+function examDialog(e){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>${e?'تعديل امتحان':'إضافة امتحان'}</h3>
+    <label>المادة (اختياري)</label><input id="eName" value="${esc(e?.course_name)}">
+    <label>رمز المادة (اختياري)</label><input id="eCode" dir="ltr" value="${esc(e?.course_code)}">
+    <label>القاعة</label><input id="eHall" value="${esc(e?.hall_name)}">
+    <label>الوقت</label><input id="eAt" type="datetime-local" value="${fmtDateInput(e?.starts_at)}" required>
+    <label>المدة (دقيقة)</label><input id="eDur" type="number" min="5" max="480" value="${e?.duration_min ?? 60}">
+    <label>المراقب</label><select id="eP"><option value="">أي مراقب مصرّح</option>${proctorCache.map(p=>`<option value="${p.id}" ${e?.proctor_id===p.id?'selected':''}>${esc(p.full_name)}</option>`).join('')}</select>
+    <div class="err" id="eErr"></div>
+    <div class="actions"><button class="btn" id="eSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>
+    ${e?`<button class="btn danger" id="eDel" style="margin-right:auto">حذف</button>`:''}</div>`;
+  $('#eSave').onclick = async ev => {
+    ev.preventDefault();
+    if (!$('#eAt').value) { $('#eErr').textContent = 'حدد الوقت'; return; }
+    try {
+      await api('nz_admin_upsert_exam', {p_id:e?.id ?? null, p_course_name:$('#eName').value, p_course_code:$('#eCode').value,
+        p_hall_name:$('#eHall').value, p_starts_at:new Date($('#eAt').value).toISOString(), p_duration_min:+$('#eDur').value, p_proctor_id:$('#eP').value || null});
+      d.close(); toast('تم الحفظ'); exams();
+    } catch(err) { $('#eErr').textContent = errMsg(err); }
+  };
+  if (e) $('#eDel').onclick = async ev => {
+    ev.preventDefault();
+    if (!confirm('حذف هذا الامتحان؟')) return;
+    try { await api('nz_admin_delete_exam', {p_id:e.id}); d.close(); exams(); } catch(err) { $('#eErr').textContent = errMsg(err); }
+  };
+  d.showModal();
+}
+
+// ===================== Students =====================
+const STUDENT_LIMIT = 200;
+let lastStudentQuery = '';
+function students(q=''){
+  paint(enter(), header('الطلاب', 'اضغط اسم الطالب لفتح ملفه الكامل. استورد القائمة من ملف CSV', `<button class="btn" onclick="importDialog()">استيراد CSV</button><button class="btn ghost" onclick="issueCodes()">أكواد التفعيل</button>`) +
+    `<div class="toolbar"><input id="sq" placeholder="بحث بالرقم أو الاسم" value="${esc(q)}"></div><div id="sList"><div class="empty">جارٍ التحميل…</div></div>`);
+  const sq = $('#sq'); sq.focus(); sq.setSelectionRange(q.length, q.length);
+  sq.addEventListener('input', () => { clearTimeout(sq._t); sq._t = setTimeout(() => sq.isConnected && studentRows(sq.value.trim()), 350); });
+  studentRows(q);
+}
+// Only the list is redrawn, so letters typed while a search is loading are not lost.
+async function studentRows(q=lastStudentQuery){
+  if (!$('#sList')) return;
+  const v = enter();
+  lastStudentQuery = q;
+  let html;
+  try {
+    const list = await api('nz_admin_list', {p_kind:'students', p_query:q || null, p_limit:STUDENT_LIMIT});
+    const rows = list.map(s => `<tr>
+      <td><span class="link" onclick="studentProfile('${s.id}')">${esc(s.full_name)}</span></td><td class="muted num">${esc(s.university_number)}</td><td class="muted">${esc(s.faculty || '—')}</td>
+      <td>${s.activated?'<span class="chip green">مفعّل</span>':'<span class="chip">غير مفعّل</span>'}</td>
+      <td>${s.medical_note?`<span class="chip amber" title="${esc(s.medical_note)}">استثناء طبي</span>`:''}</td>
+      <td style="white-space:nowrap"><button class="btn ghost sm" onclick="studentProfile('${s.id}')">الملف</button>
+      <button class="btn ghost sm" onclick='medicalDialog(${esc(JSON.stringify(s))})'>طبي</button>
+      ${s.activated?`<button class="btn ghost sm" onclick="reissueCode('${s.id}')">كود جديد</button>`:''}</td></tr>`).join('');
+    html = (list.length === STUDENT_LIMIT ? `<p class="muted" style="margin:0 0 10px">ظاهر أول ${STUDENT_LIMIT} طالب. ابحث بالرقم أو الاسم لتلاقي غيرهم.</p>` : '') +
+      (rows ? `<table><thead><tr><th>الاسم</th><th>الرقم</th><th>الكلية</th><th>الحساب</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا يوجد طلاب</div>');
+  } catch(e) { html = `<div class="empty">${errMsg(e)}</div>`; }
+  if (v === view) $('#sList').innerHTML = html;
+}
+// Codes are shown once: the server keeps only a hash, so a lost file means issuing new ones.
+function saveCodes(codes, until){
+  saveCsv(`nazaha-codes-${today()}.csv`, [['الرقم الجامعي','الاسم','الكلية','كود التفعيل','صالح حتى'],
+    ...codes.map(c => [c.number, c.name, c.faculty, c.code, localTime(until).slice(0,10)])]);
+}
+async function issueCodes(){
+  if (!confirm('رح نطلّع كود لكل طالب ما فعّل حسابه وما معه كود شغّال. الملف بينزل مرة وحدة، وكل كود بيشتغل مرة وبينتهي بعد 14 يوم. متابعة؟')) return;
+  const all = []; let until = '', failed = false;
+  try {
+    for (;;) {
+      const r = await api('nz_admin_issue_codes', {});
+      if (!r.codes.length) break;
+      all.push(...r.codes); until = r.expires_at; toast(`جارٍ... ${all.length}`);
+    }
+  } catch(e) { failed = true; toast(errMsg(e)); }
+  // Codes already issued are saved even if a later batch failed; they cannot be fetched again.
+  if (all.length) { saveCodes(all, until); toast(`نزل ملف فيه ${all.length} كود. سلّم كل طالب كوده بعد ما تشوف هويته، وبعدها احذف الملف`); }
+  else if (!failed) toast('كل الطلاب مفعّلين أو معهم أكواد شغّالة');
+}
+async function reissueCode(id){
+  if (!confirm('كلمة مرور الطالب الحالية بتتوقف وبيطلع من جواله، وبنعطيه كود جديد. تأكدت من هويته؟')) return;
+  try {
+    const r = await api('nz_admin_issue_codes', {p_account_id:id}), c = r.codes[0], d = $('#dlg');
+    $('#dlgBody').innerHTML = `<h3>كود التفعيل</h3><p class="muted" style="margin:0">${esc(c.name)} · <span class="num">${esc(c.number)}</span></p>
+      <p class="num" dir="ltr" style="font-size:28px;font-weight:700;text-align:center;letter-spacing:2px;margin:18px 0">${esc(c.code)}</p>
+      <p class="muted" style="margin:0;line-height:1.7">ما بيظهر مرة ثانية. بيشتغل مرة وحدة وبينتهي بعد 14 يوم.</p>
+      <div class="actions"><button class="btn" value="cancel" formnovalidate>تمام</button></div>`;
+    d.showModal(); studentRows();
+  } catch(e) { toast(errMsg(e)); }
+}
+function medicalDialog(s){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>استثناء طبي</h3><p class="muted" style="margin:0">${esc(s.full_name)} · <span class="num">${esc(s.university_number)}</span></p>
+    <label>الملاحظة (مثلاً: سماعة أذن طبية). اتركها فارغة للإزالة</label><input id="mNote" value="${esc(s.medical_note)}">
+    <label>صالح حتى (اختياري)</label><input id="mUntil" type="date" value="${esc(s.medical_until)}">
+    <div class="err" id="mErr"></div>
+    <div class="actions"><button class="btn" id="mSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#mSave').onclick = async ev => {
+    ev.preventDefault();
+    try { await api('nz_admin_set_medical', {p_account_id:s.id, p_note:$('#mNote').value, p_valid_until:$('#mUntil').value || null}); d.close(); studentRows(); }
+    catch(e) { $('#mErr').textContent = errMsg(e); }
+  };
+  d.showModal();
+}
+function parseCsv(text){
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i+1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',' || c === ';' || c === '\t') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i+1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+// Arabic Excel often saves Windows-1256; read as UTF-8 it would replace every name with question marks.
+function decodeCsv(buf){
+  // Excel's "Unicode Text" export is UTF-16 with a byte-order mark.
+  const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(buf);
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(buf);
+  try { return new TextDecoder('utf-8', {fatal:true}).decode(buf); } catch { return new TextDecoder('windows-1256').decode(buf); }
+}
+// Column names a registrar's export uses, matched after stripping spaces, hamza forms and punctuation.
+const STUDENT_COLS = {
+  number: ['الرقم الجامعي','رقم الطالب','الرقم','رقم','number','id','studentid','studentnumber','universitynumber'],
+  name: ['الاسم','اسم الطالب','الاسم الكامل','الاسم الرباعي','name','fullname','studentname'],
+  faculty: ['الكلية','كلية','faculty','college'],
+  email: ['البريد','البريد الالكتروني','البريد الجامعي','الايميل','ايميل','email','mail'],
+};
+const colKey = v => String(v ?? '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/[\s_\-.:#]/g, '');
+function studentColumns(head){
+  const keys = head.map(colKey), map = {};
+  for (const [field, names] of Object.entries(STUDENT_COLS)) {
+    const at = keys.findIndex(k => names.some(n => colKey(n) === k));
+    if (at >= 0) map[field] = at;
+  }
+  return map.number != null && map.name != null ? map : null;
+}
+// Nothing is imported unless every row makes sense: one stray quote or comma shifts names into the wrong students.
+function readStudents(buf){
+  const text = decodeCsv(buf).replace(/^\uFEFF/, '');
+  if ((text.match(/"/g) || []).length % 2) return {data:[], bad:['في علامة تنصيص " مش مسكّرة بالملف']};
+  const latin = v => String(v ?? '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  const bad = [], data = [], seen = new Set();
+  // Excel pads rows with empty cells when the sheet has formatted empty columns.
+  const rows = parseCsv(text).map(r => { const c = r.slice(); while (c.length && !String(c[c.length-1] ?? '').trim()) c.pop(); return c; });
+  const named = rows.length ? studentColumns(rows[0]) : null;
+  const col = named || {number:0, name:1, faculty:2, email:3};
+  rows.forEach((r, i) => {
+    if (!r.length) return;
+    const number = latin(r[col.number]);
+    if (i === 0 && (named || !/\d/.test(number))) return; // header row
+    const s = {number, name:r[col.name]?.trim(), faculty:col.faculty != null ? r[col.faculty]?.trim() : undefined,
+               email:col.email != null ? latin(r[col.email]).toLowerCase() : ''};
+    const why = !named && r.length > 5 ? 'أعمدة زيادة' : !/^[0-9A-Za-z-]{2,20}$/.test(number) ? 'رقم غلط' : !s.name ? 'بدون اسم'
+      : s.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email) ? 'بريد غلط' : seen.has(number) ? 'رقم مكرر' : '';
+    if (why) bad.push(`سطر ${i + 1}: ${why}`); else { seen.add(number); data.push(s); }
+  });
+  return {data, bad, named: !!named};
+}
+function importDialog(){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>استيراد الطلاب</h3>
+    <p class="muted" style="margin:0 0 8px;line-height:1.7">ملف CSV (من Excel: حفظ باسم، ثم CSV). إذا أول سطر فيه أسماء الأعمدة («الرقم الجامعي»، «الاسم»، «الكلية»، «البريد») بنقراها بأي ترتيب وبنتجاهل الباقي. وبدون عناوين، الترتيب: الرقم، الاسم، الكلية، البريد.<br>
+    البريد يلزم للدخول بحساب الجامعة. أكواد التفعيل بيطلّعها نزاهة لحاله من زر «أكواد التفعيل».</p>
+    <input id="iFile" type="file" accept=".csv,text/csv" style="padding-top:8px">
+    <div class="err" id="iErr"></div>
+    <div class="actions"><button class="btn" id="iGo">استيراد</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#iGo').onclick = async ev => {
+    ev.preventDefault();
+    const f = $('#iFile').files[0]; if (!f) { $('#iErr').textContent = 'اختر ملف'; return; }
+    const {data, bad} = readStudents(await f.arrayBuffer());
+    $('#iErr').style.color = '';
+    if (bad.length) {
+      $('#iErr').textContent = `ما استوردنا إشي. في ${bad.length} سطر فيه مشكلة: ${bad.slice(0,5).join(' · ')}${bad.length>5?' …':''}`;
+      return;
+    }
+    if (!data.length) { $('#iErr').textContent = 'الملف فاضي'; return; }
+    const x = data[0];
+    if (!confirm(`${data.length} طالب بالملف. تأكد إنه أول واحد مكتوب صح:\n\n${x.number}\n${x.name}\n${x.faculty || '—'}\n${x.email || '—'}\n\nالأسماء بالملف بتحل محل الموجودة. نكمّل؟`)) return;
+    $('#iGo').disabled = true;
+    let n = 0, u = 0;
+    const taken = [];
+    try {
+      for (let i = 0; i < data.length; i += 1000) {
+        const r = await api('nz_admin_import_students', {p_rows:data.slice(i, i+1000)});
+        n += r.new; u += r.updated; taken.push(...(r.email_taken || []));
+        $('#iErr').style.color = 'var(--muted)'; $('#iErr').textContent = `جارٍ... ${Math.min(i+1000, data.length)} / ${data.length}`;
+      }
+      d.close(); toast(`تمت إضافة ${n} وتحديث ${u}`); students();
+      if (taken.length) alert(`في ${taken.length} طالب انضافوا بدون إيميل، لأنه الإيميل مستخدم لحساب ثاني. أرقامهم:\n\n${taken.slice(0,30).join('، ')}${taken.length>30?' …':''}`);
+    } catch(e) { $('#iErr').style.color = ''; $('#iErr').textContent = errMsg(e) + (n + u ? `. أول ${n + u} طالب انحفظوا` : ''); }
+    finally { $('#iGo').disabled = false; }
+  };
+  d.showModal();
+}
+
+// ===================== Microsoft sign-in (PKCE, no library) =====================
+const MS = { client: 'aab2d0aa-31d7-461c-9c29-bc0c19f82602', tenant: '5cb6ce2a-2f85-4834-8578-a9a8caac5d6f' };
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const msRedirect = () => location.origin + location.pathname;
+$('#lMs').addEventListener('click', async () => {
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  sessionStorage.setItem('nz_ms_pkce', JSON.stringify({verifier, state}));
+  const q = new URLSearchParams({client_id:MS.client, response_type:'code', redirect_uri:msRedirect(), response_mode:'query',
+    scope:'openid profile email', state, code_challenge:challenge, code_challenge_method:'S256', prompt:'select_account'});
+  location.assign(`https://login.microsoftonline.com/${MS.tenant}/oauth2/v2.0/authorize?${q}`);
+});
+async function msReturn(){
+  const q = new URLSearchParams(location.search);
+  if (!q.has('code') && !q.has('error')) return false;
+  history.replaceState(null, '', msRedirect());
+  const saved = JSON.parse(sessionStorage.getItem('nz_ms_pkce') || 'null');
+  sessionStorage.removeItem('nz_ms_pkce');
+  $('#login').classList.remove('hidden');
+  try {
+    if (q.has('error')) throw new Error(q.get('error') === 'access_denied' ? 'NZ_MS_CANCELLED' : 'NZ_MS_FAILED');
+    if (!saved || saved.state !== q.get('state')) throw new Error('NZ_MS_FAILED');
+    const tr = await fetch(`https://login.microsoftonline.com/${MS.tenant}/oauth2/v2.0/token`, {method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({client_id:MS.client, grant_type:'authorization_code', code:q.get('code'),
+        redirect_uri:msRedirect(), code_verifier:saved.verifier, scope:'openid profile email'})});
+    const tj = await tr.json().catch(() => ({}));
+    if (!tj.id_token) throw new Error('NZ_MS_FAILED');
+    const fr = await fetch(`${CFG.url}/functions/v1/nz-microsoft-login`, {method:'POST',
+      headers:{apikey:CFG.key,'Content-Type':'application/json'},
+      body:JSON.stringify({id_token:tj.id_token, mode:'panel', device:{platform:'web', model:navigator.userAgent.slice(0,100)}})});
+    const r = await fr.json().catch(() => ({}));
+    if (r.error) throw new Error(r.error);
+    if (r.owner_token) { ownerToken = r.owner_token; sessionStorage.setItem('nz_owner_token', ownerToken); }
+    if (r.token) { token = r.token; sessionStorage.setItem('nz_admin_token', token); }
+    me = r; sessionStorage.setItem('nz_admin_me', JSON.stringify(r));
+    page = r.token ? 'overview' : 'owner';
+    boot();
+  } catch(err) {
+    if (err.message !== 'NZ_MS_CANCELLED') $('#lErr').textContent = errMsg(err);
+  }
+  return true;
+}
+
+// ===================== OTP after Microsoft sign-in =====================
+let otpOpen = false;
+function askOtp(){
+  if (otpOpen) return; otpOpen = true; enter();
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>رمز التحقق</h3><p class="muted" style="margin:0">اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة على جوالك.</p>
+    <input id="vOtp" class="otp" aria-label="رمز التحقق" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+    <div class="err" id="vErr"></div>
+    <div class="actions"><button class="btn" id="vBtn">تأكيد</button><button class="btn ghost" id="vOut" formnovalidate>تسجيل الخروج</button></div>`;
+  $('#vBtn').onclick = async ev => { ev.preventDefault();
+    try { await api('nz_verify_otp', {p_code: $('#vOtp').value.trim()}); otpOpen = false; d.close(); boot(); }
+    catch(e) { $('#vErr').textContent = errMsg(e); } };
+  $('#vOut').onclick = ev => { ev.preventDefault(); d.close(); };
+  d.onclose = () => { d.onclose = null; if (otpOpen) { otpOpen = false; if (token) logout(); } };
+  d.showModal(); $('#vOtp').focus();
+}
+
+// ===================== Owner console =====================
+let ownerDays = 120;
+async function orpc(fn, args={}){
+  try { return await rpc(fn, {p_token: ownerToken, ...args}); }
+  catch(e) {
+    if (e.message !== 'NZ_FORBIDDEN') throw e;
+    if (!token) logout(ERR.NZ_OWNER_EXPIRED);
+    ownerToken = null; sessionStorage.removeItem('nz_owner_token'); $('.nav[data-page=owner]').classList.add('hidden');
+    throw new Error('NZ_OWNER_EXPIRED');
+  }
+}
+async function owner(){
+  if (!ownerToken) return go('overview');
+  const v = enter();
+  try {
+    const [r, cfg] = await Promise.all([orpc('nz_owner_overview', {p_from:daysAgo(ownerDays), p_to:today()}), rpc('nz_app_config')]);
+    const real = r.institutions.filter(i => i.code !== 'demo');
+    const sum = k => real.reduce((a,i) => a + (i[k]||0), 0);
+    const rows = r.institutions.map(i => {
+      const admins = (i.admins||[]).map(a => `<div style="display:flex;align-items:center;gap:8px;margin:4px 0">
+        <label class="switch"><input type="checkbox" ${a.active?'checked':''} onchange="ownerAdminActive('${a.id}', this.checked)"><span></span></label>
+        <span>${esc(a.full_name)}${a.role==='dean'?' <span class="chip amber">مسؤول كلية</span>':''} <span class="muted num">${esc(a.email||'')}</span></span></div>`).join('');
+      return `<div class="kpi" style="margin-bottom:14px;text-align:start">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <b style="font-size:17px">${esc(i.name)}</b>
+          <span class="muted num">${esc(i.code)}${i.email_domain?' · '+esc(i.email_domain):''}</span>
+          ${i.code==='demo'?'<span class="chip amber">تجريبية</span>':''}${i.ms_enabled?'<span class="chip green">Microsoft</span>':''}
+          <span class="muted" style="margin-inline-start:auto">${i.last_session_at?'آخر امتحان '+fmtTime(i.last_session_at):'ولا امتحان لهلأ'}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+          <label class="switch"><input type="checkbox" ${i.security_test?'checked':''} onchange="ownerSecurityTest('${i.id}', this.checked)"><span></span></label>
+          <span>وضع الاختبار الأمني ${i.security_test?'<span class="chip red">شغّال: لازم ينطفي قبل أي امتحان حقيقي</span>':'<span class="muted">مطفي: النظام صارم</span>'}</span>
+        </div>
+        <div style="display:flex;gap:28px;flex-wrap:wrap;margin:12px 0">
+          ${[['طلاب مسجّلين',i.students],['استخدموه بالفترة',i.active_students],['جلسات',i.sessions],['مخالفات',i.violations],['مراقبين',i.proctors]]
+            .map(([l,v]) => `<div><b class="num" style="font-size:20px">${v}</b><div class="muted" style="font-size:12px">${l}</div></div>`).join('')}
+        </div>
+        ${i.code==='demo' ? '' : `<div class="muted" style="font-size:12px;margin-top:4px">مدراء الجامعة</div>${admins || '<div class="muted">ما في مدير لهلأ</div>'}
+        <button class="btn ghost sm" style="margin-top:8px" onclick='ownerAddAdmin(${esc(JSON.stringify({id:i.id,name:i.name,dom:i.email_domain}))})'>+ إضافة مدير</button>`}
+      </div>`; }).join('');
+    paint(v, header('لوحة المالك', 'كل الجامعات المشتركة بنزاهة واستخدامها. «استخدموه بالفترة» هو الرقم اللي بتبني عليه فاتورة التأجير.',
+        `<button class="btn" onclick="ownerAddInst()">+ جامعة جديدة</button>`) + `
+      <div class="range">${[[30,'شهر'],[120,'فصل'],[365,'سنة']].map(([d,l]) => `<button class="btn ${ownerDays===d?'':'ghost'} sm" onclick="ownerDays=${d};owner()">${l}</button>`).join('')}</div>
+      <div class="kpis"><div class="kpi"><b>${real.length}</b><span>جامعة مشتركة</span></div>
+        <div class="kpi"><b>${sum('active_students')}</b><span>طالب استخدمه بالفترة</span></div>
+        <div class="kpi"><b>${sum('sessions')}</b><span>جلسة امتحان</span></div></div>
+      <div class="kpi" style="margin-bottom:14px;text-align:start">
+        <b style="font-size:17px">تجربة</b>
+        <div class="muted" style="margin:4px 0 10px">جامعة تجريبية فيها بوتات، للعرض. ما بتلمس بيانات أي جامعة حقيقية.</div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <a class="btn ghost sm" href="./?demo" target="_blank" rel="noopener">افتح لوحة الجامعة التجريبية</a>
+          <label class="switch"><input type="checkbox" ${cfg.demo_button?'checked':''} onchange="ownerDemoButton(this.checked)"><span></span></label>
+          <span>زر التجربة بشاشة دخول التطبيق <span class="muted">(شغّله وقت مراجعة Apple أو عرض، وطفّيه بعدها)</span></span>
+        </div>
+      </div>` + rows);
+  } catch(e) { paint(v, header('لوحة المالك') + `<div class="empty">${errMsg(e)}</div>`); }
+}
+async function ownerSecurityTest(id, on){
+  const ask = on
+    ? 'تشغيل وضع الاختبار الأمني؟ الجوال اللي بيسكت (وضع طيران، إطفاء، تسكير التطبيق) رح يبين طبيعي عند المراقب.'
+    : 'إطفاء وضع الاختبار الأمني؟ أي جوال بيسكت رح يبين عند المراقب إنه انقطع.';
+  if (!confirm(ask)) return owner();
+  try { await orpc('nz_owner_set_security_test', {p_institution:id, p_enabled:on}); toast(on?'وضع الاختبار الأمني شغّال':'النظام صارم'); } catch(e) { toast(errMsg(e)); }
+  owner();
+}
+async function ownerDemoButton(on){
+  try { await orpc('nz_owner_set_demo_button', {p_enabled:on}); toast(on?'زر التجربة ظاهر بالتطبيق':'زر التجربة مخفي عن الكل'); } catch(e) { toast(errMsg(e)); owner(); }
+}
+async function ownerAdminActive(id, on){
+  if (!on && !confirm('إيقاف هذا الحساب؟ بيطلع من اللوحة فوراً، وإذا هو المدير الوحيد الجامعة بتضل بدون مدير.')) return owner();
+  try { await orpc('nz_owner_set_admin_active', {p_account:id, p_active:on}); toast(on?'تم التفعيل':'تم الإيقاف'); } catch(e) { toast(errMsg(e)); owner(); }
+}
+function ownerForm(title, fields, onSave){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>${esc(title)}</h3>` + fields.map(f => `<label>${esc(f.label)}</label><input id="${f.id}" ${f.ltr?'dir="ltr"':''} placeholder="${esc(f.ph||'')}">${f.note?`<p class="muted" style="font-size:12px;margin:4px 0 0">${esc(f.note)}</p>`:''}`).join('') +
+    `<div class="err" id="oErr"></div><div class="actions"><button class="btn" id="oSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#oSave').onclick = async ev => { ev.preventDefault(); try { await onSave(); d.close(); owner(); } catch(e) { $('#oErr').textContent = errMsg(e); } };
+  d.showModal();
+}
+function ownerAddInst(){
+  ownerForm('جامعة جديدة', [
+    {id:'oName', label:'اسم الجامعة', ph:'جامعة اليرموك'},
+    {id:'oCode', label:'رمز قصير بالإنجليزي', ph:'yu', ltr:true},
+    {id:'oDom', label:'نطاق إيميل الجامعة', ph:'yu.edu.jo', ltr:true},
+    {id:'oTen', label:'معرّف Microsoft للجامعة (اختياري)', ph:'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', ltr:true, note:'بيلزم عشان طلابها يدخلوا بحساب Microsoft. بتطلبه من قسم تكنولوجيا المعلومات بالجامعة.'},
+  ], async () => { await orpc('nz_owner_create_institution', {p_code:$('#oCode').value, p_name:$('#oName').value,
+      p_email_domain:$('#oDom').value, p_ms_tenant:$('#oTen').value, p_auto_enroll:true}); toast('انضافت الجامعة'); });
+}
+function ownerAddAdmin(i){
+  ownerForm('مدير لـ ' + i.name, [
+    {id:'oAName', label:'الاسم', ph:'د. فلان'},
+    {id:'oAMail', label:'الإيميل الجامعي', ph:'name@' + (i.dom || 'uni.edu.jo'), ltr:true, note:'بيدخل هاي اللوحة بحساب Microsoft بنفس الإيميل، وأول مرة بيفعّل التحقق بخطوتين.'},
+  ], async () => { await orpc('nz_owner_add_admin', {p_institution:i.id, p_full_name:$('#oAName').value, p_email:$('#oAMail').value}); toast('انضاف المدير'); });
+}
+
+// ===================== Billing & payments =====================
+const money = (n, c) => (Number(n)||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ' + (c || 'JOD');
+const BILL_ST = {due:['مستحقة','amber'], submitted:['بانتظار التأكيد','navy'], paid:['مدفوعة','green'], void:['ملغاة','']};
+
+function billing(){ ownerToken ? ownerBilling() : adminBilling(); }
+
+// University admin: own invoices and how to pay.
+async function adminBilling(){
+  const v = enter();
+  try {
+    const r = await api('nz_admin_invoices');
+    const inv = r.invoices || [];
+    const pay = r.bank ? `<div class="kpi" style="text-align:start;margin:14px 0">
+        <div class="muted" style="font-size:12px;margin-bottom:4px">طريقة الدفع</div>
+        <div style="white-space:pre-wrap">${esc(r.bank)}</div>
+        <div class="muted" style="font-size:12px;margin-top:8px">بعد التحويل اضغط «دفعت» جنب الفاتورة وحط رقم الحوالة، وصاحب النظام بيأكّدها.</div></div>` : '';
+    const rows = inv.map(v => { const [t,c] = BILL_ST[v.status];
+      return `<tr>
+        <td class="num">${v.period_from} — ${v.period_to}</td>
+        <td class="num">${v.basis_count}</td>
+        <td class="num"><b>${money(v.amount, v.currency)}</b></td>
+        <td><span class="chip ${c}">${t}</span></td>
+        <td>${v.status==='due' && r.can_pay ? `<button class="btn sm" onclick='submitPay(${esc(JSON.stringify({id:v.id, amount:money(v.amount, v.currency)}))})'>دفعت</button>`
+          : v.status==='submitted' ? `<span class="muted">حوالة: <span class="num">${esc(v.submit_ref||'—')}</span></span>`
+          : v.status==='paid' ? `<span class="muted">${fmtTime(v.paid_at)}</span>` : ''}</td></tr>`; }).join('');
+    paint(v, header('الفواتير والدفعات', 'اشتراك جامعتك بنزاهة') + `
+      <div class="kpi primary" style="text-align:start;margin-bottom:6px">
+        <div class="muted" style="font-size:13px">المبلغ المستحق عليك</div>
+        <b class="num" style="font-size:34px">${money(r.due_total, r.currency)}</b></div>
+      ${Number(r.due_total) > 0 ? pay : ''}
+      ${inv.length ? `<table><thead><tr><th>الفترة</th><th>طلاب</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+        : '<div class="empty">ما في فواتير بعد.</div>'}`);
+  } catch(e){ paint(v, header('الفواتير والدفعات') + `<div class="empty">${errMsg(e)}</div>`); }
+}
+
+function submitPay({id, amount}){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>تأكيد الدفع</h3><p class="muted" style="margin:0">المبلغ <span class="num">${esc(amount)}</span>. حط رقم الحوالة ليتأكد صاحب النظام.</p>
+    <label>رقم الحوالة / المرجع</label><input id="pRef" dir="ltr" placeholder="رقم إيصال البنك">
+    <label>ملاحظة (اختياري)</label><input id="pNote" placeholder="تاريخ التحويل أو أي تفصيل">
+    <div class="err" id="pErr"></div>
+    <div class="actions"><button class="btn" id="pSave">أرسلت الحوالة</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#pSave').onclick = async ev => { ev.preventDefault();
+    if (!$('#pRef').value.trim()) { $('#pErr').textContent = 'اكتب رقم الحوالة'; return; }
+    try { await api('nz_admin_submit_payment', {p_invoice:id, p_ref:$('#pRef').value, p_note:$('#pNote').value});
+      d.close(); toast('تم الإرسال، بانتظار تأكيد صاحب النظام'); adminBilling(); }
+    catch(e){ $('#pErr').textContent = errMsg(e); } };
+  d.showModal();
+}
+
+// Owner: pricing, invoices and confirmations across all universities.
+async function ownerBilling(){
+  const v = enter();
+  try {
+    const r = await orpc('nz_owner_billing');
+    const insts = r.institutions || [], inv = r.invoices || [];
+    const dueAll = insts.reduce((a,i)=>a+Number(i.due_total||0),0);
+    const paidAll = insts.reduce((a,i)=>a+Number(i.paid_total||0),0);
+    const pending = inv.filter(v=>v.status==='submitted').length;
+    const priceTxt = i => i.model==='flat' ? `مبلغ ثابت ${money(i.flat,i.currency)}` : `${money(i.rate,i.currency)} لكل طالب فعّال`;
+    const instCards = insts.map(i => `<div class="kpi" style="text-align:start;margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <b style="font-size:16px">${esc(i.name)}</b><span class="muted">${priceTxt(i)}</span>
+          <span class="muted" style="margin-inline-start:auto">مستحق ${money(i.due_total,i.currency)} · محصّل ${money(i.paid_total,i.currency)}</span></div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn ghost sm" onclick='billPrice(${esc(JSON.stringify({id:i.id,name:i.name,model:i.model,rate:i.rate,flat:i.flat,currency:i.currency,bank:i.bank||""}))})'>التسعير</button>
+          <button class="btn sm" onclick='billIssue("${i.id}",${esc(JSON.stringify(i.name))})'>إصدار فاتورة</button></div></div>`).join('');
+    const rows = inv.map(v => { const [t,c] = BILL_ST[v.status];
+      return `<tr><td>${esc(v.institution)}</td><td class="num">${v.period_from} — ${v.period_to}</td><td class="num">${v.basis_count}</td>
+        <td class="num"><b>${money(v.amount,v.currency)}</b></td><td><span class="chip ${c}">${t}</span>${v.submit_ref?`<div class="muted" style="font-size:11px">حوالة: <span class="num">${esc(v.submit_ref)}</span>${v.submit_note?` · ${esc(v.submit_note)}`:''}</div>`:''}</td>
+        <td>${v.status!=='paid' && v.status!=='void' ? `<button class="btn sm" onclick="billConfirm('${v.id}')">تأكيد الدفع</button> <button class="btn ghost sm" onclick="billVoid('${v.id}')">إلغاء</button>`
+          : v.status==='paid' ? `<span class="muted">${fmtTime(v.paid_at)}</span>` : ''}</td></tr>`; }).join('');
+    paint(v, header('الفوترة والدفعات', 'اشتراكات الجامعات بنزاهة') + `
+      <div class="kpis four"><div class="kpi primary"><b class="num">${money(dueAll,'JOD')}</b><span>مستحق على الجامعات</span></div>
+        <div class="kpi"><b class="num">${money(paidAll,'JOD')}</b><span>محصّل</span></div>
+        <div class="kpi"><b>${insts.length}</b><span>جامعة</span></div>
+        <div class="kpi"><b>${pending}</b><span>بانتظار تأكيدك</span></div></div>
+      <h2 class="sec">الجامعات والتسعير</h2>${instCards || '<div class="empty">ما في جامعات.</div>'}
+      <h2 class="sec">كل الفواتير</h2>
+      ${inv.length ? `<table><thead><tr><th>الجامعة</th><th>الفترة</th><th>طلاب</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">ما أصدرت فواتير بعد.</div>'}`);
+  } catch(e){ paint(v, header('الفوترة والدفعات') + `<div class="empty">${errMsg(e)}</div>`); }
+}
+
+function billPrice(i){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>تسعير ${esc(i.name)}</h3>
+    <label>طريقة الحساب</label><select id="bModel"><option value="per_active" ${i.model!=='flat'?'selected':''}>لكل طالب فعّال</option><option value="flat" ${i.model==='flat'?'selected':''}>مبلغ ثابت للفاتورة</option></select>
+    <div id="bRateW" class="${i.model==='flat'?'hidden':''}"><label>السعر لكل طالب</label><input id="bRate" type="number" step="0.001" dir="ltr" value="${i.rate||0}"></div>
+    <div id="bFlatW" class="${i.model==='flat'?'':'hidden'}"><label>المبلغ الثابت</label><input id="bFlat" type="number" step="0.01" dir="ltr" value="${i.flat||0}"></div>
+    <label>العملة</label><input id="bCur" dir="ltr" value="${esc(i.currency||'JOD')}" style="max-width:120px">
+    <label>تفاصيل التحويل (بتظهر للجامعة)</label><textarea id="bBank" rows="3" placeholder="اسم البنك، اسم الحساب، IBAN">${esc(i.bank||'')}</textarea>
+    <div class="err" id="bErr"></div>
+    <div class="actions"><button class="btn" id="bSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#bModel').onchange = () => { const f = $('#bModel').value==='flat'; $('#bRateW').classList.toggle('hidden',f); $('#bFlatW').classList.toggle('hidden',!f); };
+  $('#bSave').onclick = async ev => { ev.preventDefault();
+    try { await orpc('nz_owner_set_billing', {p_institution:i.id, p_model:$('#bModel').value,
+      p_rate:Number($('#bRate').value||0), p_flat:Number($('#bFlat').value||0), p_currency:$('#bCur').value, p_bank:$('#bBank').value});
+      d.close(); toast('تم حفظ التسعير'); ownerBilling(); }
+    catch(e){ $('#bErr').textContent = errMsg(e); } };
+  d.showModal();
+}
+
+function billIssue(id, name){
+  // Last calendar month, so that monthly invoices never overlap.
+  const [y, m] = today().split('-').map(Number);
+  const from = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0,10), to = new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0,10);
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>إصدار فاتورة — ${esc(name)}</h3><p class="muted" style="margin:0">المبلغ بيتحسب حسب تسعير الجامعة وعدد الطلاب اللي قدّموا امتحان بالفترة.</p>
+    <label>من</label><input id="iFrom" type="date" dir="ltr" value="${from}">
+    <label>إلى</label><input id="iTo" type="date" dir="ltr" value="${to}">
+    <div class="err" id="iErr"></div>
+    <div class="actions"><button class="btn" id="iSave">إصدار</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#iSave').onclick = async ev => { ev.preventDefault();
+    try { const res = await orpc('nz_owner_issue_invoice', {p_institution:id, p_from:$('#iFrom').value, p_to:$('#iTo').value});
+      d.close(); toast(`صدرت فاتورة ${money(res.amount,res.currency)} (${res.basis_count} طالب)`); ownerBilling(); }
+    catch(e){ $('#iErr').textContent = errMsg(e); } };
+  d.showModal();
+}
+
+function billConfirm(id){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>تأكيد استلام الدفع</h3><p class="muted" style="margin:0">بتأكد إنك استلمت المبلغ. هاد بيعلّم الفاتورة مدفوعة.</p>
+    <label>الطريقة</label><input id="cMethod" value="تحويل بنكي">
+    <label>رقم الحوالة / المرجع (اختياري)</label><input id="cRef" dir="ltr">
+    <div class="err" id="cErr"></div>
+    <div class="actions"><button class="btn" id="cSave">تأكيد الاستلام</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#cSave').onclick = async ev => { ev.preventDefault();
+    try { await orpc('nz_owner_confirm_payment', {p_invoice:id, p_method:$('#cMethod').value, p_ref:$('#cRef').value});
+      d.close(); toast('تم تأكيد الدفع'); ownerBilling(); }
+    catch(e){ $('#cErr').textContent = errMsg(e); } };
+  d.showModal();
+}
+async function billVoid(id){
+  if (!confirm('إلغاء هاي الفاتورة؟')) return;
+  try { await orpc('nz_owner_void_invoice', {p_invoice:id}); toast('أُلغيت'); ownerBilling(); }
+  catch(e){ toast(errMsg(e)); }
+}
+
+// ===================== Record verification QR =====================
+// The verify page sits beside the admin folder on whichever host serves the panel.
+const VERIFY_URL = (location.host + location.pathname).replace(/admin\/.*$/, '') + 'verify.html';
+function verifyQr(code){
+  if (!window.qrcode) return '';
+  const q = qrcode(0, 'M'); q.addData(`https://${VERIFY_URL}?c=${code}`); q.make();
+  return q.createSvgTag({cellSize:3, margin:0, scalable:true});
+}
+
+// ===================== Appeals =====================
+let appealFilter = 'pending';
+async function refreshAppealCount(){
+  try { const n = (await api('nz_admin_appeals', {p_status:'pending'})).length;
+    const b = $('#apCount'); b.textContent = n; b.classList.toggle('hidden', !n); } catch {}
+}
+async function appeals(){
+  const v = enter();
+  try {
+    const list = await api('nz_admin_appeals', {p_status:appealFilter});
+    refreshAppealCount();
+    const st = {pending:['بانتظار القرار','amber'], accepted:['مقبول: انشالت المخالفة','green'], rejected:['مرفوض','red']};
+    const cards = list.map(a => { const [t,c] = st[a.status];
+      return `<div class="appeal">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <b>${esc(a.student)}</b><span class="muted num">${esc(a.student_number||'')}</span>${a.faculty?`<span class="muted">· ${esc(a.faculty)}</span>`:''}
+          <span class="chip ${c}" style="margin-inline-start:auto">${t}</span></div>
+        <div class="muted" style="margin-top:4px">${esc(a.course_name||'')} · ${esc(a.hall_name||'')} · ${fmtTime(a.started_at)} · قدّمه ${fmtTime(a.created_at)}</div>
+        <div class="txt">${esc(a.text)}</div>
+        ${(a.events||[]).map(e => `<div class="ev">${fmtClock(e.at)} — ${esc(EVFEED[e.type]?.[0] || e.type)}${e.actor && e.type.startsWith('decision')?` (${esc(e.actor)})`:''}</div>`).join('')}
+        ${a.status==='pending' ? `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <input id="n_${a.id}" placeholder="ملاحظة القرار (اختياري، بتوصل للطالب)" style="flex:1;min-width:220px">
+            <button class="btn" onclick="decideAppeal('${a.id}', true)">قبول وإلغاء المخالفة</button>
+            <button class="btn ghost" onclick="decideAppeal('${a.id}', false)">رفض</button></div>`
+          : `<div class="muted" style="margin-top:8px">القرار: ${esc(a.decided_by||'')} · ${fmtTime(a.decided_at)}${a.decision_note?` · «${esc(a.decision_note)}»`:''}</div>`}
+        <button class="btn ghost sm" style="margin-top:10px" onclick="printRecord('${a.session_id}')">محضر الجلسة</button>
+      </div>`; }).join('');
+    paint(v, header('اعتراضات الطلاب', 'الطالب بيعترض من التطبيق على مخالفة خلال 14 يوم من الامتحان، والقرار هون') +
+      `<div class="range">${[['pending','بانتظار القرار'],['all','الكل']].map(([k,l]) => `<button class="btn ${appealFilter===k?'':'ghost'} sm" onclick="appealFilter='${k}';appeals()">${l}</button>`).join('')}</div>` +
+      (cards || '<div class="empty">ما في اعتراضات هون</div>'));
+  } catch(e) { paint(v, header('اعتراضات الطلاب') + `<div class="empty">${errMsg(e)}</div>`); }
+}
+async function decideAppeal(id, accept){
+  const note = ($('#n_'+id)?.value || '').trim();
+  // The decision is final and the note is what the student reads.
+  if (!accept && !note) return toast('اكتب سبب الرفض، لأنه بيوصل للطالب');
+  if (!confirm(accept ? 'قبول الاعتراض وإلغاء المخالفة؟ القرار نهائي.' : 'رفض الاعتراض؟ القرار نهائي.')) return;
+  try { await api('nz_admin_decide_appeal', {p_appeal:id, p_accept:accept, p_note:note || null});
+    toast(accept ? 'انقبل الاعتراض وانشالت المخالفة' : 'انرفض الاعتراض'); appeals(); }
+  catch(e) { toast(errMsg(e)); }
+}
+
+// ===================== Wall display (large screen) =====================
+let wallTimer = null;
+async function wall(){
+  const w = $('#wall'); w.classList.add('on');
+  try { await document.documentElement.requestFullscreen?.(); } catch {}
+  const draw = async () => {
+    try {
+      const r = await api('nz_admin_overview');
+      const stu = r.running.reduce((a,s) => a + s.students, 0), red = r.running.reduce((a,s) => a + s.red, 0);
+      w.innerHTML = `<button class="x" onclick="wallOff()">إغلاق</button>
+        <h1>امتحانات الجامعة الآن</h1>
+        <div class="sub">${new Date().toLocaleTimeString('ar-JO',{hour:'numeric',minute:'2-digit',numberingSystem:'latn'})} · ${r.running.length} قاعة · ${stu} طالب · <span style="color:${red?'#FF6B5E':'#5BD38A'}">${red} تنبيه</span> · ${r.today.violations} مخالفة اليوم</div>
+        <div class="tiles">${r.running.map(s => `<div class="tile ${s.red?'red':''}">
+          <b>${esc(s.hall_name || 'قاعة')}</b><div class="h">${esc(s.course_name || '')} · ${esc(s.proctor || '')}</div>
+          <div class="big"><div><strong class="num">${s.students}</strong>طالب</div><div class="${s.red?'r':''}"><strong class="num">${s.red}</strong>تنبيه</div>
+          <div><strong>${s.status==='running'?'جارٍ':'تحضير'}</strong>الحالة</div></div></div>`).join('') || '<div class="sub">ما في امتحانات جارية الآن</div>'}</div>`;
+    } catch(e) { w.innerHTML = `<button class="x" onclick="wallOff()">إغلاق</button><h1>${errMsg(e)}</h1>`; }
+  };
+  clearInterval(wallTimer); wallTimer = setInterval(draw, 10000); draw();
+}
+function wallOff(){ clearInterval(wallTimer); $('#wall').classList.remove('on'); if (document.fullscreenElement) document.exitFullscreen(); }
+// In full screen the browser takes the first Escape itself, so no key event arrives.
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) wallOff(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#wall').classList.contains('on')) wallOff(); });
+
+// ===================== Sessions and records =====================
+const localTime = at => { const d = new Date(at); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,19).replace('T',' '); };
+const daysAgo = n => localTime(Date.now() - n*864e5).slice(0,10);
+const today = () => daysAgo(0);
+let range = {from: daysAgo(30), to: today()};
+function setRange(from, to=today()){
+  if (!from || !to) return toast('حدد بداية ونهاية الفترة');
+  range = {from, to}; go(page);
+}
+const rangeBar = () => `<div class="range"><div><label for="rFrom">من</label><input type="date" id="rFrom" value="${range.from}"></div>
+  <div><label for="rTo">إلى</label><input type="date" id="rTo" value="${range.to}"></div>
+  <button class="btn ghost" onclick="setRange($('#rFrom').value, $('#rTo').value)">عرض</button>
+  ${[['اليوم',0],['أسبوع',7],['فصل',120]].map(([l,d]) => `<button class="btn ghost sm" onclick="setRange(daysAgo(${d}))">${l}</button>`).join('')}</div>`;
+const SST = {preparing:['تحضير',''],running:['جارٍ','green'],ended:['انتهى','']};
+async function sessions(){
+  const v = enter();
+  try {
+    const list = await api('nz_admin_sessions', {p_from:range.from, p_to:range.to});
+    const rows = list.map(s => { const [t,c] = SST[s.status] || [s.status,''];
+      return `<tr><td>${esc(s.course_name || 'بدون اسم')}</td><td class="muted">${esc(s.hall_name || '—')}</td>
+      <td class="muted">${fmtTime(s.started_at || s.created_at)}</td><td class="muted">${esc(s.proctor || '')}</td>
+      <td class="num">${s.students}</td><td>${s.violations>0?`<span class="chip red">${s.violations}</span>`:'<span class="chip green">0</span>'}</td>
+      <td><span class="chip ${c}">${t}</span></td>
+      <td style="white-space:nowrap"><button class="btn ghost sm" onclick="sessionDetail('${s.id}')">عرض</button>
+      <button class="btn ghost sm" onclick="printRecord('${s.id}')">المحضر</button></td></tr>`; }).join('');
+    paint(v, header('الجلسات والمحاضر', 'كل جلسة امتحان لها محضر رسمي جاهز للطباعة والتوقيع') + rangeBar() +
+      (rows ? filterBox('ابحث بالمادة أو القاعة أو المراقب') : '') +
+      (rows ? `<table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المراقب</th><th>الطلاب</th><th>مخالفات</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+            : '<div class="empty">لا توجد جلسات في هذه الفترة</div>'));
+  } catch(e) { paint(v, header('الجلسات والمحاضر') + rangeBar() + `<div class="empty">${errMsg(e)}</div>`); }
+}
+
+// An alert nobody decided on is not a clean record.
+const FINAL = (s, silent) => s.open_alert && !s.violation ? ['تنبيه بلا قرار','red'] : s.violation ? ['مخالفة','red'] : s.status === 'no_device' ? ['بلا جهاز',''] : s.excused ? ['عذر مقبول',''] : silent ? ['انقطع حتى النهاية',''] : ['سليم',''];
+const fmtFull = iso => iso ? new Date(iso).toLocaleString('ar-JO', {year:'numeric', month:'2-digit', day:'2-digit', hour:'numeric', minute:'2-digit', numberingSystem:'latn'}) : '—';
+const fmtClock = iso => iso ? new Date(iso).toLocaleTimeString('ar-JO', {hour:'numeric', minute:'2-digit', second:'2-digit', numberingSystem:'latn'}) : '—';
+async function printRecord(id){
+  let r;
+  try { r = await api('nz_admin_session_detail', {p_session_id:id}); } catch(e) { return toast(errMsg(e)); }
+  const s = r.session, m = r.meta || {}, st = r.students || [];
+  // Phones that never reported again before the end.
+  const lost = new Set((r.events || []).filter(e => e.type === 'monitor_gap' && e.detail?.to_end).map(e => e.student_number));
+  const open = st.filter(x => x.open_alert && !x.violation).length;
+  const clean = st.filter(x => !x.violation && !x.open_alert && x.status !== 'no_device').length;
+  const viol = st.filter(x => x.violation).length, exc = st.filter(x => x.excused).length, nod = st.filter(x => x.status === 'no_device').length;
+  const keyEv = (r.events || []).filter(e => EV[e.type]);
+  const opener = (r.proctors || []).find(p => p.opener), others = (r.proctors || []).filter(p => !p.opener);
+  const no = `NZ-${(m.created_at || '').slice(0,10).replace(/-/g,'')}-${s.id.slice(0,6).toUpperCase()}`;
+  const final = s.status === 'ended';
+  $('#print').innerHTML = `<div class="rec">
+    <div class="inst">${esc(r.institution || '')}</div>
+    <h1>${final ? 'محضر جلسة امتحان' : 'كشف مؤقت: الامتحان لم ينتهِ'}</h1>
+    ${r.scope ? `<div class="no">هذا المحضر يخص طلاب ${esc(r.scope)} فقط</div>` : ''}<div class="no">رقم المحضر <span class="num">${no}</span> · صادر من نظام «نزاهة» بتاريخ ${fmtFull(new Date().toISOString())}</div>
+    <h2>أولاً: بيانات الجلسة</h2>
+    <table class="meta"><tr><td>المادة</td><td>${esc(s.course_name || '—')}${m.course_code?` (<span class="num">${esc(m.course_code)}</span>)`:''}</td><td>القاعة</td><td>${esc(s.hall_name || '—')}</td></tr>
+    <tr><td>بدء الامتحان</td><td>${fmtFull(s.started_at)}</td><td>${final ? 'انتهاء الامتحان' : 'الانتهاء المقرر'}</td><td>${fmtFull(m.ended_at || s.ends_at)}</td></tr>
+    <tr><td>المدة</td><td><span class="num">${s.duration_min}</span> دقيقة</td><td>المراقب المسؤول</td><td>${esc(opener?.full_name || '—')}</td></tr>
+    <tr><td>مراقبون مساعدون</td><td colspan="3">${others.map(p => esc(p.full_name)).join('، ') || '—'}</td></tr></table>
+    <h2>ثانياً: الخلاصة</h2>
+    <div class="sum"><div><b class="num">${st.length}</b>طالب مسجّل</div><div><b class="num">${clean}</b>بدون مخالفة</div>
+      <div><b class="num">${viol}</b>مخالفة مسجّلة</div><div><b class="num">${exc}</b>عذر مقبول</div><div><b class="num">${nod}</b>بلا جهاز</div>${open?`<div><b class="num">${open}</b>تنبيه بلا قرار</div>`:''}</div>
+    <h2>ثالثاً: كشف الطلاب</h2>
+    <table><thead><tr><th>#</th><th>اسم الطالب</th><th>الرقم الجامعي</th><th>المقعد</th><th>النتيجة</th></tr></thead><tbody>
+    ${st.map((x,i) => { const [t,c] = FINAL(x, lost.has(x.university_number)); return `<tr><td class="num">${i+1}</td><td>${esc(x.full_name)}</td><td class="num">${esc(x.university_number || '—')}</td><td>${esc(x.seat || '—')}</td><td class="${c}">${t}</td></tr>`; }).join('') || '<tr><td colspan="5">لا يوجد طلاب</td></tr>'}
+    </tbody></table>
+    <h2>رابعاً: سجل الأحداث</h2>
+    <table><thead><tr><th>الوقت</th><th>الحدث</th><th>الطالب</th><th>بواسطة</th></tr></thead><tbody>
+    ${keyEv.map(e => `<tr><td>${fmtClock(e.at)}</td><td class="${e.type==='decision_violation'?'red':''}">${esc(EV[e.type])}</td><td>${esc(e.student || '—')}${e.student_number?` <span class="num">(${esc(e.student_number)})</span>`:''}</td><td>${esc(e.actor || 'النظام')}</td></tr>`).join('') || '<tr><td colspan="4">لا توجد أحداث</td></tr>'}
+    </tbody></table>
+    ${final && m.verify_code ? `<div class="verify"><div class="vq">${verifyQr(m.verify_code)}</div><div><b>للتحقق من صحة هذا المحضر</b><br>امسح الرمز أو ادخل على<br><span class="num" dir="ltr">${esc(VERIFY_URL)}</span><br>رمز التحقق: <b class="num" dir="ltr">${esc(m.verify_code.replace(/(.{4})(?=.)/g,'$1-'))}</b>${r.scope ? '<br>صفحة التحقق بتعرض أرقام الجلسة كاملة، مش أرقام هذه الكلية لحالها.' : ''}</div></div>` : ''}
+    ${final ? '<div class="sign"><div>توقيع المراقب المسؤول</div><div>توقيع رئيس القسم</div><div>ختم الكلية</div></div>' : '<div class="no">كشف مؤقت للاطلاع فقط. المحضر الرسمي يصدر بعد إنهاء الامتحان.</div>'}
+    <div class="foot">هذا المحضر مُولَّد آلياً من سجل نظام «نزاهة» المحفوظ لدى الجامعة، وكل حدث فيه مسجّل بوقته الفعلي ولا يمكن تعديله.</div>
+  </div>`;
+  document.title = `${final ? 'محضر' : 'كشف مؤقت'} ${s.course_name || ''} ${no}`;
+  window.print();
+  document.title = 'نزاهة — لوحة الجامعة';
+}
+
+// ===================== Reports =====================
+let lastReport = null;
+const EVSHORT = {exit_attempt:'خروج من التطبيق',screen_opened:'فتح الجوال',boot_unlocked:'تشغيل بدون حجز',sweep_detected:'رصد جهاز',lock_failed:'فشل القفل',shutdown:'إطفاء الجهاز',
+  decision_violation:'مخالفات مسجّلة',decision_excuse:'أعذار مقبولة',decision_clear_violation:'مخالفات ملغاة',decision_release:'إخراج من الامتحان',decision_reactivate:'إعادة تفعيل',decision_approve_power:'موافقة إطفاء',decision_deny_power:'رفض إطفاء',decision_checked:'تشييك المراقب'};
+const pct = (a,b) => b ? (a*100/b).toFixed(1) + '%' : '0%';
+async function reports(){
+  const v = enter();
+  paint(v, header('تقارير العمادة', 'المخالفات والتنبيهات حسب الكلية والمادة والمراقب') + rangeBar() + '<div class="empty">جارٍ التحميل…</div>');
+  try {
+    const r = lastReport = await api('nz_admin_report', {p_from:range.from, p_to:range.to});
+    const t = r.totals;
+    const maxV = Math.max(...r.by_faculty.map(f => f.violations / f.students)) || 1;
+    const fac = r.by_faculty.map(f => `<tr><td>${esc(f.name)}</td><td class="num">${f.students}</td><td class="num">${f.violations}</td>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><i style="width:${f.violations/f.students/maxV*100}%"></i></div><span class="num muted">${pct(f.violations,f.students)}</span></div></td></tr>`).join('');
+    const crs = r.by_course.slice(0,15).map(c => `<tr><td>${esc(c.name)}</td><td class="num">${c.sessions}</td><td class="num">${c.students}</td><td class="num">${c.violations}</td><td class="num muted">${pct(c.violations,c.students)}</td></tr>`).join('');
+    const prc = r.by_proctor.map(p => `<tr><td>${esc(p.name)}</td><td class="num">${p.sessions}</td><td class="num">${p.students}</td><td class="num">${p.violations}</td><td class="num">${p.decisions}</td></tr>`).join('');
+    const types = Object.entries(r.by_type).sort((a,b) => b[1]-a[1]).map(([k,n]) => `<tr><td>${esc(EVSHORT[k] || k)}</td><td class="num">${n}</td></tr>`).join('');
+    const maxD = Math.max(1, ...r.by_day.map(d => d.students));
+    const days = r.by_day.map(d => `<div title="${d.day}: ${d.students} طالب، ${d.violations} مخالفة"><span class="v" style="height:${d.violations/maxD*100}px"></span><span class="b" style="height:${Math.max(2,(d.students-d.violations)/maxD*100)}px"></span><small>${d.day.slice(5)}</small></div>`).join('');
+    paint(v, header('تقارير العمادة' + (r.scope ? ` — ${esc(r.scope)}` : ''), `الفترة من <span class="num">${r.from}</span> إلى <span class="num">${r.to}</span>`,
+        `<button class="btn ghost" onclick="exportReport()">تصدير Excel (CSV)</button><button class="btn ghost" onclick="printReport()">طباعة</button>`) + rangeBar() + `
+      <div class="kpis six">
+        <div class="kpi"><b>${t.sessions}</b><span>جلسة امتحان</span></div>
+        <div class="kpi"><b>${t.students}</b><span>حضور (الطالب بينعد بكل امتحان)</span></div>
+        <div class="kpi"><b style="color:${t.violations?'var(--red)':'inherit'}">${t.violations}</b><span>مخالفة مسجّلة</span></div>
+        <div class="kpi"><b>${pct(t.violations,t.students)}</b><span>نسبة المخالفات</span></div>
+        <div class="kpi"><b>${t.alerts}</b><span>تنبيه آلي</span></div>
+        <div class="kpi"><b>${t.excused}</b><span>عذر مقبول</span></div>
+      </div>
+      ${r.by_day.length ? `<div class="block"><h2>النشاط اليومي</h2><div class="days">${days}</div>
+        <div class="legend"><span><i style="background:var(--navy)"></i>طلاب بدون مخالفة</span><span><i style="background:var(--red)"></i>مخالفات</span></div></div>` : ''}
+      <div class="grid2">
+        <div><h2>حسب الكلية</h2>${fac ? `<table><thead><tr><th>الكلية</th><th>الطلاب</th><th>المخالفات</th><th>النسبة</th></tr></thead><tbody>${fac}</tbody></table>` : '<div class="empty">لا بيانات</div>'}</div>
+        <div><h2>أنواع التنبيهات والقرارات</h2>${types ? `<table><thead><tr><th>النوع</th><th>العدد</th></tr></thead><tbody>${types}</tbody></table>` : '<div class="empty">لا بيانات</div>'}</div>
+      </div>
+      <div class="block"><h2>حسب المادة${r.by_course.length > 15 ? ' (أعلى 15 بالمخالفات)' : ''}</h2>${crs ? `<table><thead><tr><th>المادة</th><th>الجلسات</th><th>الطلاب</th><th>المخالفات</th><th>النسبة</th></tr></thead><tbody>${crs}</tbody></table>` : '<div class="empty">لا بيانات</div>'}</div>
+      <div class="block"><h2>حسب المراقب</h2>${prc ? `<table><thead><tr><th>المراقب</th><th>الجلسات</th><th>الطلاب</th><th>المخالفات</th><th>قرارات اتخذها</th></tr></thead><tbody>${prc}</tbody></table>` : '<div class="empty">لا بيانات</div>'}</div>`);
+  } catch(e) { paint(v, header('تقارير العمادة') + rangeBar() + `<div class="empty">${errMsg(e)}</div>`); }
+}
+function printReport(){
+  const page = $('#main').cloneNode(true);
+  page.querySelectorAll('.range, button').forEach(x => x.remove());
+  $('#print').innerHTML = page.innerHTML;
+  window.print();
+}
+function saveCsv(name, rows){
+  // A leading = + - @ would run as a formula when the file is opened in Excel.
+  const cell = v => `"${String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g,'""')}"`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'}));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportReport(){
+  const r = lastReport;
+  saveCsv(`nazaha-report-${r.from}-${r.to}.csv`, [['تقرير نزاهة', r.from + ' إلى ' + r.to], [],
+    ['الجلسات','الطلاب','المخالفات','نسبة المخالفات','التنبيهات','الأعذار'],
+    [r.totals.sessions, r.totals.students, r.totals.violations, pct(r.totals.violations,r.totals.students), r.totals.alerts, r.totals.excused], [],
+    ['الكلية','الطلاب','المخالفات','الأعذار'], ...r.by_faculty.map(f => [f.name,f.students,f.violations,f.excused]), [],
+    ['المادة','الجلسات','الطلاب','المخالفات'], ...r.by_course.map(c => [c.name,c.sessions,c.students,c.violations]), [],
+    ['المراقب','الجلسات','الطلاب','المخالفات','القرارات'], ...r.by_proctor.map(p => [p.name,p.sessions,p.students,p.violations,p.decisions]), [],
+    ['اليوم','الجلسات','الطلاب','المخالفات'], ...r.by_day.map(d => [d.day,d.sessions,d.students,d.violations])]);
+}
+
+// ===================== Audit log =====================
+const EV = {decision_release:'إخراج طالب من الامتحان',decision_violation:'مخالفة مسجّلة',decision_excuse:'قبول عذر',decision_reactivate:'إعادة تفعيل',decision_approve_power:'موافقة على الإطفاء',
+  decision_deny_power:'رفض الإطفاء',decision_clear_violation:'إلغاء مخالفة',exit_attempt:'خروج من التطبيق',screen_opened:'فتح الجوال وقت الامتحان',boot_unlocked:'تشغيل بدون حجز',lock_failed:'فشل القفل',
+  shutdown:'إطفاء الجهاز',sweep_detected:'رصد جهاز',sweep_clear:'فحص الجهاز: سليم',sweep_skipped:'تخطّى فحص الجهاز',no_device:'بلا جهاز',session_started:'بدء امتحان',session_ended:'إنهاء امتحان',power_request:'طلب إطفاء',
+  power_approved:'وافق المراقب على الإطفاء',powered_off:'أطفأ جواله بإذن',checked_in:'تم مسحه ودخل القاعة',lock_started:'بدأ القفل',lock_ended:'انتهى القفل',relock:'أُعيد قفله',screen_on:'أضاء الشاشة',screen_off:'أطفأ الشاشة',heartbeat:'نبضة',
+  appeal_submitted:'اعتراض من الطالب',appeal_accepted:'قبول الاعتراض وإلغاء المخالفة',appeal_rejected:'رفض الاعتراض',medical_viewed:'عرض الملاحظة الطبية',
+  phone_moved:'رفع جواله عن الطاولة',camera_opened:'الكاميرا اشتغلت',screen_lit:'الشاشة ضلّت مضوّية',call_connected:'مكالمة على الجوال',monitor_gap:'المراقبة انقطعت لفترة',app_covered:'إشي غطّى نزاهة',
+  decision_checked:'المراقب شيّك عليه',proctor_joined:'انضم مراقب',codes_issued:'إصدار أكواد تفعيل',student_changed:'تعديل حساب طالب'};
+async function log(only=false){
+  const v = enter();
+  try {
+    const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:300});
+    const rows = list.map(e => `<tr><td class="muted">${fmtTime(e.at)}</td>
+      <td>${e.type==='decision_violation'?`<span class="chip red">${EV[e.type]}</span>`:esc(EV[e.type] || e.type)}</td>
+      <td>${esc(e.student || '—')} ${e.student_number?`<span class="muted num">${esc(e.student_number)}</span>`:''}</td>
+      <td class="muted">${esc([e.course_name, e.hall_name].filter(Boolean).join(' · ') || '—')}</td>
+      <td class="muted">${esc(e.actor || '')}</td></tr>`).join('');
+    paint(v, header('السجل', 'آخر 300 حدث وقرار بالوقت والقاعة. التصدير بينزّل آخر 1000',
+      `<button class="btn ${only?'ghost':''}" onclick="log(false)">الكل</button><button class="btn ${only?'':'ghost'}" onclick="log(true)">المخالفات</button>
+       <button class="btn ghost" onclick="exportLog(${only})">تصدير CSV</button>`) +
+      (rows ? `<table><thead><tr><th>الوقت</th><th>الحدث</th><th>الطالب</th><th>الامتحان</th><th>بواسطة</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد أحداث</div>'));
+  } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
+}
+async function exportLog(only){
+  try {
+    const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:1000});
+    saveCsv(`nazaha-log-${today()}.csv`, [['الوقت','الحدث','الطالب','الرقم','المادة','القاعة','بواسطة'],
+      ...list.map(e => [localTime(e.at), EV[e.type] || e.type, e.student, e.student_number, e.course_name, e.hall_name, e.actor])]);
+  } catch(e) { toast(errMsg(e)); }
+}
+
+// The demo entry only appears on admin/?demo.
+if (new URLSearchParams(location.search).has('demo')) $('#lDemoWrap').classList.remove('hidden');
+msReturn().then(handled => { if (!handled) boot(); });
+</script>
+</body>
+</html>
