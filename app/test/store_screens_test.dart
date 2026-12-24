@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:nazaha/core/device_radar.dart';
@@ -17,6 +16,7 @@ import 'package:nazaha/core/proctor_controller.dart';
 import 'package:nazaha/core/server_clock.dart';
 import 'package:nazaha/core/session_store.dart';
 import 'package:nazaha/core/student_controller.dart';
+import 'package:nazaha/l10n/l10n.dart';
 import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
 import 'package:nazaha/ui/proctor/live_view.dart';
 import 'package:nazaha/ui/proctor/session_stages.dart';
@@ -33,6 +33,9 @@ const _sizes = [Size(1320, 2868), Size(1179, 2556)];
 const _phone = Size(393, 852);
 const _pixelRatio = 3.0;
 const _lock = MethodChannel('nazaha/lock');
+
+/// Sample names and titles in the language of the screenshot being taken.
+String _in(String ar, String en) => AppLanguage.instance.locale == AppLanguage.arabic ? ar : en;
 
 class _Shot {
   final String file;
@@ -59,10 +62,10 @@ SessionData _session(String role) => SessionData(
       account: Account(
         id: '1',
         role: role,
-        fullName: role == 'student' ? 'محمد الطالب' : 'د. أحمد المراقب',
+        fullName: role == 'student' ? _in('محمد الطالب', 'Mohammad Saleh') : _in('د. أحمد المراقب', 'Dr. Ahmad Nasser'),
         number: role == 'student' ? '2021453' : null,
         institutionCode: 'demo',
-        institutionName: 'جامعة تجريبية',
+        institutionName: _in('جامعة تجريبية', 'Demo University'),
       ),
     );
 
@@ -115,13 +118,9 @@ Widget _app(_Shot shot, String locale) => MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: Nz.theme(),
       scrollBehavior: const NzScrollBehavior(),
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      locale: Locale(locale),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       builder: (context, child) => _Frame(
         caption: locale == 'ar' ? shot.ar : shot.en,
         direction: locale == 'ar' ? TextDirection.rtl : TextDirection.ltr,
@@ -180,6 +179,8 @@ Future<void> _render(WidgetTester tester, _Shot shot) async {
       for (final locale in const ['ar', 'en']) {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = _pixelRatio;
+        AppLanguage.instance.use(Locale(locale));
+        SessionStore.instance.current = _session(shot.role);
         final key = GlobalKey();
         await tester.runAsync(() async {
           await tester.pumpWidget(RepaintBoundary(key: key, child: _app(shot, locale)));
@@ -209,6 +210,7 @@ Future<void> _render(WidgetTester tester, _Shot shot) async {
   } finally {
     debugDefaultTargetPlatformOverride = null;
     debugDisableShadows = true;
+    AppLanguage.instance.use(AppLanguage.arabic);
     tester.view.reset();
   }
 }
@@ -222,14 +224,14 @@ Widget _live() {
   final ends = DateTime.now().add(const Duration(minutes: 84));
   final c = ProctorController('s1')
     ..session = HallSession.fromJson({
-      'id': 's1', 'status': 'running', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+      'id': 's1', 'status': 'running', 'course_name': _in('مختبر فحص المواد', 'Materials Testing Lab'), 'hall_name': _in('قاعة 104', 'Hall 104'),
       'duration_min': 120, 'ends_at': ends.toUtc().toIso8601String(), 'join_code': '468662', 'ble_code': 14925,
     })
     ..students = [
-      HallStudent.fromJson(_student(2, 'سارة الطالبة', '2022118', 'A2', 'screen_opened', 64)),
-      HallStudent.fromJson(_student(3, 'خالد يوسف', '2023104', 'B7', 'phone_moved', 88)),
-      HallStudent.fromJson(_student(4, 'ليان عمر', '2023119', 'B8', 'asleep', 71)),
-      HallStudent.fromJson(_student(1, 'محمد الطالب', '2021453', 'A1', 'asleep', 80)),
+      HallStudent.fromJson(_student(2, _in('سارة الطالبة', 'Sara Haddad'), '2022118', 'A2', 'screen_opened', 64)),
+      HallStudent.fromJson(_student(3, _in('خالد يوسف', 'Khaled Yousef'), '2023104', 'B7', 'phone_moved', 88)),
+      HallStudent.fromJson(_student(4, _in('ليان عمر', 'Layan Omar'), '2023119', 'B8', 'asleep', 71)),
+      HallStudent.fromJson(_student(1, _in('محمد الطالب', 'Mohammad Saleh'), '2021453', 'A1', 'asleep', 80)),
     ]
     ..redCount = 1;
   c.presence
@@ -242,10 +244,10 @@ Widget _exam() {
   final ends = DateTime.now().add(const Duration(minutes: 84, seconds: 37));
   final c = StudentController(onSignedOut: () {})
     ..session = StudentSession.fromJson({
-      'id': 's1', 'status': 'running', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+      'id': 's1', 'status': 'running', 'course_name': _in('مختبر فحص المواد', 'Materials Testing Lab'), 'hall_name': _in('قاعة 104', 'Hall 104'),
       'ends_at': ends.toUtc().toIso8601String(), 'ble_code': 1, 'duration_min': 120,
     }, {'seat': 'B12', 'ble_id': 3, 'state': 'checked_in', 'status': 'locked'})
-    ..native = NativeLockState(locked: true, endsAt: ends, title: 'مختبر فحص المواد')
+    ..native = NativeLockState(locked: true, endsAt: ends, title: _in('مختبر فحص المواد', 'Materials Testing Lab'))
     ..phase = StudentPhase.locked;
   return LockedScreen(controller: c);
 }
@@ -262,7 +264,7 @@ Widget _nearbyDevices() {
   }
   final c = ProctorController('store-radar')
     ..students = [
-      for (final (id, name, seat) in [(1, 'محمد الطالب', 'A1'), (2, 'سارة الطالبة', 'A2')])
+      for (final (id, name, seat) in [(1, _in('محمد الطالب', 'Mohammad Saleh'), 'A1'), (2, _in('سارة الطالبة', 'Sara Haddad'), 'A2')])
         HallStudent.fromJson({'account_id': '$id', 'full_name': name, 'seat': seat, 'ble_id': id, 'status': 'locked'}),
     ];
   c.presence
@@ -274,13 +276,13 @@ Widget _nearbyDevices() {
 Widget _ended() {
   final c = ProctorController('s1')
     ..session = HallSession.fromJson({
-      'id': 's1', 'status': 'ended', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+      'id': 's1', 'status': 'ended', 'course_name': _in('مختبر فحص المواد', 'Materials Testing Lab'), 'hall_name': _in('قاعة 104', 'Hall 104'),
       'duration_min': 120, 'join_code': '468662', 'ble_code': 14925,
     })
     ..students = [
-      HallStudent.fromJson({'account_id': '2', 'full_name': 'سارة الطالبة', 'status': 'finished', 'open_alert': 'screen_opened'}),
-      HallStudent.fromJson({'account_id': '3', 'full_name': 'خالد يوسف', 'status': 'violation', 'violation': true}),
-      HallStudent.fromJson({'account_id': '1', 'full_name': 'محمد الطالب', 'status': 'finished'}),
+      HallStudent.fromJson({'account_id': '2', 'full_name': _in('سارة الطالبة', 'Sara Haddad'), 'status': 'finished', 'open_alert': 'screen_opened'}),
+      HallStudent.fromJson({'account_id': '3', 'full_name': _in('خالد يوسف', 'Khaled Yousef'), 'status': 'violation', 'violation': true}),
+      HallStudent.fromJson({'account_id': '1', 'full_name': _in('محمد الطالب', 'Mohammad Saleh'), 'status': 'finished'}),
     ];
   return Scaffold(body: SafeArea(child: EndedView(controller: c)));
 }
@@ -307,7 +309,7 @@ void main() {
       m.setMockMethodCallHandler(MethodChannel(ch), (call) async => null);
     }
     m.setMockMethodCallHandler(_lock, (call) async => call.method == 'guidedAccess' ? false : null);
-    await initializeDateFormatting('ar');
+    await initializeDateFormatting();
     await _loadFont('Plex', [
       'assets/fonts/IBMPlexSansArabic-Regular.ttf',
       'assets/fonts/IBMPlexSansArabic-Medium.ttf',
@@ -324,7 +326,6 @@ void main() {
 
   for (final shot in _shots) {
     testWidgets('store screenshot ${shot.file}', (t) async {
-      SessionStore.instance.current = _session(shot.role);
       // The student's code screen reports the clock as still syncing otherwise.
       ServerClock.sync(DateTime.now().toUtc().toIso8601String());
       addTearDown(() => ServerClock.synced = false);
