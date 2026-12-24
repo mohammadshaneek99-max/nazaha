@@ -31,10 +31,10 @@ enum StudentPermission {
 
   static Future<List<StudentPermission>> missing() async {
     final radio = await Future.wait(_radio.map((p) => p.status));
-    final notifications = await Permission.notification.status;
+    final notify = await Permission.notification.status;
     return [
       if (radio.any((s) => !s.isGranted)) bluetooth,
-      if (!notifications.isGranted && !notifications.isProvisional) notifications,
+      if (!notify.isGranted && !notify.isProvisional) notifications,
     ];
   }
 }
