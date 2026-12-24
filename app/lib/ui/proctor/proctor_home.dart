@@ -5,21 +5,25 @@ import 'package:intl/intl.dart';
 
 import '../../core/api.dart';
 import '../../core/app_flow.dart';
+import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
 import '../shared/app_menu.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'home_model.dart';
+import 'proctor_notices.dart';
 import 'session_screen.dart';
 
 class ProctorHome extends StatefulWidget {
-  const ProctorHome({super.key});
+  /// Shown until the first answer arrives; tests pass a schedule here.
+  final ProctorHomeData initial;
+  const ProctorHome({super.key, this.initial = const ProctorHomeData()});
   @override
   State<ProctorHome> createState() => _ProctorHomeState();
 }
 
 class _ProctorHomeState extends State<ProctorHome> {
-  List<Map<String, dynamic>> _exams = [];
-  List<Map<String, dynamic>> _sessions = [];
+  late ProctorHomeData _home = widget.initial;
   bool _loading = true;
   bool _failed = false;
   bool _busy = false;
@@ -38,8 +42,8 @@ class _ProctorHomeState extends State<ProctorHome> {
   Future<void> _load() async {
     try {
       final r = Map<String, dynamic>.from(await Api.instance.rpc('nz_proctor_home', {'p_token': _token}) as Map);
-      _exams = (r['exams'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-      _sessions = (r['sessions'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      ServerClock.sync(r['server_now']);
+      _home = ProctorHomeData.fromJson(r);
       _failed = false;
     } catch (e) {
       if (e is ApiError && e.isAuth) {
@@ -97,6 +101,39 @@ class _ProctorHomeState extends State<ProctorHome> {
         }
         return id;
       });
+
+  /// An exam that is not due now, or already has a finished hall, is opened only after a second look.
+  Future<void> _openExam(HomeExam e) async {
+    if (_busy) return;
+    if (e.session == 'ended') {
+      final ok = await confirm(
+        context,
+        'هذا الامتحان انتهى',
+        'قاعة هذا الامتحان انفتحت وانتهت. فتح قاعة جديدة يعمل محضراً ثانياً (تعويضي أو تكملة).',
+        ok: 'افتح قاعة جديدة',
+      );
+      if (!ok) return;
+    } else if (e.session == null && !e.isNow(ServerClock.now())) {
+      final ok = await confirm(context, 'مش موعده الآن', 'موعد «${e.title}» ${_when(e)}. تفتح قاعته الآن؟', ok: 'افتح القاعة');
+      if (!ok) return;
+    }
+    if (mounted) await _open(examId: e.id);
+  }
+
+  /// Hall, day when it is not today, time and length.
+  String _when(HomeExam e) {
+    final start = e.startsAt;
+    final now = DateTime.now();
+    final today = start != null && start.year == now.year && start.month == now.month && start.day == now.day;
+    return [
+      if (start != null && !today) DateFormat('EEEE d/M', 'ar').format(start),
+      if (start != null) DateFormat('h:mm a', 'ar').format(start),
+    ].join(' ');
+  }
+
+  /// Ended today, from the server; a server that does not list them leaves what this phone saw end.
+  List<EndedSession> get _ended =>
+      _home.ended ?? [for (final (id, title) in RecentSessions.open) EndedSession(id: id, title: title)];
 
   Future<void> _newSession() async {
     var course = '';
@@ -186,8 +223,11 @@ class _ProctorHomeState extends State<ProctorHome> {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = DateFormat('h:mm a', 'ar');
+    final now = ServerClock.now();
     final today = DateFormat('EEEE، d/M', 'ar').format(DateTime.now());
+    final current = _home.sessions.firstOrNull;
+    final next = current == null ? _home.nextExam(now) : null;
+    final ended = _ended;
     return Scaffold(
       appBar: AppBar(title: const NzBrand(), automaticallyImplyLeading: false, actions: [
         Builder(
@@ -201,110 +241,175 @@ class _ProctorHomeState extends State<ProctorHome> {
       ]),
       endDrawer: const AppMenu(),
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
-            FadeSlideIn(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(today, style: const TextStyle(color: Nz.muted, fontSize: 13.5)),
-                const SizedBox(height: 2),
-                Text('أهلاً ${_account.fullName}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-              ]),
-            ),
-            const SizedBox(height: 18),
-            FadeSlideIn(
-              delayMs: 60,
-              child: Row(children: [
-                Expanded(
-                  child: _Action(
-                    icon: Icons.add_rounded,
-                    title: 'جلسة جديدة',
-                    subtitle: 'افتح قاعة وامسح الطلاب',
-                    dark: true,
-                    onTap: _busy ? null : _newSession,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _Action(
-                    icon: Icons.group_add_outlined,
-                    title: 'انضمام برمز',
-                    subtitle: 'شارك زميلك المراقبة',
-                    onTap: _busy ? null : _join,
-                  ),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 26),
-            if (_loading)
-              const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: CircularProgressIndicator()))
-            else if (_failed && _sessions.isEmpty && _exams.isEmpty)
-              NzCard(
-                child: Column(children: [
-                  const Text('ما قدرنا نجيب جلساتك وامتحاناتك', textAlign: TextAlign.center, style: TextStyle(color: Nz.muted)),
-                  TextButton(
-                    onPressed: () {
-                      setState(() => _loading = true);
-                      _load();
-                    },
-                    child: const Text('جرّب مرة ثانية'),
-                  ),
-                ]),
-              )
-            else ...[
-              if (_sessions.isNotEmpty) ...[
-                const _Section('جلسات مفتوحة'),
-                for (final s in _sessions)
-                  _Tile(
-                    title: [s['course_name'], s['hall_name']].whereType<String>().join(' · ').ifEmpty('جلسة بدون اسم'),
-                    subtitle: s['status'] == 'running' ? 'جارٍ الآن' : 'قيد التحضير',
-                    accent: s['status'] == 'running' ? Nz.green : Nz.navy,
-                    icon: s['status'] == 'running' ? Icons.timer_outlined : Icons.how_to_reg_outlined,
-                    onTap: () => _show(s['id'] as String),
-                  ),
-                const SizedBox(height: 18),
-              ],
-              if (RecentSessions.open.isNotEmpty) ...[
-                const _Section('انتهت قبل شوي'),
-                for (final (id, title) in RecentSessions.open)
-                  _Tile(
-                    title: title,
-                    subtitle: 'القرارات مفتوحة نص ساعة من النهاية',
-                    accent: Nz.muted,
-                    icon: Icons.task_alt,
-                    onTap: () => _show(id),
-                  ),
-                const SizedBox(height: 18),
-              ],
-              const _Section('امتحانات اليوم'),
-              if (_exams.isEmpty)
-                const NzCard(
-                  padding: EdgeInsets.symmetric(vertical: 28, horizontal: 18),
-                  child: Column(children: [
-                    Icon(Icons.event_available_outlined, size: 36, color: Nz.gray),
-                    SizedBox(height: 10),
-                    Text('ما في امتحانات مجدولة إلك اليوم', style: TextStyle(color: Nz.muted)),
-                    SizedBox(height: 2),
-                    Text('بتقدر تفتح جلسة جديدة بأي وقت', style: TextStyle(color: Nz.gray, fontSize: 13)),
+        child: Column(children: [
+          if (_home.securityTest) const SecurityTestStrip(),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
+                FadeSlideIn(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(today, style: const TextStyle(color: Nz.muted, fontSize: 13.5)),
+                    const SizedBox(height: 2),
+                    Text('أهلاً ${_account.fullName}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                   ]),
                 ),
-              for (final e in _exams)
-                _Tile(
-                  title: (e['course_name'] as String?)?.ifEmpty('بدون اسم') ?? 'بدون اسم',
-                  subtitle: [
-                    if (e['hall_name'] != null) e['hall_name'],
-                    if (e['starts_at'] != null) fmt.format(DateTime.parse(e['starts_at'] as String).toLocal()),
-                    '${e['duration_min']} دقيقة',
-                  ].join(' · '),
-                  icon: Icons.menu_book_outlined,
-                  onTap: _busy ? null : () => _open(examId: e['id'] as String),
+                const SizedBox(height: 18),
+                // What he came for goes first: the hall he left open, or the exam that is due.
+                if (current != null) ...[
+                  _Now(
+                    label: current.running ? 'امتحانك شغّال الآن' : 'قاعتك مفتوحة',
+                    title: current.title,
+                    action: current.running ? 'ارجع للامتحان' : 'كمّل مسح الطلاب',
+                    onTap: () => _show(current.id),
+                  ),
+                  const SizedBox(height: 12),
+                ] else if (next != null) ...[
+                  _Now(
+                    label: 'امتحانك الآن',
+                    title: [next.title, if (next.hallName != null) next.hallName!].join(' · '),
+                    detail: _when(next),
+                    action: 'افتح القاعة',
+                    onTap: _busy ? null : () => _openExam(next),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                FadeSlideIn(
+                  delayMs: 60,
+                  child: Row(children: [
+                    Expanded(
+                      child: _Action(
+                        icon: Icons.add_rounded,
+                        title: 'جلسة جديدة',
+                        subtitle: 'لامتحان مش بالجدول',
+                        dark: current == null && next == null,
+                        onTap: _busy ? null : _newSession,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _Action(
+                        icon: Icons.group_add_outlined,
+                        title: 'انضمام برمز',
+                        subtitle: 'شارك زميلك المراقبة',
+                        onTap: _busy ? null : _join,
+                      ),
+                    ),
+                  ]),
                 ),
-            ],
-          ]),
-        ),
+                const SizedBox(height: 26),
+                if (_loading)
+                  const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: CircularProgressIndicator()))
+                else if (_failed && _home.sessions.isEmpty && _home.exams.isEmpty)
+                  NzCard(
+                    child: Column(children: [
+                      const Text('ما قدرنا نجيب جلساتك وامتحاناتك', textAlign: TextAlign.center, style: TextStyle(color: Nz.muted)),
+                      TextButton(
+                        onPressed: () {
+                          setState(() => _loading = true);
+                          _load();
+                        },
+                        child: const Text('جرّب مرة ثانية'),
+                      ),
+                    ]),
+                  )
+                else ...[
+                  if (_home.sessions.length > 1) ...[
+                    const _Section('جلسات مفتوحة ثانية'),
+                    for (final s in _home.sessions.skip(1))
+                      _Tile(
+                        title: s.title,
+                        subtitle: s.running ? 'شغّال الآن' : 'قبل البدء',
+                        accent: s.running ? Nz.green : Nz.navy,
+                        icon: s.running ? Icons.timer_outlined : Icons.how_to_reg_outlined,
+                        onTap: () => _show(s.id),
+                      ),
+                    const SizedBox(height: 18),
+                  ],
+                  if (ended.isNotEmpty) ...[
+                    const _Section('انتهت اليوم'),
+                    for (final s in ended)
+                      _Tile(
+                        title: s.title,
+                        subtitle: s.canDecide(now)
+                            ? '${s.openAlerts} تنبيه بدون قرار · قرّر قبل ${DateFormat('h:mm a', 'ar').format(ServerClock.toDevice(s.decideUntil!))}'
+                            : 'الملخص ورمز المحضر',
+                        accent: s.canDecide(now) ? Nz.red : Nz.muted,
+                        icon: s.canDecide(now) ? Icons.error_outline_rounded : Icons.task_alt,
+                        onTap: () => _show(s.id),
+                      ),
+                    const SizedBox(height: 18),
+                  ],
+                  const _Section('امتحاناتك'),
+                  if (_home.exams.isEmpty)
+                    const NzCard(
+                      padding: EdgeInsets.symmetric(vertical: 28, horizontal: 18),
+                      child: Column(children: [
+                        Icon(Icons.event_available_outlined, size: 36, color: Nz.gray),
+                        SizedBox(height: 10),
+                        Text('ما في امتحانات مجدولة لك اليوم', style: TextStyle(color: Nz.muted)),
+                        SizedBox(height: 2),
+                        Text('تقدر تفتح جلسة جديدة بأي وقت', style: TextStyle(color: Nz.muted, fontSize: 13)),
+                      ]),
+                    ),
+                  for (final e in _home.exams)
+                    _Tile(
+                      title: e.title,
+                      subtitle: [
+                        if (e.hallName != null) e.hallName!,
+                        if (_when(e).isNotEmpty) _when(e),
+                        '${e.durationMin} دقيقة',
+                      ].join(' · '),
+                      mark: switch (e.session) {
+                        'ended' => 'انتهى',
+                        'running' => 'شغّال الآن',
+                        'preparing' => 'القاعة مفتوحة',
+                        _ => null,
+                      },
+                      icon: Icons.menu_book_outlined,
+                      onTap: _busy ? null : () => _openExam(e),
+                    ),
+                ],
+              ]),
+            ),
+          ),
+        ]),
       ),
     );
   }
+}
+
+/// The one thing to do now, above everything else on the home screen.
+class _Now extends StatelessWidget {
+  final String label;
+  final String title;
+  final String? detail;
+  final String action;
+  final VoidCallback? onTap;
+  const _Now({required this.label, required this.title, required this.action, this.detail, this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+        onTap: onTap,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: Nz.navy, borderRadius: BorderRadius.circular(Nz.radius)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: const TextStyle(color: Color(0xFFB9C3DC), fontSize: 13.5, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Text(title, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+            if (detail != null && detail!.isNotEmpty)
+              Text(detail!, style: const TextStyle(color: Color(0xFFB9C3DC), fontSize: 14)),
+            const SizedBox(height: 14),
+            Row(children: [
+              Text(action, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 22),
+            ]),
+          ]),
+        ),
+      );
 }
 
 class _Section extends StatelessWidget {
@@ -334,8 +439,7 @@ class _Action extends StatelessWidget {
         height: 72 + MediaQuery.textScalerOf(context).scale(60), // 132 at the normal text size
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          gradient: dark ? const LinearGradient(colors: [Nz.navy, Nz.navySoft], begin: Alignment.topRight, end: Alignment.bottomLeft) : null,
-          color: dark ? null : Colors.white,
+          color: dark ? Nz.navy : Colors.white,
           borderRadius: BorderRadius.circular(Nz.radius),
           border: dark ? null : Border.all(color: Nz.border),
           boxShadow: Nz.shadow,
@@ -367,7 +471,10 @@ class _Tile extends StatelessWidget {
   final VoidCallback? onTap;
   final Color accent;
   final IconData icon;
-  const _Tile({required this.title, required this.subtitle, this.onTap, this.accent = Nz.navy, this.icon = Icons.event_note_outlined});
+
+  /// A short state shown at the tile's end, such as "ended".
+  final String? mark;
+  const _Tile({required this.title, required this.subtitle, this.onTap, this.accent = Nz.navy, this.icon = Icons.event_note_outlined, this.mark});
 
   @override
   Widget build(BuildContext context) {
@@ -390,13 +497,13 @@ class _Tile extends StatelessWidget {
               Text(subtitle, style: const TextStyle(color: Nz.muted, fontSize: 13)),
             ]),
           ),
-          const Icon(Icons.chevron_left_rounded, color: Nz.gray),
+          if (mark != null) ...[
+            const SizedBox(width: 8),
+            Text(mark!, style: const TextStyle(color: Nz.muted, fontSize: 13, fontWeight: FontWeight.w600)),
+          ],
+          const ExcludeSemantics(child: Icon(Icons.chevron_left_rounded, color: Nz.gray)),
         ]),
       ),
     );
   }
-}
-
-extension on String {
-  String ifEmpty(String other) => trim().isEmpty ? other : this;
 }
