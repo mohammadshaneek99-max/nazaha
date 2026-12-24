@@ -1,23 +1,8 @@
 # App Store Connect: ملف تقديم نزاهة
 
-آخر مراجعة: 24-12-2026، على إرشادات أبل المحدّثة بتاريخ 16-10-2026. التدقيق الكامل ومصادره: `store/app-store-audit.md`.
+آخر مراجعة: 25-12-2026، على إرشادات أبل المحدّثة بتاريخ 16-10-2026. التدقيق ومصادره: `store/app-store-audit.md`. ترتيب الخطوات وشو لسا واقف: `store/SUBMIT.md`.
 
 > ما بينرفع إشي ولا بينبعت للمراجعة قبل موافقة محمد. هذا الملف للنسخ واللصق فقط.
-
-## قبل ما تفتح App Store Connect
-
-التقديم اليوم بالنسخة 35 **غير منصوح**. الأسباب بالترتيب بقسم «قرار التقديم» آخر الملف. الخانات تحت جاهزة للنسخة اللي بتيجي بعد التصليحات.
-
-لازم يكون جاهز قبل كبسة Submit:
-
-| # | الشرط | مين |
-|---|---|---|
-| 1 | نسخة بدون وضع الصوت بالخلفية (فرع `team/ios-background`) ومجرّبة على آيفونين | مهندس iOS + المالك |
-| 2 | التطبيق آيفون فقط (`TARGETED_DEVICE_FAMILY = 1`)، وإلا أبل بتطلب صور آيباد وبتراجع على آيباد | مهندس iOS |
-| 3 | الصفحات على `nazaha.unimate.my`: `/privacy.html` (موجودة)، `/privacy-en.html` و`/support.html` (مش موجودين) | مهندس الموقع |
-| 4 | زر التجربة شغّال من لوحة المالك، وبيضل شغّال لحد ما تخلص المراجعة وأي إعادة مراجعة | المالك |
-| 5 | فيديو دقيقة ونص للتجربة على جوالين (رابط غير مدرج)، بينحط بملاحظات المراجعة | المالك |
-| 6 | بريد واحد مقروء بكل مكان (الخصوصية، الدعم، بيانات المراجعة) | المالك |
 
 ## 1. App Information
 
@@ -33,7 +18,7 @@
 | Content Rights | لا يحتوي محتوى طرف ثالث (No) |
 | Age Rating | حسب القسم 4 |
 | Privacy Policy URL (عربي) | `https://nazaha.unimate.my/privacy.html` |
-| Privacy Policy URL (English) | `https://nazaha.unimate.my/privacy-en.html` |
+| Privacy Policy URL (English) | `https://nazaha.unimate.my/en/privacy.html` |
 | License Agreement | Apple's standard EULA |
 
 الاسم القديم «امتحانات بلا غش» وعد ما بيقدر التطبيق يثبته، وأبل بتمنع الادعاءات اللي ما بتنثبت (2.3.7). الاسم الجديد بيوصف اللي بيعمله التطبيق.
@@ -131,12 +116,14 @@ exam,proctor,invigilator,university,integrity,hall,student,monitoring,test,campu
 
 ### URLs
 
-| الخانة | القيمة | الحالة |
+| الخانة | عربي | English |
 |---|---|---|
-| Support URL | `https://nazaha.unimate.my/support.html` | **لازم تنعمل** |
-| Marketing URL | `https://nazaha.unimate.my/` | موجودة |
+| Support URL | `https://nazaha.unimate.my/support.html` | `https://nazaha.unimate.my/en/support.html` |
+| Marketing URL | `https://nazaha.unimate.my/` | `https://nazaha.unimate.my/en/` |
 
-صفحة الدعم لازم يكون فيها: بريد تواصل شغّال، «الطالب والمراقب: الدعم عن طريق جامعتك»، كيف بتشترك جامعة، وفقرة بعنوان واضح «حذف الحساب» بتشرح الخطوات وشو بينحذف وشو بيضل. أبل بترفض رابط دعم ما فيه وسيلة تواصل حقيقية.
+رابط حذف الحساب (بينذكر بملاحظات المراجعة وبصفحة الدعم): `https://nazaha.unimate.my/delete-account.html`.
+
+الصفحات كلها جاهزة بمجلد `site/` بالمستودع، وبتشتغل الروابط بس بعد ما ينرفع الموقع الجديد على `nazaha.unimate.my`. أبل بترفض رابط دعم ما بيفتح أو ما فيه وسيلة تواصل حقيقية.
 
 ### Copyright و Version
 
@@ -180,16 +167,12 @@ exam,proctor,invigilator,university,integrity,hall,student,monitoring,test,campu
 - الكاميرا بتمسح الرمز على الجهاز وما بتنرسل صورة، فما بتنحسب «جمع».
 - إشارات البلوتوث لأجهزة الناس بتضل على جوال المراقب، فما بتنحسب «جمع».
 
-**فروقات عن الجدول القديم:** انضاف Other Usage Data و Other User Content و Other Data Types. لازم ينضافوا كمان لملف `PrivacyInfo.xcprivacy` (التعديل مكتوب بالتدقيق).
+ملف `PrivacyInfo.xcprivacy` داخل التطبيق فيه نفس الأنواع العشرة، فالجدول والملف متطابقين.
 
-**فروقات بين الكود وسياسة الخصوصية لازم تتصلّح قبل التقديم** (التفاصيل بالتدقيق، قسم 4):
-1. «حذف الحساب» بالسياسة وبالتطبيق، بس السيرفر بيخلّي الاسم والرقم والبريد، والدخول بمايكروسوفت بيرجّع الحساب.
-2. السياسة بتقول عن فحص المغناطيسية «ما بينحفظ إلا النتيجة»، والتطبيق بيرسل أعلى قراءة وقراءة الأساس.
-3. السياسة ما بتذكر Shorebird (بيوصله عنوان IP ومعرّف التطبيق عند كل فتح).
-4. السياسة بتقول «بموافقته عند تسجيل الدخول»، وما في موافقة مسجّلة.
-5. شاشة «شو بينشاف» بتذكر الكاميرا، وهذا على أندرويد بس.
-6. ثابت `privacyUrl` بالتطبيق بيأشر على GitHub ومش مستخدم.
-7. البريد مكتوب بثلاث أشكال بالمستودع.
+**بيضل مفتوح قبل التقديم** (خارج هذا الملف):
+1. «حذف الحساب»: السيرفر بيخلّي الاسم والرقم والبريد لدى الجامعة، والدخول بحساب الجامعة بعد الحذف بيرجّع الحساب (الهجرات 046 و047). مكتوب بصراحة بالسياسة وبصفحة الحذف، بس هو أضعف نقطة قدام أبل.
+2. ثابت `privacyUrl` بالتطبيق (`app/lib/config.dart`) لسا بيأشر على GitHub.
+3. البريد مكتوب بشكلين بالمستودع (`mohammadshaneek0@` و`mohammadshaneek99@`): لازم بريد واحد شغّال بكل مكان.
 
 ## 6. Export Compliance
 
@@ -204,19 +187,19 @@ exam,proctor,invigilator,university,integrity,hall,student,monitoring,test,campu
 | Sign-in required | **بدون علامة** (التجربة بدون حساب، والشرح بالملاحظات) |
 | Contact First/Last name | Mohammad Shannik |
 | Contact phone | رقم المالك بصيغة دولية تبدأ بـ `+962` |
-| Contact email | البريد المعتمد (شرط 6 فوق) |
+| Contact email | نفس بريد صفحة الدعم |
 | Attachment | فيديو التجربة على جوالين، أو رابطه بالملاحظات |
 
 ### Notes (انسخها كما هي، أقل من 4000 بايت)
 
 ```
-Nazaha is an exam-integrity app for universities. Students sit a paper exam in a hall; the app monitors the student's phone from the QR check-in at the door until the exam ends, and the proctor sees a live list on a second phone. Business model: universities pay per student under a contract outside the app. No in-app purchases, no ads. Tested on iPhone, iOS 16 to 26. The app is intended for unlisted distribution; the request form has been sent.
+Nazaha is an exam-integrity app for universities. Students sit a paper exam in a hall; the app monitors the student's phone from the QR check-in at the door until the exam ends, and the proctor sees a live list on a second phone. Business model: universities pay per student under a contract outside the app. No in-app purchases, no ads. iPhone only, iOS 16 or later. The app is intended for unlisted distribution; the request form has been sent.
 
 REVIEW ACCESS (no credentials needed)
 Real accounts come from the university's directory, so we cannot issue one. The login screen has two review buttons under "تجربة سريعة" (Quick demo). Each tap creates a fresh, full-function account on our live server, in a separate demo university:
 - "كدكتور" = proctor
 - "كطالب" = student
-The UI is Arabic.
+The steps below use the Arabic labels, with their meaning in brackets.
 
 ONE DEVICE
 1. Tap "كدكتور".
@@ -242,7 +225,7 @@ SIGN-IN (4.8)
 Education app that requires an existing education account: the university's Microsoft account, or an account the university issued. No sign-up exists in the app.
 
 ACCOUNT DELETION (5.1.1(v))
-Menu > "حذف الحساب" (Delete account), in both demo roles. It removes the password, device link, sign-in sessions and medical note at once. Past exam records stay with the university, which must keep them under its exam regulations; the user is told this before confirming.
+Menu > "حذف الحساب" (Delete account), in both demo roles. It removes the password, device link, sign-in sessions and medical note at once. The name, university number, university email and past exam records stay with the university, which keeps them as its official exam record; the user is told this before confirming. The same steps and a request by email are at https://nazaha.unimate.my/en/delete-account.html
 
 OTHER
 - The medical note (Health in App Privacy) is typed by the university in its web panel; the app only shows it to that exam's proctor.
@@ -251,16 +234,11 @@ OTHER
 - Code push (Shorebird) is used only for bug fixes in Dart code, never to add or change features.
 ```
 
-**هاي الملاحظات صحيحة بس بعد نسخة `team/ios-background`.** إذا انبعتت النسخة 35 كما هي، فقرة BACKGROUND MODES لازم تنكتب هيك، وهي السبب الأول للرفض:
-
-```
-BACKGROUND MODES
-audio, bluetooth-peripheral, bluetooth-central. From check-in until the exam ends the app keeps an audio session with a silent loop so that monitoring continues with the screen off. No audible content is played except an alert tone when a student leaves the app.
-```
+الملاحظات مكتوبة للنسخة اللي بدون صوت بالخلفية (البلوتوث بس). النسخة 35 القديمة ما بتنبعت للمراجعة.
 
 ## 8. Screenshots
 
-المطلوب من أبل اليوم (صفحة Screenshot specifications): صورة واحدة على الأقل لآيفون Dynamic Island المتوسط، ومن 1 لـ10 صور لكل حجم، بصيغة PNG أو JPEG **بدون قناة شفافية**. الآيباد مطلوب بس إذا التطبيق بيشتغل على آيباد (شرط 2 فوق).
+المطلوب من أبل اليوم (صفحة Screenshot specifications): صورة واحدة على الأقل لآيفون Dynamic Island المتوسط، ومن 1 لـ10 صور لكل حجم، بصيغة PNG أو JPEG **بدون قناة شفافية**. التطبيق آيفون فقط (`TARGETED_DEVICE_FAMILY = 1`)، فصور الآيباد مش مطلوبة.
 
 | الحجم بأبل | المقاس | المجلد |
 |---|---|---|
@@ -284,21 +262,11 @@ audio, bluetooth-peripheral, bluetooth-central. From check-in until the exam end
 
 App Preview (فيديو): اختياري، مش مطلوب.
 
-## 9. قرار التقديم اليوم بالنسخة 35
+## 9. قبل التقديم
 
-**لا تقدّم اليوم.**
+الشروط وترتيبها وشو لسا واقف بملف واحد: `store/SUBMIT.md`.
 
-| # | الموضوع | النتيجة المتوقعة | الحل |
-|---|---|---|---|
-| 1 | صوت صامت بالخلفية (2.5.4) | رفض شبه أكيد، وما في صياغة صادقة بتمرّقه | نسخة `team/ios-background` بعد تجربتها على جوالين |
-| 2 | المراجع ما بيقدر يدخل: زر التجربة مطفي على السيرفر (2.1) | رفض أكيد | تشغيل الزر قبل التقديم |
-| 3 | التطبيق معلن عنه للآيباد | الموقع ما بيقبل التقديم بدون صور آيباد | آيفون فقط |
-| 4 | رابط الدعم هو صفحة الخصوصية، وما في صفحة دعم (2.1، 1.5) | رفض محتمل | `support.html` |
-| 5 | النسخة 35 ما تجرّبت على جوال حقيقي، وقرارك: ولا تنزيل قبل امتحان الأحد | | التقديم بعد الأحد |
-
-بتتجاوب بالملاحظات (مكتوبة فوق): الدخول بحساب الجامعة فقط (4.8)، جمهور محدود (3.2، مع طلب Unlisted)، المراقبة والموافقة (2.5.14)، الكود الخامل والتحديث عن بعد (2.3.1، 2.5.2)، البيانات الصحية.
-
-بيضل خطر حتى بعد التصليح: حذف الحساب (السيرفر بيخلّي الهوية)، وحساب مطوّر فردي لتطبيق فيه بيانات حساسة (5.1.1(ix)). التفاصيل والأسئلة اللي بدها قرارك بالتدقيق.
+بيضل خطر حتى لما كل إشي يجهز: حذف الحساب (السيرفر بيخلّي الهوية وبيرجّع الحساب عند الدخول)، وحساب مطوّر فردي لتطبيق فيه بيانات حساسة (5.1.1(ix)). التفاصيل والأسئلة اللي بدها قرارك بالتدقيق.
 
 ## 10. ترتيب الكبسات يوم التقديم
 
