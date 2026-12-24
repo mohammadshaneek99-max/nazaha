@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../config.dart';
 import '../../core/api.dart';
 import '../../core/app_flow.dart';
+import '../../core/push.dart';
 import '../../core/session_store.dart';
 import '../../l10n/l10n.dart';
 import '../auth/permissions_screen.dart';
@@ -120,6 +121,7 @@ class AppMenu extends StatelessWidget {
   Future<void> _logout(BuildContext context) async {
     final ok = await confirm(context, tr.signOut, tr.signOutBody, ok: tr.signOutShort);
     if (!ok) return;
+    await Push.instance.unregister();
     await _revoke('nz_logout', SessionStore.instance.current?.token);
     await _revoke('nz_owner_logout', await SessionStore.instance.ownerToken);
     await signOutToLogin();

@@ -61,7 +61,9 @@ class LockBridge {
 
   /// iOS: the proctor's phone connects over Bluetooth to the students of the session with [code] and
   /// reads their state every few seconds. iOS runs a student's app for each read, screen off included.
-  Future<void> proctorLink(bool on, {int code = 0}) => _call('proctorLink', {'on': on, 'code': code});
+  /// [session] is the one on screen: a push for it is not shown while its list is open.
+  Future<void> proctorLink(bool on, {int code = 0, String? session}) =>
+      _call('proctorLink', {'on': on, 'code': code, 'session': session});
 
   /// iOS: what the link read since the last call, one map per student: `b` number, `bat`, `f`, `rssi`.
   Future<List<Map<String, dynamic>>> linkStates() async {
@@ -78,7 +80,27 @@ class LockBridge {
   /// so the proctor can tell it from a student's alert without looking.
   Future<void> ring({bool quiet = false, bool network = false}) => _call('ring', {'quiet': quiet, 'network': network});
 
-  Future<void> notify(String title, String body) => _call('notify', {'title': title, 'body': body});
+  /// [id] makes a later notification, or the server's push, for the same alert replace this one.
+  /// A tap on a notification with a [session] opens that session.
+  Future<void> notify(String title, String body, {String? id, String? session}) =>
+      _call('notify', {'title': title, 'body': body, 'id': id, 'session': session});
+
+  /// iOS: this phone's address at Apple's push service, or null when Apple gave none.
+  Future<PushDevice?> pushToken() async {
+    final r = await _call<Map<Object?, Object?>>('pushToken');
+    final token = r?['token'], env = r?['env'];
+    return token is String && env is String ? PushDevice(token, env) : null;
+  }
+
+  /// The session of the notification the proctor tapped, once.
+  Future<String?> takePushSession() => _call<String>('takePushSession');
+
+  /// Called when a notification is tapped while the app is running.
+  void onPushOpened(void Function() handler) {
+    _ch.setMethodCallHandler((call) async {
+      if (call.method == 'pushOpened') handler();
+    });
+  }
 
   Future<void> setPowerApproved(bool v) => _call('setPowerApproved', {'value': v});
 
@@ -110,6 +132,14 @@ class LockBridge {
 
   /// Always true on Android, which does not use Guided Access.
   Future<bool> guidedAccessOn() async => (await _call<bool>('guidedAccess')) ?? true;
+}
+
+class PushDevice {
+  final String token;
+
+  /// `production` or `sandbox`: which of Apple's servers knows the token.
+  final String env;
+  const PushDevice(this.token, this.env);
 }
 
 class NativeLockState {

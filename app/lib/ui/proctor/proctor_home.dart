@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api.dart';
 import '../../core/app_flow.dart';
+import '../../core/push.dart';
 import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
 import '../../l10n/l10n.dart';
@@ -28,6 +29,7 @@ class _ProctorHomeState extends State<ProctorHome> {
   bool _loading = true;
   bool _failed = false;
   bool _busy = false;
+  String? _showing; // the session on screen
 
   // Kept: this screen is still on show for a moment after sign-out has cleared the store.
   final _account = SessionStore.instance.current!.account;
@@ -37,7 +39,15 @@ class _ProctorHomeState extends State<ProctorHome> {
   @override
   void initState() {
     super.initState();
+    Push.instance.opened.addListener(_openFromPush);
+    Push.instance.listen();
     _load();
+  }
+
+  @override
+  void dispose() {
+    Push.instance.opened.removeListener(_openFromPush);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -61,8 +71,21 @@ class _ProctorHomeState extends State<ProctorHome> {
   bool get _isDemo => _account.institutionCode == 'demo';
 
   Future<void> _show(String id) async {
+    _showing = id;
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: id)));
+    if (_showing == id) _showing = null;
     if (mounted) unawaited(_load());
+  }
+
+  /// A tapped alert notification: its session replaces whatever is open on top of this screen.
+  void _openFromPush() {
+    final id = Push.instance.opened.value;
+    if (id == null || !mounted) return;
+    Push.instance.opened.value = null;
+    if (_showing == id) return;
+    final home = ModalRoute.of(context);
+    Navigator.of(context).popUntil((route) => route == home);
+    unawaited(_show(id));
   }
 
   /// Shows the session whose id [request] returns. [notFound] replaces the generic text for a missing one.

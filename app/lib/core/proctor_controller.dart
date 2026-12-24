@@ -9,6 +9,7 @@ import 'ble.dart';
 import 'distance_calibration.dart';
 import 'hall_presence.dart';
 import 'lock_bridge.dart';
+import 'push.dart';
 import 'server_clock.dart';
 import 'session_store.dart';
 
@@ -178,6 +179,7 @@ class ProctorController extends ChangeNotifier {
   DateTime _lastRing = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _lastNetworkNotice = DateTime.fromMillisecondsSinceEpoch(0);
   bool _linked = false;
+  DateTime? _listTime; // server time of the list in [students]
   DateTime? _remindedFor; // end times, so an extension is announced again
   DateTime? _endedFor;
   bool _endedHere = false; // this phone pressed "end"
@@ -227,8 +229,12 @@ class ProctorController extends ChangeNotifier {
       LockBridge.instance.notify(
         _alarms.contains(st.status) ? tr.notifyAlarm(st.fullName, _alertText(st.status)) : tr.notifyCheck(st.fullName, _alertText(st.status)),
         [if (st.seat != null) tr.seatNumber(st.seat!), session?.title ?? ''].where((e) => e.isNotEmpty).join(' · '),
+        id: Push.alertId(sessionId, st.accountId),
+        session: sessionId,
       );
     }
+    final listTime = _listTime;
+    if (listTime != null && fresh.any((s) => s.openAlert != null)) unawaited(Push.instance.seen(listTime));
     if (fresh.length > 3) {
       LockBridge.instance.notify(tr.notifyMoreAlerts(fresh.length - 3), tr.notifyOpenList);
     }
@@ -330,6 +336,7 @@ class ProctorController extends ChangeNotifier {
       }) as Map);
       if (_disposed) return;
       ServerClock.sync(r['server_now'], rtt: DateTime.now().difference(t0));
+      _listTime = DateTime.tryParse('${r['server_now']}');
       session = HallSession.fromJson(Map<String, dynamic>.from(r['session'] as Map));
       students = (r['students'] as List).map((e) => HallStudent.fromJson(Map<String, dynamic>.from(e as Map))).toList();
       redCount = ((r['counts'] as Map)['red'] as num).toInt();
@@ -342,7 +349,8 @@ class ProctorController extends ChangeNotifier {
       final live = session!.status != 'ended';
       if (live != _linked) {
         _linked = live;
-        unawaited(LockBridge.instance.proctorLink(live, code: session!.bleCode));
+        unawaited(LockBridge.instance.proctorLink(live, code: session!.bleCode, session: sessionId));
+        if (live) unawaited(Push.instance.register());
       }
       if (session!.status != 'ended') _checkAlarms();
     } on ApiError catch (e) {
