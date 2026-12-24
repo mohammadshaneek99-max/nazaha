@@ -1,5 +1,8 @@
 import 'package:flutter/widgets.dart';
 
+import 'email_code_step.dart';
+import 'google_step.dart';
+
 /// What a secondary sign-in step is given by the login screen.
 class SecondaryHost {
   const SecondaryHost({required this.email, required this.onSignedIn});
@@ -26,7 +29,18 @@ class SecondaryMethod {
 }
 
 /// Extension point: one entry per sign-in method beyond Microsoft and the Nazaha password.
-final List<SecondaryMethod> secondaryMethods = [];
+final List<SecondaryMethod> secondaryMethods = [
+  SecondaryMethod(
+    id: EmailCodeStep.methodId,
+    label: EmailCodeStep.label,
+    build: (_, host) => EmailCodeStep(email: host.email, onSignedIn: host.onSignedIn),
+  ),
+  SecondaryMethod(
+    id: GoogleStep.methodId,
+    label: GoogleStep.label,
+    build: (_, host) => GoogleStep(email: host.email, onSignedIn: host.onSignedIn),
+  ),
+];
 
 /// Only the methods a joined university uses are offered; an id the app does not know never shows.
 List<SecondaryMethod> offeredMethods(List<SecondaryMethod> known, Set<String> inUse) =>

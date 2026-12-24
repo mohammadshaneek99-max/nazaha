@@ -97,8 +97,11 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final route = await LoginRoute.of(email);
       if (!mounted) return;
+      final step = (widget.methods ?? secondaryMethods).where((m) => m.id == route.methodId).firstOrNull;
       if (route.method == LoginMethod.microsoft && AppConfig.microsoftEnabled) {
         await _microsoftLogin(email);
+      } else if (step != null) {
+        setState(() => _method = step);
       } else {
         setState(() {
           _form = route;

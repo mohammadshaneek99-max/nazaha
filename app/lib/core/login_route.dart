@@ -10,7 +10,16 @@ class LoginRoute {
   final LoginMethod method;
   final String tenant;
 
-  const LoginRoute({required this.institution, this.name, required this.method, required this.tenant});
+  /// The server's own name for the method, which may be one this build only knows as a secondary step.
+  final String methodId;
+
+  const LoginRoute({
+    required this.institution,
+    this.name,
+    required this.method,
+    required this.tenant,
+    this.methodId = '',
+  });
 
   /// Straight to Microsoft without typing an address first.
   factory LoginRoute.microsoft() =>
@@ -31,6 +40,7 @@ class LoginRoute {
       name: j['name'] as String?,
       method: j['method'] == 'microsoft' && valid ? LoginMethod.microsoft : LoginMethod.password,
       tenant: valid ? tenant : AppConfig.msTenant,
+      methodId: j['method'] is String ? j['method'] as String : '',
     );
   }
 
