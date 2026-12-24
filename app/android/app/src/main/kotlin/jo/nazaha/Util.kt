@@ -1,13 +1,11 @@
 package jo.nazaha
 
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.PowerManager
-import android.view.accessibility.AccessibilityManager
 
 object Util {
     fun battery(ctx: Context): Int {
@@ -20,16 +18,10 @@ object Util {
         return if (level >= 0 && scale > 0) level * 100 / scale else -1
     }
 
-    fun accessibilityEnabled(ctx: Context): Boolean {
-        val am = ctx.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-        return am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-            .any { it.resolveInfo.serviceInfo.packageName == ctx.packageName }
-    }
-
     /** What the proctor sees as "locked". */
     fun enforced(ctx: Context, store: LockStore): Boolean {
         if (!store.isActive()) return false
-        if (accessibilityEnabled(ctx)) return true
+        if (enforcement.guarding(ctx)) return true
         // Monitor mode: compliant while Nazaha is in front, the screen is off or the phone is still locked.
         val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager

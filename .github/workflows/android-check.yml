@@ -1,10 +1,10 @@
-# Compiles the Android (Kotlin) code on every change to main; nothing is published.
+# Builds both Android variants on every change to main and checks what each declares; nothing is published.
 name: Android build check
 
 on:
   push:
     branches: [main]
-    paths: ['app/**', '.github/actions/**', '.github/workflows/android-check.yml']
+    paths: ['app/**', '.github/actions/**', '.github/workflows/android-check.yml', '.github/workflows/android-play.yml']
   workflow_dispatch:
 
 permissions:
@@ -15,9 +15,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  # Through the release workflow, without its secrets, so that path is exercised on every change.
+  play:
+    uses: ./.github/workflows/android-play.yml
+
+  full:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
     steps:
       - name: Check out
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -27,6 +34,8 @@ jobs:
       - name: Prepare the Flutter project
         uses: ./.github/actions/flutter-project
 
-      - name: Build the app bundle
-        working-directory: app
-        run: flutter build appbundle --release --build-number=${{ github.run_number }}
+      - name: Build the APK
+        run: flutter build apk --release --flavor full --build-number=${{ github.run_number }}
+
+      - name: Check what the APK declares
+        run: python3 tool/check_android_variant.py full

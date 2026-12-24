@@ -1,21 +1,12 @@
 package jo.nazaha
 
 import android.app.KeyguardManager
-import android.app.NotificationManager
-import android.app.admin.DevicePolicyManager
-import android.app.role.RoleManager
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
-import android.provider.Settings
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -32,7 +23,7 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = LockStore(this)
-        if (!store.isActive()) Dnd.restore(this, store)
+        if (!store.isActive()) enforcement.restoreSound(this, store)
         applyLockWindow()
     }
 
@@ -49,7 +40,7 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "clear" -> { store.clearAuth(); result.success(null) }
-                    "permissions" -> result.success(permissions())
+                    "permissions" -> result.success(enforcement.permissions(this))
                     "request" -> { request(call.argument<String>("kind") ?: ""); result.success(true) }
                     "startLock" -> result.success(startLock(
                         (call.argument<Number>("endsAtMs") ?: 0).toLong(),
@@ -96,28 +87,6 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun permissions(): Map<String, Boolean> {
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        return mapOf(
-            "accessibility" to Util.accessibilityEnabled(this),
-            "overlay" to Settings.canDrawOverlays(this),
-            "dnd" to nm.isNotificationPolicyAccessGranted,
-            "vpn" to (VpnService.prepare(this) == null),
-            "device_admin" to dpm.isAdminActive(ComponentName(this, NazahaAdminReceiver::class.java)),
-            "battery" to pm.isIgnoringBatteryOptimizations(packageName),
-            "calls" to callScreeningHeld(),
-        )
-    }
-
-    /** Nazaha as the call-screening app, to reject calls during the exam. Not available before Android 10. */
-    private fun callScreeningHeld(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
-        val rm = getSystemService(RoleManager::class.java) ?: return true
-        return !rm.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) || rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
-    }
-
     private fun request(kind: String) {
         // Plain runtime prompts: Bluetooth for the student beacon, notifications for alerts.
         if (kind == "bluetooth" || kind == "notifications") {
@@ -136,29 +105,7 @@ class MainActivity : FlutterActivity() {
             if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 4721)
             return
         }
-        val pkg = Uri.parse("package:$packageName")
-        val intent: Intent? = when (kind) {
-            "accessibility" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-            "overlay" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)
-            "dnd" -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-            "vpn" -> VpnService.prepare(this)
-            "device_admin" -> Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
-                putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, ComponentName(this@MainActivity, NazahaAdminReceiver::class.java))
-                putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "يمنع حذف تطبيق نزاهة أثناء الامتحان فقط.")
-            }
-            "battery" -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg)
-            "calls" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-                getSystemService(RoleManager::class.java)?.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
-            else null
-            else -> null
-        }
-        if (intent != null) {
-            try {
-                if (kind == "vpn" || kind == "device_admin" || kind == "calls") startActivityForResult(intent, 4711) else startActivity(intent)
-            } catch (_: Exception) {
-                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))
-            }
-        }
+        enforcement.request(this, kind)
     }
 
     private fun startLock(endsAt: Long, title: String, sessionId: String?, bleCode: Int, bleId: Int): Boolean {
@@ -171,8 +118,7 @@ class MainActivity : FlutterActivity() {
         }
         LockService.start(this)
         applyLockWindow()
-        // Enforcement relies on the accessibility guard; without it the app runs in monitor mode.
-        return Util.accessibilityEnabled(this)
+        return enforcement.guarding(this)
     }
 
     private fun stopLock() {
@@ -239,7 +185,7 @@ class MainActivity : FlutterActivity() {
         super.onStop()
         Util.appVisible = false
         // Monitor mode: leaving with the screen still on is an exit, not a screen-off.
-        if (store.isActive() && !Util.accessibilityEnabled(this)) {
+        if (store.isActive() && !enforcement.guarding(this)) {
             val pm = getSystemService(POWER_SERVICE) as PowerManager
             if (pm.isInteractive) {
                 val now = System.currentTimeMillis()

@@ -1,4 +1,4 @@
-# Manual APK build through Shorebird, published as the android-latest prerelease.
+# Manual APK build of the `full` flavor through Shorebird, published as the android-latest prerelease.
 name: Android APK
 
 on:
@@ -33,18 +33,18 @@ jobs:
         continue-on-error: true
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
-        run: shorebird release android --artifact apk --no-confirm -- --build-number=${{ github.run_number }}
+        run: shorebird release android --artifact apk --flavor full --no-confirm -- --build-number=${{ github.run_number }}
 
       - name: Fall back to a plain APK
         if: steps.shorebird.outcome != 'success'
         run: |
           echo "::warning::Shorebird failed; this APK cannot receive over-the-air patches."
-          flutter build apk --release --build-number=${{ github.run_number }}
+          flutter build apk --release --flavor full --build-number=${{ github.run_number }}
 
       - name: Name the APK
         run: |
           mkdir -p out
-          cp build/app/outputs/flutter-apk/app-release.apk out/nazaha.apk
+          cp build/app/outputs/flutter-apk/app-full-release.apk out/nazaha.apk
 
       - name: Upload the APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config.dart';
 import '../../core/api.dart';
 import '../../core/app_flow.dart';
 import '../../core/session_store.dart';
@@ -38,7 +39,7 @@ class AppMenu extends StatelessWidget {
               ),
               if (student) _item(Icons.history_edu_outlined, 'سجل امتحاناتي والاعتراض', () => open(const RecordScreen())),
               _item(Icons.account_circle_outlined, 'الحساب', () => open(const AccountScreen())),
-              if (student && Theme.of(context).platform == TargetPlatform.android)
+              if (student && AppConfig.fullLock)
                 _item(Icons.lock_outline, 'القفل الكامل (اختياري)', () => open(const PermissionsScreen())),
               if (student) _item(Icons.visibility_outlined, 'شو بينشاف وشو لا', () => open(const VisibilityScreen())),
               _item(Icons.privacy_tip_outlined, 'سياسة الخصوصية', () => open(const LegalScreen(kind: LegalKind.privacy))),
