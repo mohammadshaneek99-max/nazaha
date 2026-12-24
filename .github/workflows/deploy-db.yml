@@ -1,0 +1,33 @@
+# Applies pending database migrations to production. Runs only when the branch `release/server` is
+# pushed, so releasing the server is one deliberate push of an already tested commit.
+# Needs the repository secret SUPABASE_DB_URL (the session pooler connection string).
+name: Deploy database
+
+on:
+  push:
+    branches: ['release/server']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-db
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Refuse to run without the secret
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: '[ -n "$DATABASE_URL" ] || { echo "::error::SUPABASE_DB_URL is not set"; exit 1; }'
+
+      - name: Apply migrations
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase/tool/apply.sh 040
