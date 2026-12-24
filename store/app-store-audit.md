@@ -67,7 +67,7 @@ Verdict: pass / risk / fail. "Note" means the answer is in the review notes in `
 
 ## 3. What the reviewer will actually do, and where it breaks on build 35
 
-1. Opens the app: Arabic login, no demo buttons (server flag off), no credentials: rejection 2.1.
+1. Opens the app: Arabic login. The demo buttons depend on a server flag, which was on in production on 24 Dec 2026 and must stay on for the whole review; with it off and no credentials this is a 2.1 rejection.
 2. With the buttons on: proctor demo with 40 simulated students works on one device. Student demo shows a QR and
    nothing more without a second device: the video covers it.
 3. Static check of the binary: `audio` in `UIBackgroundModes`, no audio feature in the listing: rejection 2.5.4.
