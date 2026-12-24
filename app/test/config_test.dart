@@ -9,6 +9,10 @@ void main() {
     expect(AppConfig.demoButton, isFalse);
   });
 
+  test('a build without the full flavor offers no full lock', () {
+    expect(AppConfig.fullLock, isFalse);
+  });
+
   test('malformed Microsoft ids are ignored', () {
     final before = AppConfig.msClientId;
     AppConfig.applyRemote({

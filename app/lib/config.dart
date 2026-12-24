@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart' show appFlavor;
+
 /// Build-time configuration. Every value can be overridden with --dart-define:
 /// flutter build ipa --dart-define=NZ_INSTITUTION=yu
 class AppConfig {
@@ -11,6 +13,9 @@ class AppConfig {
     'NZ_SUPABASE_KEY',
     defaultValue: 'sb_publishable_K8YPHAg4TvQguB7V8s_tSg_DEQ5eZX0',
   );
+
+  /// Only the Android `full` flavor has the optional full lock; the `play` flavor and iOS monitor.
+  static const fullLock = appFlavor == 'full';
 
   /// Institution code this build signs in to. `demo` builds expose the one-tap trial.
   static const institution = String.fromEnvironment('NZ_INSTITUTION', defaultValue: 'hu');
