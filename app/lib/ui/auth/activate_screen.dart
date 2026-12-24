@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../config.dart';
 import '../../core/api.dart';
 import '../../core/app_flow.dart';
 import '../../core/device_meta.dart';
@@ -13,7 +12,7 @@ import '../widgets.dart';
 class ActivateScreen extends StatefulWidget {
   final String? number;
   final String institution;
-  const ActivateScreen({super.key, this.number, this.institution = AppConfig.institution});
+  const ActivateScreen({super.key, this.number, required this.institution});
   @override
   State<ActivateScreen> createState() => _ActivateScreenState();
 }
