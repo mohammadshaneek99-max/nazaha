@@ -60,51 +60,62 @@ class _ReadyCheckState extends State<ReadyCheck> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return NzCard(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          const Expanded(child: Text('جاهزية جوالك', style: TextStyle(fontWeight: FontWeight.w700))),
-          IconButton(tooltip: 'افحص من جديد', icon: const Icon(Icons.refresh, color: Nz.muted), onPressed: _run),
-        ]),
-        _Line(
-          ok: _server,
-          label: switch (_server) {
-            null => 'بفحص الاتصال…',
-            false => 'ما في اتصال بالسيرفر. بدون نت ما بتقدر تمسح الطلاب',
-            true => (_ms ?? 0) > 2500 ? 'الاتصال بطيء، دوّر على مكان أقوى' : 'الاتصال شغّال',
-          },
-          warn: _server == true && (_ms ?? 0) > 2500,
-        ),
-        _Line(
-          ok: _notifications,
-          label: _notifications == false ? 'الإشعارات مطفية. ما رح توصلك التنبيهات والشاشة مقفولة' : 'الإشعارات شغّالة',
-          action: _notifications == false ? openAppSettings : null,
-        ),
-        ValueListenableBuilder<ScanHealth>(
-          valueListenable: BleService.instance.scanHealth,
-          builder: (_, health, __) => _Line(
-            ok: health == ScanHealth.starting ? null : health == ScanHealth.running,
-            label: switch (health) {
-              ScanHealth.running => 'البلوتوث شغّال',
-              ScanHealth.starting => 'بفحص البلوتوث…',
-              ScanHealth.radioOff => 'البلوتوث مطفي. شغّله من إعدادات الجوال',
-              ScanHealth.noPermission => 'نزاهة مش مسموحله يستخدم البلوتوث',
-              ScanHealth.locationOff => 'شغّل خدمة الموقع عشان البلوتوث يشتغل',
-              _ => 'البلوتوث مش شغّال على هالجوال',
-            },
-            action: health == ScanHealth.noPermission ? openAppSettings : null,
-          ),
-        ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            onPressed: () => LockBridge.instance.ring(quiet: SessionStore.instance.quietAlerts),
-            icon: const Icon(Icons.volume_up_outlined),
-            label: const Text('جرّب صوت التنبيه'),
-          ),
-        ),
-      ]),
+    final slow = _server == true && (_ms ?? 0) > 2500;
+    return ValueListenableBuilder<ScanHealth>(
+      valueListenable: BleService.instance.scanHealth,
+      builder: (_, health, __) {
+        // Once everything works the details only add reading; they come back with the first problem.
+        final ready = _server == true && !slow && _notifications == true && health == ScanHealth.running;
+        return NzCard(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              if (ready) ...[
+                const Icon(Icons.check_circle_outline, size: 20, color: Nz.green),
+                const SizedBox(width: 10),
+              ],
+              Expanded(child: Text(ready ? 'جوالك جاهز للمراقبة' : 'جاهزية جوالك', style: const TextStyle(fontWeight: FontWeight.w700))),
+              IconButton(tooltip: 'افحص من جديد', icon: const Icon(Icons.refresh, color: Nz.muted), onPressed: _run),
+            ]),
+            if (!ready) ...[
+              _Line(
+                ok: _server,
+                label: switch (_server) {
+                  null => 'جارٍ فحص الاتصال…',
+                  false => 'لا يوجد اتصال بالسيرفر. بدون اتصال لا يمكن مسح الطلاب',
+                  true => slow ? 'الاتصال بطيء. ابحث عن مكان إشارته أقوى' : 'الاتصال يعمل',
+                },
+                warn: slow,
+              ),
+              _Line(
+                ok: _notifications,
+                label: _notifications == false ? 'الإشعارات مطفأة. لن تصلك التنبيهات والشاشة مقفلة' : 'الإشعارات تعمل',
+                action: _notifications == false ? openAppSettings : null,
+              ),
+              _Line(
+                ok: health == ScanHealth.starting ? null : health == ScanHealth.running,
+                label: switch (health) {
+                  ScanHealth.running => 'البلوتوث يعمل',
+                  ScanHealth.starting => 'جارٍ فحص البلوتوث…',
+                  ScanHealth.radioOff => 'البلوتوث مطفأ. شغّله من إعدادات الجوال',
+                  ScanHealth.noPermission => 'نزاهة ليس مسموحاً له باستخدام البلوتوث',
+                  ScanHealth.locationOff => 'شغّل خدمة الموقع ليعمل البلوتوث',
+                  _ => 'البلوتوث لا يعمل على هذا الجوال',
+                },
+                action: health == ScanHealth.noPermission ? openAppSettings : null,
+              ),
+            ],
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => LockBridge.instance.ring(quiet: SessionStore.instance.quietAlerts),
+                icon: const Icon(Icons.volume_up_outlined),
+                label: const Text('جرّب صوت التنبيه'),
+              ),
+            ),
+          ]),
+        );
+      },
     );
   }
 }

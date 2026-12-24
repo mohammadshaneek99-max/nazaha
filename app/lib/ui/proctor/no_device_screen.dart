@@ -4,6 +4,7 @@ import '../../core/api.dart';
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'proctor_notices.dart';
 
 /// Checks in a student who has no working phone. The name is shown first, to catch a mistyped number.
 class NoDeviceScreen extends StatefulWidget {
@@ -14,11 +15,15 @@ class NoDeviceScreen extends StatefulWidget {
 }
 
 class _NoDeviceScreenState extends State<NoDeviceScreen> {
-  static const _reasons = ['بطارية ضعيفة', 'لا يملك هاتفاً', 'الهاتف معطّل', 'ما قدر يدخل على حسابه'];
+  static const _reasons = ['ما معه جوال', 'جواله معطّل', 'بطاريته ضعيفة', 'ما قدر يدخل على حسابه'];
 
   final _number = TextEditingController();
   Map<String, dynamic>? _student;
-  String _reason = _reasons.first;
+  // Nothing preselected: the record must say what the proctor chose, not a default.
+  String? _reason;
+
+  /// Already in this hall with a phone under exam mode.
+  bool get _scanned => const {'checked_in', 'power_requested', 'powered_off'}.contains(_student?['state']);
   bool _busy = false;
 
   @override
@@ -51,11 +56,24 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
         final s = await widget.controller.findStudent(latinDigits(number));
         // Edited while the search was running: this name belongs to the old number.
         if (!mounted || _number.text.trim() != number) return;
-        setState(() => _student = s);
+        setState(() {
+          _student = s;
+          _reason = null;
+        });
       });
 
   Future<void> _save() => _run(() async {
-        await widget.controller.markNoDevice(_student!['university_number'] as String, _reason);
+        if (_scanned &&
+            !await confirm(
+              context,
+              'جواله ممسوح بهذه القاعة',
+              'إذا سجّلته بدون جوال يتوقف وضع الامتحان على جواله. أي تنبيه عليه يبقى بالمحضر لتقرّر فيه.',
+              ok: 'حوّله لبدون جوال',
+              danger: true,
+            )) {
+          return;
+        }
+        await widget.controller.markNoDevice(_student!['university_number'] as String, _reason!);
         if (!mounted) return;
         showInfo(context, 'تم التسجيل');
         Navigator.of(context).pop();
@@ -65,7 +83,7 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
   Widget build(BuildContext context) {
     final s = _student;
     return Scaffold(
-      appBar: AppBar(title: const Text('طالب بلا جهاز')),
+      appBar: AppBar(title: const Text('طالب بدون جوال')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: [
           TextField(
@@ -101,9 +119,13 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
                 ChoiceChip(label: Text(r), selected: _reason == r, onSelected: (_) => setState(() => _reason = r)),
             ]),
             const SizedBox(height: 16),
-            const Text('إذا معه جوال، حطه مطفي على طاولتك.', style: TextStyle(color: Nz.muted, fontSize: 13)),
+            if (_scanned) ...[
+              const NoticeCard('هذا الطالب ممسوح بجواله بهذه القاعة.'),
+              const SizedBox(height: 12),
+            ],
+            const Text('إذا معه جوال، يبقى مطفأ على طاولتك.', style: TextStyle(color: Nz.muted, fontSize: 13)),
             const SizedBox(height: 16),
-            PrimaryButton('تسجيل', busy: _busy, onPressed: _save),
+            PrimaryButton('تسجيل', busy: _busy, onPressed: _reason == null ? null : _save),
           ],
         ]),
       ),
