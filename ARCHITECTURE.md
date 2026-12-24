@@ -35,8 +35,11 @@ tenant (`app/lib/core/login_route.dart`). Joining a university is a row in `naza
 The answer describes the university only, never whether the address has an account. The Microsoft button skips this step and
 uses the default university of the build.
 
-- **Microsoft.** The app obtains an `id_token` with PKCE. The Edge Function verifies the signature, issuer and audience;
-  the database then checks the tenant and email domain and issues a Nazaha session. The panel uses the same function.
+- **Microsoft.** One button for every joined university. The app obtains an `id_token` with PKCE from the
+  `organizations` endpoint. The Edge Function verifies the signature, audience and that the issuer is the token's own
+  tenant; the database then finds the university that owns that tenant, checks the address is on a domain of the same
+  university, and issues a Nazaha session. A trigger on `nazaha.institutions` keeps tenants and domains from being
+  shared between universities. The panel uses the same function.
 - **Password.** The admin issues random ten-character activation codes with `nz_admin_issue_codes`. Codes are stored
   hashed, work once and expire after 14 days. The student exchanges one for a password with `nz_activate`.
 

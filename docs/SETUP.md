@@ -72,12 +72,57 @@ flutter build apk --release \
 
 بدون الموافقة يعمل كل شيء على أجهزة التطوير، لكن لا يمكن النشر على المتجر.
 
-## 5) دخول Microsoft (اختياري)
+## 5) دخول Microsoft لأي جامعة
 
-1. قسم IT في الجامعة يسجّل تطبيقاً في **Microsoft Entra ID** من نوع Mobile، مع Redirect URI: `jo.nazaha://auth`.
-2. في Supabase > Edge Functions > Secrets أضف `NZ_MS_CLIENT_ID`. مستأجر كل جامعة بينحفظ بجدول institutions (ms_tenant_id).
-3. ابنِ التطبيق مع `--dart-define=NZ_MS_CLIENT_ID=...`.
-4. يجب أن يكون بريد الطالب الجامعي موجوداً في قائمة الطلاب المستوردة.
+زر واحد «ادخل بحساب الجامعة» لكل الجامعات اللي على Microsoft 365. الخادم بيعرف الجامعة من حساب Microsoft نفسه
+(معرّف المستأجر `tid` داخل الرمز الموقّع)، وبيتأكد إن البريد على نطاق نفس الجامعة. جامعة مش مضافة بتاخذ `NZ_UNIVERSITY_NOT_JOINED`.
+
+### أ) مرة واحدة: تسجيل التطبيق يصير متعدد المستأجرين
+
+بوابة Microsoft Entra (`entra.microsoft.com`) بحساب مسؤول في المستأجر اللي فيه تسجيل التطبيق «Nazaha»
+(Application ID: `aab2d0aa-31d7-461c-9c29-bc0c19f82602`):
+
+1. **Identity > Applications > App registrations > Nazaha**.
+2. **Authentication > Supported account types**: اختر
+   **Accounts in any organizational directory (Any Microsoft Entra ID tenant - Multitenant)** ثم **Save**.
+   (نفس الشي من **Manifest**: `"signInAudience": "AzureADMultipleOrgs"`.) لا تختر الخيار اللي فيه personal Microsoft accounts.
+3. **Authentication > Platform configurations > Add a platform > Mobile and desktop applications**، وأضف:
+   - `jo.nazaha://auth`
+4. **Add a platform > Single-page application**، وأضف (لازم تكون من نوع SPA، مش Web، لأن اللوحة بتبدّل الكود من المتصفح بـ PKCE):
+   - `https://nazaha.unimate.my/admin/`
+   - `https://nazaha.unimate.my/admin/index.html`
+   - `https://mohammadshaneek99-max.github.io/nazaha/admin/`
+   - `https://mohammadshaneek99-max.github.io/nazaha/admin/index.html`
+
+   اللوحة بترجع على نفس العنوان اللي انفتحت منه، فالعنوان مع `index.html` وبدونه لازم يكونوا مسجلين.
+5. **Implicit grant and hybrid flows**: خلّي الخيارين مطفيين. **Allow public client flows**: No.
+6. **API permissions**: بس `openid`, `profile`, `email` (Microsoft Graph, Delegated). ما في أي صلاحية ثانية.
+7. **Certificates & secrets**: فاضي. التطبيق واللوحة عملاء عامّين (PKCE) وما في سر.
+8. **Branding & properties**: اسم التطبيق، رابط سياسة الخصوصية (`privacy.html`)، و Publisher domain نطاق حقيقي (مش `onmicrosoft.com`).
+
+التطبيق واللوحة بيفتحوا `https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize`، يعني حسابات الجامعات والشركات بس.
+
+### ب) لكل جامعة جديدة
+
+1. **معرّف المستأجر من النطاق.** افتح بالمتصفح (بدّل النطاق):
+   `https://login.microsoftonline.com/yu.edu.jo/v2.0/.well-known/openid-configuration`
+   الحقل `issuer` بيكون `https://login.microsoftonline.com/<tenant id>/v2.0`، والجزء اللي بالنص هو معرّف المستأجر.
+   إذا رجع خطأ `invalid_tenant` فالنطاق مش على Microsoft 365.
+   لوحة المالك بتعمل نفس البحث لحالها: دالة `nz-microsoft-login` بوضع `tenant_lookup` (للمالك بس).
+2. **أضف الجامعة من لوحة المالك**: الاسم، الدولة (JO / SA / AE / EG)، نطاق البريد، معرّف المستأجر.
+   - النطاق الرئيسي بيغطي نطاقاته الفرعية (`hu.edu.jo` بيغطي `std.hu.edu.jo`).
+   - إذا حسابات الجامعة على نطاق ثاني (مثل `name.onmicrosoft.com`) أضفه بخانة «نطاقات Microsoft إضافية».
+   - ما بتقدر جامعتين يتشاركوا بمعرّف مستأجر أو نطاق (`NZ_TENANT_TAKEN` / `NZ_DOMAIN_TAKEN`).
+3. **موافقة قسم IT بالجامعة (إذا طلبتها Microsoft).** أول دخول من جامعة جديدة ممكن يطلع «Need admin approval» حسب إعدادات
+   الجامعة. مسؤول IT عندهم بيفتح هذا الرابط مرة واحدة وبيوافق:
+   `https://login.microsoftonline.com/<tenant id>/adminconsent?client_id=aab2d0aa-31d7-461c-9c29-bc0c19f82602`
+4. **التسجيل التلقائي للطلاب** بيشتغل لما البريد رقم جامعي (`2620387@...`) أو على نطاق طلاب (`std.` / `student.` / `students.`).
+   غير هيك لازم الجامعة تستورد قائمة الطلاب ببريدهم من لوحتها. الموظفين (مراقب، مدير) لازم ينضافوا دايماً من اللوحة (`NZ_STAFF_NOT_ADDED`).
+
+### ج) إعدادات الخادم
+
+- Supabase > Edge Functions > Secrets: `NZ_MS_CLIENT_ID` (معرّف التطبيق)، و `NZ_MS_REQUIRE_NONCE=true` بعد ما تختفي النسخ القديمة من التطبيق.
+- الترحيل `044_any_university_microsoft.sql` لازم ينطبق قبل نشر الدالة الجديدة، والتراجع عنه بـ `supabase/rollback/044_any_university_microsoft.sql`.
 
 ## 6) لوحة الجامعة
 
