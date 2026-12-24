@@ -102,8 +102,12 @@
   .kpi b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
   .kpi span{color:var(--muted);font-size:13px}
   .empty{padding:40px;text-align:center;color:var(--gray);border:1px dashed var(--border);border-radius:8px}
-  .toolbar{display:flex;gap:8px;margin-bottom:14px}
-  .toolbar input{max-width:280px}
+  .toolbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+  .toolbar input,.toolbar select{max-width:280px}
+  .toolbar label{display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);white-space:nowrap}
+  .toolbar label input{width:auto;height:auto}
+  .pager{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:12px 0;color:var(--muted);flex-wrap:wrap}
+  .note{background:#FFF7E6;border:1px solid #EFD7AE;color:#7A4A00;border-radius:8px;padding:10px 14px;margin-bottom:14px;line-height:1.7}
   /* Dialog */
   dialog{border:0;border-radius:12px;padding:0;width:440px;max-width:92vw}
   dialog::backdrop{background:rgba(17,24,39,.35)}
@@ -232,7 +236,8 @@
   @media screen and (max-width:800px){
     aside{width:64px}.nav span,aside .brand span,#meName{display:none}aside .foot{padding:12px 0;font-size:11px;text-align:center}
     .nav{position:relative}#apCount{position:absolute;top:0;left:0;padding:0 5px;background:#fff}
-    main{padding:20px}.kpis,.kpis.six,.kpis.four,.grid2{grid-template-columns:minmax(0,1fr)}.live{grid-template-columns:1fr}
+    main{padding:20px}.kpis,.kpis.six,.kpis.four{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}.live{grid-template-columns:1fr}
+    .btn.sm{height:40px}.toolbar input,.toolbar select{max-width:none}
     #main table{display:block;overflow-x:auto;white-space:nowrap}
   }
 </style>
@@ -249,6 +254,7 @@
   <symbol id="i-cap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 9L12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v5c3 2.5 8 2.5 11 0v-5"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.4" stroke-linecap="round"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 21V4M5 4.5h12l-2.5 4 2.5 4H5"/></symbol>
   <symbol id="i-log" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h6M9 15h6"/></symbol>
 </svg>
 
@@ -303,15 +309,15 @@
     <div class="brand"><svg><use href="#i-shield"/></svg><span>نزاهة</span></div>
     <button class="nav hidden" data-page="owner"><svg><use href="#i-chart"/></svg><span>لوحة المالك</span></button>
     <button class="nav" data-page="overview"><svg><use href="#i-home"/></svg><span>الرئيسية</span></button>
-    <button class="nav" data-page="proctors"><svg><use href="#i-users"/></svg><span>المراقبون</span></button>
+    <button class="nav" data-page="proctors"><svg><use href="#i-users"/></svg><span>الموظفون</span></button>
     <button class="nav" data-page="devices"><svg><use href="#i-phone"/></svg><span>الأجهزة</span></button>
     <button class="nav" data-page="exams"><svg><use href="#i-cal"/></svg><span>الامتحانات</span></button>
     <button class="nav" data-page="students"><svg><use href="#i-cap"/></svg><span>الطلاب</span></button>
     <button class="nav" data-page="sessions"><svg><use href="#i-list"/></svg><span>الجلسات والمحاضر</span></button>
-    <button class="nav" data-page="appeals"><svg><use href="#i-log"/></svg><span>الاعتراضات</span><b id="apCount" class="chip red hidden"></b></button>
+    <button class="nav" data-page="appeals"><svg><use href="#i-flag"/></svg><span>الاعتراضات</span><b id="apCount" class="chip red hidden"></b></button>
     <button class="nav" data-page="reports"><svg><use href="#i-chart"/></svg><span>التقارير</span></button>
     <button class="nav" data-page="billing"><svg><use href="#i-chart"/></svg><span>الفواتير والدفعات</span></button>
-    <button class="nav" data-page="log"><svg><use href="#i-log"/></svg><span>السجل</span></button>
+    <button class="nav" data-page="log"><svg><use href="#i-log"/></svg><span>سجل الأحداث</span></button>
     <div class="foot"><div id="meName"></div><a href="#" id="logout" style="color:var(--muted)">تسجيل الخروج</a></div>
   </aside>
   <main><div id="demoBar" class="hidden">نسخة تجريبية على بيانات وهمية: بتقدر تشوف وتطبع كل إشي، بس ما بتقدر تعدّل.</div><div id="main"></div></main>
@@ -337,6 +343,7 @@ const ERR = {
   NZ_2FA_REQUIRED:'فعّل التحقق بخطوتين أولاً', NZ_BAD_RANGE:'الفترة غير صحيحة (سنة كحد أقصى)', NZ_DEMO_READONLY:'النسخة التجريبية للعرض فقط، ما بتقدر تعدّل فيها', NZ_FACULTY_REQUIRED:'اكتب الكلية لمسؤول الكلية', NZ_EMAIL_TAKEN:'هذا الإيميل مستخدم لحساب ثاني', NZ_DUPLICATE:'الرقم أو الإيميل مستخدم لحساب ثاني', NZ_CANNOT_VOID:'ما بتقدر تلغي فاتورة مدفوعة', NZ_NOT_ADMIN:'هذا الحساب مش مدير بنزاهة. اطلب من الإدارة تضيفك', NZ_APPEAL_DECIDED:'هذا الاعتراض انحسم من قبل', NZ_TENANT_TAKEN:'معرّف Microsoft هذا مربوط بجامعة ثانية', NZ_SESSION_ENDED:'الجلسة منتهية', NZ_IN_OTHER_SESSION:'الطالب داخل امتحان ثاني جارٍ', NZ_MS_TOKEN_INVALID:'ما قدرنا نتحقق من حساب Microsoft', NZ_MS_TENANT_UNKNOWN:'هذا الحساب مش من جامعة مشتركة بنزاهة', NZ_MS_FAILED:'ما زبط الدخول بحساب Microsoft', NZ_NUMBER_TAKEN:'هذا الرقم مستخدم لحساب ثاني', NZ_INVOICE_EXISTS:'في فاتورة صادرة بتغطي جزء من هالفترة. ألغيها أول أو غيّر الفترة', NZ_NOTHING_TO_BILL:'ما في طلاب قدّموا بهالفترة أو السعر صفر، فما في إشي ينحسب', NZ_CODE_TAKEN:'هذا الرمز مستخدم لجامعة ثانية', NZ_BAD_INPUT:'تأكد من البيانات المدخلة',
   NZ_UNIVERSITY_NOT_JOINED:'جامعتك غير مشتركة بنزاهة بعد، أو دخلت بحساب غير حسابك الجامعي. جرّب بحسابك الجامعي أو تواصل مع إدارة جامعتك.', NZ_BAD_ACTIVATION:'كود التفعيل غير صحيح أو منتهي. اطلب كوداً جديداً من فريق نزاهة.',
   NZ_MS_INCOMPLETE:'الدخول بحساب Microsoft يحتاج معرّف Microsoft واحد ونطاق واحد على الأقل', NZ_DOMAIN_TAKEN:'هذا النطاق مربوط بجامعة ثانية', NZ_MS_DOMAIN_NOT_FOUND:'هذا النطاق غير موجود على Microsoft 365. اكتب المعرّف يدوياً أو اترك الجامعة على كلمة المرور.', NZ_MS_LOOKUP_FAILED:'تعذّر البحث عند Microsoft. حاول مرة ثانية أو اكتب المعرّف يدوياً.',
+  NZ_EMAIL_IS_STUDENT:'هذا البريد لطالب مسجّل',
 };
 let token = sessionStorage.getItem('nz_admin_token');
 let ownerToken = sessionStorage.getItem('nz_owner_token');
@@ -344,7 +351,7 @@ let me = JSON.parse(sessionStorage.getItem('nz_admin_me') || 'null');
 let page = 'overview';
 let timer = null;
 let view = 0;
-const DEAN_PAGES = ['sessions','appeals','reports'];
+const DEAN_PAGES = ['sessions','appeals','reports','log'];
 
 // ===================== Helpers =====================
 const $ = (s, r=document) => r.querySelector(s);
@@ -370,7 +377,7 @@ async function rpc(fn, args={}) {
     if (code === 'NZ_AUTH' || code === 'NZ_DEVICE_REVOKED') { logout(ERR.NZ_AUTH); }
     if (code === 'NZ_2FA_REQUIRED' && token) { setup2fa(); }
     if (code === 'NZ_OTP_REQUIRED' && token) { askOtp(); }
-    throw new Error(code);
+    throw Object.assign(new Error(code), {detail: data?.details});
   }
   // Rate-limited functions return {"error": ...} so the failed attempt is committed.
   if (typeof data?.error === 'string' && data.error.startsWith('NZ_')) throw new Error(data.error);
@@ -521,6 +528,24 @@ function filterRows(box){
   if (!table) return;
   for (const tr of table.tBodies[0].rows) { const t = plainText(tr.textContent); tr.hidden = !words.every(w => t.includes(w)); }
 }
+// How this university signs in and which faculties its students have; asked once per sign-in unless refreshed.
+let uniInfo = null;
+async function university(fresh=false){
+  if (fresh || uniInfo?.token !== token) uniInfo = {token, data: await api('nz_admin_institution')};
+  return uniInfo.data;
+}
+const PAGE = 50;
+// "Showing a to b of N" with previous and next; `fn` is the name of the function that redraws from an offset.
+function pager(total, offset, shown, fn){
+  if (total <= shown) return '';
+  return `<div class="pager"><span>ظاهر <span class="num">${offset + 1}–${offset + shown}</span> من <span class="num">${total}</span></span>
+    <span style="display:flex;gap:8px"><button class="btn ghost sm" ${offset ? '' : 'disabled'} onclick="${fn}(${Math.max(0, offset - PAGE)})">السابق</button>
+    <button class="btn ghost sm" ${offset + shown < total ? '' : 'disabled'} onclick="${fn}(${offset + PAGE})">التالي</button></span></div>`;
+}
+// A search box that asks the server after the typing pauses.
+function onSearch(box, run){
+  box.addEventListener('input', () => { clearTimeout(box._t); box._t = setTimeout(() => box.isConnected && run(box.value.trim()), 350); });
+}
 const header = (t, sub, action='') => `<div class="head"><div><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div style="display:flex;gap:8px">${action}</div></div>`;
 
 // ===================== Overview =====================
@@ -583,13 +608,13 @@ async function overview(){
           <span>${esc(lbl)}${e.student?` — <span class="link" onclick="studentProfile('${e.student_id}')">${esc(e.student)}</span>`:''}
           <span class="muted">${esc([e.course_name,e.hall_name].filter(Boolean).join(' · '))}</span>${e.actor?` <span class="muted">· ${esc(e.actor)}</span>`:''}</span>
           <span class="when">${ago(e.at)}</span></div>`; }).join('');
-      paint(v, header('الرئيسية', 'تتحدث تلقائياً كل 10 ثوانٍ', `<button class="btn" onclick="wall()">شاشة العمادة</button>`) + `
+      paint(v, header('الرئيسية', 'تتحدث تلقائياً كل 10 ثوانٍ', `<button class="btn" onclick="wall()">شاشة العرض الكبيرة</button>`) + `
         ${r.security_test ? '<div class="empty" style="border-color:var(--red);color:var(--red);margin-bottom:14px">وضع الاختبار الأمني مفعّل على هذه الجامعة. لا تُعقد امتحانات رسمية قبل إطفائه.</div>' : ''}
         <div class="kpis four">
-          <div class="kpi"><b>${r.running.length}</b><span>جلسة مفتوحة الآن</span></div>
+          <div class="kpi"><b>${r.running.length}</b><span>امتحان مفتوح الآن (جارٍ أو تحضير)</span></div>
           <div class="kpi"><b>${totalStudents}</b><span>طالب داخل القاعات</span><div class="delta">${totalRed?`<span style="color:var(--red)">${totalRed} يحتاج تدخّل</span>`:'الكل سليم'}</div></div>
           <div class="kpi ${t.violations?'alert':''}"><b>${t.violations}</b><span>مخالفة اليوم</span><div class="delta">${t.excused} عذر مقبول</div></div>
-          <div class="kpi"><b>${t.alerts}</b><span>تنبيه آلي اليوم</span><div class="delta">${t.students} طالب · ${t.sessions} جلسة</div></div>
+          <div class="kpi"><b>${t.alerts}</b><span>تنبيه من الجوالات اليوم</span><div class="delta">${t.students} طالب · ${t.sessions} جلسة</div></div>
         </div>
         <h2 style="font-size:15px;margin:0 0 12px">الامتحانات الجارية</h2>
         ${r.running.length ? `<div class="live">${r.running.map(liveCard).join('')}</div>` : '<div class="empty" style="margin-bottom:26px">لا توجد امتحانات جارية الآن</div>'}
@@ -629,9 +654,9 @@ async function sessionDetail(id){
       const ageCls = !live||a==null?'':a>90?'old':a>40?'mid':'';
       return `<tr style="cursor:pointer" onclick="studentProfile('${x.account_id}', '${id}')">
         <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}${newPhoneChip(x)}${deletedChip(x.deleted)}</td>
+        <td>${chip(x.status)}</td>
         <td class="muted num">${esc(x.university_number||'—')}</td>
         <td class="muted">${esc(x.seat || '—')}</td>
-        <td>${chip(x.status)}</td>
         <td class="muted">${esc(devTxt(x.device))}</td>
         <td class="num muted">${x.battery!=null?x.battery+'%':'—'}</td>
         <td class="age ${ageCls}">${live ? (last?ago(last):'—') : '—'}</td>
@@ -655,7 +680,7 @@ async function sessionDetail(id){
         <div class="seg">${fbtn('all','الكل',all.length)}${fbtn('flagged','يحتاج انتباه',nRed+nAmber)}${fbtn('green','سليم',nOk)}</div>
         ${live?'<span class="muted" style="font-size:12px">يتحدّث كل 5 ثوانٍ · «آخر إشارة» يعني آخر مرة وصل خبر من جوال الطالب</span>':''}
       </div>
-      <table><thead><tr><th>الطالب</th><th>الرقم</th><th>المقعد</th><th>الحالة</th><th>الجهاز</th><th>البطارية</th><th>آخر إشارة</th><th>وقت المسح</th></tr></thead>
+      <table><thead><tr><th>الطالب</th><th>الحالة</th><th>الرقم</th><th>المقعد</th><th>الجهاز</th><th>البطارية</th><th>آخر إشارة</th><th>وقت المسح</th></tr></thead>
         <tbody>${rows || '<tr><td colspan="8" class="muted">لا يوجد طلاب بهذا التصنيف</td></tr>'}</tbody></table>
       ${tl ? `<div class="block" style="margin-top:22px"><h2 style="font-size:15px;margin:0 0 12px">سجل أحداث الجلسة</h2><div class="tl">${tl}</div></div>` : ''}`);
   };
@@ -670,6 +695,8 @@ const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locke
   :['power_requested','unseen','asleep_check','screen_lit','phone_moved','camera_opened','call_connected','monitor_gap','app_covered'].includes(s)?1:['no_device','powered_off','battery_dead'].includes(s)?2:3);
 
 // ===================== Student profile =====================
+// Whether the student ever signed in to the app on a phone; true at Microsoft universities too, where no password exists.
+const signedInChip = yes => yes ? '<span class="chip green">دخل التطبيق</span>' : '<span class="chip">لسا ما دخل</span>';
 async function setStudentActive(id, on, fromSession){
   if (!on && !confirm('إيقاف هذا الطالب؟ بيطلع من التطبيق وما بيقدر يدخل لحد ما ترجّعه. سجلاته بتضل.')) return;
   try { await api('nz_admin_set_student', {p_account_id:id, p_active:on, p_reset_password:false}); toast(on ? 'رجع الطالب فعّال' : 'توقف الطالب'); }
@@ -687,23 +714,26 @@ async function studentProfile(id, fromSession=null){
     <td class="muted">${esc(x.seat||'—')}</td>
     <td>${x.session_status!=='ended'?chip(x.status):x.violation?'<span class="chip red">مخالفة</span>':x.status==='no_device'?chip(x.status):x.excused?'<span class="chip">عذر مقبول</span>':'<span class="chip green">سليم</span>'}</td>
     <td class="num">${x.alerts||0}</td></tr>`).join('');
+  const isAdmin = me?.account?.role === 'admin';
+  const reopen = `() => studentProfile('${a.id}', ${fromSession ? `'${fromSession}'` : 'null'})`;
   const devRows = dev.map(d => `<tr><td>${esc(devTxt(d))}</td><td class="muted num">${esc(d.app_version||'—')}</td>
     <td class="muted">${fmtTime(d.created_at)}</td><td class="muted">${fmtTime(d.last_seen_at)}</td>
-    <td>${d.revoked_at?'<span class="chip red">موقوف</span>':'<span class="chip green">فعّال</span>'}</td></tr>`).join('');
+    <td>${d.revoked_at?'<span class="chip">خرج</span>':'<span class="chip green">داخل</span>'}</td>
+    ${isAdmin ? `<td>${d.revoked_at || !d.id ? '' : `<button class="btn danger sm" onclick="revokeDevice('${d.id}', ${reopen})">تسجيل خروج الجهاز</button>`}</td>` : ''}</tr>`).join('');
   const evRows = ev.filter(e => e.type!=='heartbeat').slice(0,40).map(e => { const lvl=(EVFEED[e.type]||[])[1]||(e.type.startsWith('decision')?'navy':'');
     return `<div class="e ${lvl}"><span class="ct">${fmtFull(e.at)}</span>${esc(EV[e.type]||e.type)}${e.course_name?` <span class="muted">· ${esc(e.course_name)}</span>`:''}${e.actor?` <span class="muted">(${esc(e.actor)})</span>`:''}</div>`; }).join('');
   const apCards = ap.map(x => { const stt={pending:['بانتظار القرار','amber'],accepted:['مقبول','green'],rejected:['مرفوض','red']}[x.status]||[x.status,''];
     return `<div class="appeal"><div style="display:flex;gap:8px;align-items:center"><b>${esc(x.course_name||'')}</b><span class="chip ${stt[1]}" style="margin-inline-start:auto">${stt[0]}</span></div>
       <div class="txt">${esc(x.text)}</div>${x.decision_note?`<div class="ev">قرار: ${esc(x.decision_note)}</div>`:''}<div class="ev">${fmtTime(x.created_at)}</div></div>`; }).join('');
-  const back = fromSession ? `<button class="btn ghost" onclick="sessionDetail('${fromSession}')">رجوع للجلسة</button>` : page==='students' ? `<button class="btn ghost" onclick="students(lastStudentQuery)">رجوع للطلاب</button>` : `<button class="btn ghost" onclick="go(page)">رجوع</button>`;
-  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}${deletedChip(a.deleted_at)}`, (me?.account?.role === 'admin' && !a.deleted_at ? `<button class="btn ghost" onclick="setStudentActive('${a.id}', ${!a.active}, ${fromSession ? `'${fromSession}'` : 'null'})">${a.active ? 'إيقاف الطالب' : 'إعادة تفعيل الطالب'}</button>` : '') + back) + `
+  const back = fromSession ? `<button class="btn ghost" onclick="sessionDetail('${fromSession}')">رجوع للجلسة</button>` : page==='students' ? `<button class="btn ghost" onclick="students()">رجوع للطلاب</button>` : `<button class="btn ghost" onclick="go(page)">رجوع</button>`;
+  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}${deletedChip(a.deleted_at)}`, (isAdmin && !a.deleted_at ? `<button class="btn ghost" onclick="setStudentActive('${a.id}', ${!a.active}, ${fromSession ? `'${fromSession}'` : 'null'})">${a.active ? 'إيقاف الطالب' : 'إعادة تفعيل الطالب'}</button>` : '') + back) + `
     <div class="grid2" style="align-items:start">
       <div class="card"><h2>الحساب</h2><dl class="kv">
         <dt>الرقم الجامعي</dt><dd class="num">${esc(a.university_number||'—')}</dd>
         <dt>الكلية</dt><dd>${esc(a.faculty||'—')}</dd>
         <dt>البريد</dt><dd class="num" dir="ltr">${esc(a.email||'—')}</dd>
-        <dt>الحساب</dt><dd>${a.activated?'مفعّل':'غير مفعّل'}${a.active?'':' · موقوف'}</dd>
-        <dt>أول تسجيل</dt><dd>${fmtTime(a.created_at)}</dd>
+        <dt>التطبيق</dt><dd>${signedInChip(dev.some(d => d.platform !== 'web'))}${a.active?'':' · موقوف'}</dd>
+        <dt>أُضيف للنظام</dt><dd>${fmtTime(a.created_at)}</dd>
         ${med?`<dt>استثناء طبي</dt><dd>${med.current?'<span class="chip amber">ساري</span>':'<span class="chip">منتهٍ</span>'}${med.note?` — ${esc(med.note)}`:''}${med.valid_until?` (حتى ${esc(med.valid_until)})`:''}</dd>`:''}
       </dl></div>
       <div class="card"><h2>الخلاصة</h2><div class="strip" style="margin:0">
@@ -716,12 +746,13 @@ async function studentProfile(id, fromSession=null){
     <div class="card"><h2>سجل الامتحانات</h2>${examRows?`<table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المقعد</th><th>النتيجة</th><th>تنبيهات</th></tr></thead><tbody>${examRows}</tbody></table>`:'<div class="muted">لم يدخل أي امتحان بعد</div>'}</div>
     ${apCards?`<div class="card"><h2>الاعتراضات</h2>${apCards}</div>`:''}
     <div class="grid2" style="align-items:start">
-      <div class="card"><h2>الأجهزة</h2>${devRows?`<table><thead><tr><th>الجهاز</th><th>الإصدار</th><th>أول تسجيل</th><th>آخر ظهور</th><th>الحالة</th></tr></thead><tbody>${devRows}</tbody></table>`:'<div class="muted">لا أجهزة مسجّلة</div>'}</div>
+      <div class="card"><h2>الأجهزة</h2>${devRows?`<table><thead><tr><th>الجهاز</th><th>الإصدار</th><th>أول دخول</th><th>آخر ظهور</th><th>الحالة</th>${isAdmin ? '<th></th>' : ''}</tr></thead><tbody>${devRows}</tbody></table>`:'<div class="muted">لا أجهزة مسجّلة</div>'}</div>
       <div class="card"><h2>آخر الأحداث</h2>${evRows?`<div class="tl">${evRows}</div>`:'<div class="muted">لا أحداث</div>'}</div>
     </div>`);
 }
 
 // ===================== Staff =====================
+const ROLE = {proctor:'مراقب', dean:'مسؤول كلية', admin:'مدير'};
 async function proctors(){
   const v = enter();
   try {
@@ -729,27 +760,37 @@ async function proctors(){
     const rows = list.map(p => `<tr>
       <td>${esc(p.full_name)} ${p.role==='admin'?'<span class="chip">مدير</span>':p.role==='dean'?`<span class="chip amber">مسؤول كلية: ${esc(p.faculty||'')}</span>`:''}</td>
       <td class="muted num">${esc(p.email || '—')}</td><td class="muted num">${esc(p.university_number || '—')}</td>
-      <td><label class="switch"><input type="checkbox" ${p.active?'checked':''} onchange='toggleStaff(${esc(JSON.stringify(p))}, this.checked)'><span></span></label></td>
+      <td><label class="switch"><input type="checkbox" aria-label="الحساب شغّال" ${p.active?'checked':''} onchange='toggleStaff(${esc(JSON.stringify(p))}, this.checked)'><span></span></label></td>
       <td><button class="btn ghost sm" onclick='staffDialog(${esc(JSON.stringify(p))})'>تعديل</button></td></tr>`).join('');
-    paint(v, header('المراقبون والصلاحيات', 'المراقب بيفتح جلسات الامتحان، ومسؤول الكلية (عميد أو رئيس قسم) بيشوف تقارير ومحاضر كليته بس', `<button class="btn" onclick="staffDialog()">+ إضافة مراقب</button>`) +
+    paint(v, header('الموظفون والصلاحيات', 'المراقب بيفتح جلسات الامتحان، ومسؤول الكلية (عميد أو رئيس قسم) بيشوف تقارير ومحاضر كليته بس',
+        `<button class="btn" onclick="staffDialog()">+ إضافة موظف</button><button class="btn ghost" onclick="staffImportDialog()">استيراد من ملف</button>`) +
       filterBox('ابحث بالاسم أو البريد') +
-      `<table><thead><tr><th>الاسم</th><th>البريد الجامعي</th><th>الرقم</th><th>مصرّح</th><th></th></tr></thead><tbody>${rows}</tbody></table>`);
+      `<table><thead><tr><th>الاسم</th><th>البريد الجامعي</th><th>الرقم الوظيفي</th><th>الحساب شغّال</th><th></th></tr></thead><tbody>${rows}</tbody></table>`);
   } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
 }
 async function toggleStaff(p, active){
-  try { await api('nz_admin_upsert_staff', {p_id:p.id, p_full_name:p.full_name, p_email:p.email, p_number:p.university_number, p_role:p.role, p_active:active, p_faculty:p.faculty ?? null}); toast(active?'تم التصريح':'تم إيقاف التصريح'); }
+  try { await api('nz_admin_upsert_staff', {p_id:p.id, p_full_name:p.full_name, p_email:p.email, p_number:p.university_number, p_role:p.role, p_active:active, p_faculty:p.faculty ?? null}); toast(active?'الحساب شغّال':'توقف الحساب'); }
   catch(e) { toast(errMsg(e)); }
   if (page === 'proctors') proctors();
 }
-function staffDialog(p){
+// The dean's faculty is picked from the names students actually carry, so his reports are never empty by a spelling.
+function facultyOptions(faculties, current){
+  const known = faculties.some(f => f.name === current);
+  return (current && !known ? `<option value="${esc(current)}" selected>${esc(current)} (ما في طلاب بهذا الاسم)</option>` : '') +
+    faculties.map(f => `<option value="${esc(f.name)}" ${f.name===current?'selected':''}>${esc(f.name)} (${f.students} طالب)</option>`).join('');
+}
+async function staffDialog(p){
+  let uni; try { uni = await university(true); } catch(e) { return toast(errMsg(e)); }
   const d = $('#dlg'), b = $('#dlgBody');
-  b.innerHTML = `<h3>${p?'تعديل مراقب':'إضافة مراقب'}</h3><p class="muted" style="margin:0">يدخل المراقب بحساب Microsoft الجامعي بنفس هذا البريد، أو بالبريد وكلمة المرور. الدكتور لازم ينضاف هون قبل ما يدخل.</p>
-    <label>الاسم</label><input id="sName" value="${esc(p?.full_name)}">
-    <label>البريد الجامعي</label><input id="sEmail" type="email" dir="ltr" value="${esc(p?.email)}">
-    <label>الرقم الوظيفي (اختياري)</label><input id="sNum" dir="ltr" value="${esc(p?.university_number)}">
-    <label>الدور</label><select id="sRole"><option value="proctor">مراقب</option><option value="dean" ${p?.role==='dean'?'selected':''}>مسؤول كلية (عميد أو رئيس قسم)</option><option value="admin" ${p?.role==='admin'?'selected':''}>مدير</option></select>
-    <div id="sFacWrap" class="${p?.role==='dean'?'':'hidden'}"><label>الكلية (لازم تطابق كلية الطلاب بالضبط)</label><input id="sFac" value="${esc(p?.faculty)}" placeholder="مثلاً: كلية الهندسة"></div>
-    <label>${p?'كلمة مرور جديدة (اتركها فارغة للإبقاء)':'كلمة المرور (8 أحرف على الأقل، ومش لازمة إذا بيدخل بحساب Microsoft)'}</label><input id="sPw" type="password" autocomplete="new-password">
+  b.innerHTML = `<h3>${p?'تعديل موظف':'إضافة موظف'}</h3><p class="muted" style="margin:0">${uni.uses_codes ? 'يدخل بالبريد وكلمة المرور.' : 'يدخل بحسابه الجامعي بنفس هذا البريد.'} الموظف لازم ينضاف هون قبل ما يدخل.</p>
+    <label for="sName">الاسم</label><input id="sName" value="${esc(p?.full_name)}">
+    <label for="sEmail">البريد الجامعي</label><input id="sEmail" type="email" dir="ltr" value="${esc(p?.email)}">
+    <label for="sNum">الرقم الوظيفي (اختياري)</label><input id="sNum" dir="ltr" value="${esc(p?.university_number)}">
+    <label for="sRole">الدور</label><select id="sRole"><option value="proctor">مراقب</option><option value="dean" ${p?.role==='dean'?'selected':''}>مسؤول كلية (عميد أو رئيس قسم)</option><option value="admin" ${p?.role==='admin'?'selected':''}>مدير</option></select>
+    <div id="sFacWrap" class="${p?.role==='dean'?'':'hidden'}"><label for="sFac">الكلية</label>${
+      uni.faculties.length || p?.faculty ? `<select id="sFac"><option value="">اختر الكلية</option>${facultyOptions(uni.faculties, p?.faculty)}</select>`
+        : '<input id="sFac" placeholder="مثلاً: كلية الهندسة"><p class="muted" style="font-size:12px;margin:4px 0 0">لسا ما في طلاب. اكتب اسم الكلية زي ما رح ييجي بملف الطلاب بالضبط.</p>'}</div>
+    <label for="sPw">${p?'كلمة مرور جديدة (اتركها فارغة للإبقاء)':uni.uses_codes?'كلمة المرور (8 أحرف على الأقل)':'كلمة المرور (اختياري، 8 أحرف على الأقل)'}</label><input id="sPw" type="password" autocomplete="new-password">
     <div class="err" id="sErr"></div>
     <div class="actions"><button class="btn" value="ok" id="sSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>${
       p && ['admin','dean'].includes(p.role) && p.id !== me?.account?.id ? '<button class="btn ghost" id="sReset" type="button" style="margin-inline-start:auto">إعادة ضبط التحقق بخطوتين</button>' : ''}</div>`;
@@ -761,14 +802,54 @@ function staffDialog(p){
   $('#sRole').onchange = () => $('#sFacWrap').classList.toggle('hidden', $('#sRole').value !== 'dean');
   $('#sSave').onclick = async ev => {
     ev.preventDefault();
+    const email = $('#sEmail').value.trim(), role = $('#sRole').value;
     if (!$('#sName').value.trim()) { $('#sErr').textContent = 'اكتب الاسم'; return; }
-    if (!$('#sEmail').value.trim() && !$('#sNum').value.trim()) { $('#sErr').textContent = 'اكتب البريد أو الرقم، بدونهم ما بيقدر يدخل'; return; }
+    if (!email && !$('#sNum').value.trim()) { $('#sErr').textContent = 'اكتب البريد أو الرقم، بدونهم ما بيقدر يدخل'; return; }
+    if (role === 'dean' && !$('#sFac').value.trim()) { $('#sErr').textContent = 'اختر كلية مسؤول الكلية'; return; }
+    // Without a password the only way in is the university account, which needs a university address.
+    const domains = uni.email_domains || [];
+    if (!uni.uses_codes && !$('#sPw').value && email && email !== p?.email && domains.length && !domains.includes(email.split('@').pop().toLowerCase())
+        && !confirm(`البريد ${email} مش على نطاق الجامعة (${domains.join('، ')})، فما رح يقدر يدخل بحسابه الجامعي. نحفظه هيك؟`)) return;
+    const args = {p_id:p?.id ?? null, p_full_name:$('#sName').value, p_email:email,
+      p_number:$('#sNum').value, p_role:role, p_active:p ? p.active : true, p_password:$('#sPw').value || null,
+      p_faculty:role === 'dean' ? $('#sFac').value.trim() : null};
     try {
-      await api('nz_admin_upsert_staff', {p_id:p?.id ?? null, p_full_name:$('#sName').value, p_email:$('#sEmail').value,
-        p_number:$('#sNum').value, p_role:$('#sRole').value, p_active:p ? p.active : true, p_password:$('#sPw').value || null,
-        p_faculty:$('#sRole').value === 'dean' ? ($('#sFac').value.trim() || null) : null});
+      try { await api('nz_admin_upsert_staff', args); }
+      catch(e) {
+        if (e.message !== 'NZ_EMAIL_IS_STUDENT') throw e;
+        if (!confirm(`هذا البريد لطالب مسجّل:\n\n${e.detail || ''}\n\nتحويله إلى ${ROLE[role]}؟ بعدها ما بيضل طالب وما بيقدر يدخل امتحان بهذا الحساب.`)) return;
+        await api('nz_admin_upsert_staff', {...args, p_convert_student:true});
+      }
       d.close(); toast('تم الحفظ'); proctors();
     } catch(e) { $('#sErr').textContent = errMsg(e); }
+  };
+  d.showModal();
+}
+const STAFF_SKIP = {incomplete:'ناقص الاسم أو البريد', admin_role:'المدير بينضاف واحد واحد من «إضافة موظف»', bad_role:'دور غير معروف',
+  no_faculty:'مسؤول كلية بدون كلية', student:'البريد لطالب مسجّل', deleted:'حساب محذوف', number_taken:'الرقم الوظيفي مستخدم لحساب ثاني'};
+function staffImportDialog(){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>استيراد الموظفين</h3>
+    <p class="muted" style="margin:0 0 8px;line-height:1.7">ملف CSV (من Excel: حفظ باسم، ثم CSV) أول سطر فيه أسماء الأعمدة: «الاسم» و«البريد»، واختياري «الدور» و«الكلية» و«الرقم الوظيفي». بدون عمود الدور الكل بينضاف مراقب.<br>
+    الموجود بنفس البريد بيتحدّث اسمه بس، ودوره ما بيتغيّر. المدراء ما بينضافوا من ملف.</p>
+    <input id="iFile" type="file" accept=".csv,.txt,text/csv" style="padding-top:8px">
+    <div class="err" id="iErr"></div>
+    <div class="actions"><button class="btn" id="iGo">استيراد</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#iGo').onclick = async ev => {
+    ev.preventDefault();
+    const f = $('#iFile').files[0]; if (!f) { $('#iErr').textContent = 'اختر ملف'; return; }
+    const {data, bad} = readStaff(await f.arrayBuffer());
+    if (bad.length) { $('#iErr').textContent = `ما استوردنا إشي. في ${bad.length} سطر فيه مشكلة: ${bad.slice(0,5).join(' · ')}${bad.length>5?' …':''}`; return; }
+    if (!data.length) { $('#iErr').textContent = 'الملف فاضي'; return; }
+    const x = data[0];
+    if (!confirm(`${data.length} موظف بالملف. تأكد إنه أول واحد مكتوب صح:\n\n${x.name}\n${x.email}\n${ROLE[x.role]}${x.faculty ? ' · ' + x.faculty : ''}\n\nنكمّل؟`)) return;
+    $('#iGo').disabled = true;
+    try {
+      const r = await api('nz_admin_import_staff', {p_rows:data});
+      d.close(); toast(`تمت إضافة ${r.new} وتحديث ${r.updated}`); proctors();
+      if (r.skipped.length) alert(`${r.skipped.length} سطر ما انضاف:\n\n${r.skipped.slice(0,30).map(k => `${k.who}: ${STAFF_SKIP[k.why] || k.why}`).join('\n')}${r.skipped.length>30?'\n…':''}`);
+    } catch(e) { $('#iErr').textContent = errMsg(e); }
+    finally { $('#iGo').disabled = false; }
   };
   d.showModal();
 }
@@ -778,54 +859,80 @@ async function devices(which='staff'){
   const v = enter();
   try {
     const list = await api('nz_admin_list', {p_kind:'devices', p_query: which==='students'?'students':null});
-    const rows = list.map(x => `<tr><td>${esc(x.full_name)}</td><td class="muted">${x.role==='student'?'طالب':x.role==='admin'?'مدير':'مراقب'}</td>
-      <td class="muted">${esc(x.model || x.platform)}</td><td class="muted num">${esc(x.app_version || '—')}</td><td class="muted">${fmtTime(x.last_seen_at)}</td>
-      <td><button class="btn danger sm" onclick="revokeDevice('${x.id}', '${which}')">إيقاف</button></td></tr>`).join('');
-    paint(v, header('الأجهزة', 'الأجهزة المسجّلة والفعّالة. إيقاف الجهاز يسجّل خروجه فوراً',
-      `<button class="btn ${which==='staff'?'':'ghost'}" onclick="devices('staff')">المراقبون</button><button class="btn ${which==='students'?'':'ghost'}" onclick="devices('students')">الطلاب</button>`) +
-      (rows ? `<table><thead><tr><th>الحساب</th><th>الدور</th><th>الجهاز</th><th>الإصدار</th><th>آخر ظهور</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد أجهزة</div>'));
+    const rows = list.map(x => `<tr><td>${esc(x.full_name)}</td><td class="muted">${x.role==='student'?'طالب':ROLE[x.role]}</td>
+      <td class="muted">${x.platform==='web'?'متصفح (لوحة الجامعة)':esc(devTxt(x))}</td><td class="muted num">${esc(x.app_version || '—')}</td><td class="muted">${fmtTime(x.last_seen_at)}</td>
+      <td><button class="btn danger sm" onclick="revokeDevice('${x.id}', () => devices('${which}'))">تسجيل خروج الجهاز</button></td></tr>`).join('');
+    paint(v, header('الأجهزة', 'الأجهزة الداخلة هلأ، الأحدث أولاً. جهاز طالب معيّن بتلاقيه بملف الطالب',
+      `<button class="btn ${which==='staff'?'':'ghost'}" onclick="devices('staff')">الموظفون</button><button class="btn ${which==='students'?'':'ghost'}" onclick="devices('students')">الطلاب</button>`) +
+      (rows ? (list.length >= 300 ? '<p class="muted" style="margin:0 0 10px">ظاهر أحدث 300 جهاز.</p>' : '') + filterBox('ابحث بالاسم أو الجهاز') +
+        `<table><thead><tr><th>الحساب</th><th>الدور</th><th>الجهاز</th><th>الإصدار</th><th>آخر ظهور</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد أجهزة</div>'));
   } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
 }
-async function revokeDevice(id, which){
-  if (!confirm('إيقاف هذا الجهاز؟ سيحتاج صاحبه لتسجيل الدخول من جديد.')) return;
-  try { await api('nz_admin_revoke_device', {p_device_id:id}); toast('تم الإيقاف'); devices(which); } catch(e) { toast(errMsg(e)); }
+async function revokeDevice(id, then){
+  if (!confirm('تسجيل خروج هذا الجهاز؟ صاحبه بيحتاج يدخل من جديد.')) return;
+  try { await api('nz_admin_revoke_device', {p_device_id:id}); toast('خرج الجهاز'); then(); } catch(e) { toast(errMsg(e)); }
 }
 
 // ===================== Exams =====================
-let proctorCache = [];
+let proctorCache = [], hallCache = [];
+let exm = {from:null, q:'', offset:0};
 async function exams(){
   const v = enter();
+  exm.from = exm.from || today();
+  paint(v, header('الامتحانات', 'اسم المادة اختياري. بدون امتحان مجدول يستطيع المراقب فتح جلسة بالمدة فقط', `<button class="btn" onclick="examDialog()">+ إضافة امتحان</button>`) +
+    `<div class="toolbar"><label for="eFrom">من يوم</label><input type="date" id="eFrom" value="${exm.from}" style="width:160px">
+      <input id="eq" type="search" placeholder="ابحث بالمادة أو القاعة أو المراقب" value="${esc(exm.q)}"></div><div id="eList"><div class="empty">جارٍ التحميل…</div></div>`);
+  $('#eFrom').onchange = () => { exm.from = $('#eFrom').value || today(); examRows(0); };
+  onSearch($('#eq'), q => { exm.q = q; examRows(0); });
   try {
-    const [list, ps] = await Promise.all([api('nz_admin_list', {p_kind:'exams'}), api('nz_admin_list', {p_kind:'proctors'})]);
-    proctorCache = ps.filter(p => p.active && p.role !== 'dean');
-    const rows = list.map(e => `<tr>
+    const [ps, halls] = await Promise.all([api('nz_admin_list', {p_kind:'proctors'}), api('nz_admin_list', {p_kind:'halls'})]);
+    proctorCache = ps.filter(p => p.active && p.role !== 'dean'); hallCache = halls.map(h => h.name);
+  } catch {}
+  if (v === view) examRows(exm.offset);
+}
+async function examRows(offset=exm.offset){
+  if (!$('#eList')) return;
+  const v = enter();
+  exm.offset = offset;
+  let html;
+  try {
+    const r = await api('nz_admin_find_exams', {p_from:exm.from, p_query:exm.q || null, p_limit:PAGE, p_offset:offset});
+    const rows = r.rows.map(e => `<tr>
       <td>${e.course_name ? esc(e.course_name) : '<span class="muted">بدون اسم</span>'}${e.course_code?` <span class="muted num">${esc(e.course_code)}</span>`:''}</td>
-      <td class="muted">${esc(e.hall_name || '—')}</td><td class="muted">${fmtTime(e.starts_at)}</td><td class="muted">${e.duration_min} د</td>
+      <td class="muted">${esc(e.hall_name || '—')}</td><td class="muted">${fmtFull(e.starts_at)}</td><td class="muted">${e.duration_min} د</td>
       <td class="muted">${esc(e.proctor_name || 'أي مراقب')}</td>
       <td><button class="btn ghost sm" onclick='examDialog(${esc(JSON.stringify(e))})'>تعديل</button></td></tr>`).join('');
-    paint(v, header('الامتحانات', 'اسم المادة اختياري. بدون امتحان مجدول يستطيع المراقب فتح جلسة بالمدة فقط', `<button class="btn" onclick="examDialog()">+ إضافة امتحان</button>`) +
-      (rows ? `<table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المدة</th><th>المراقب</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد امتحانات مجدولة</div>'));
-  } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
+    html = rows ? `<p class="muted" style="margin:0 0 10px"><span class="num">${r.total}</span> امتحان من ${exm.from === today() ? 'اليوم' : `<span class="num">${exm.from}</span>`} وطالع، الأقرب أولاً</p>
+        <table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المدة</th><th>المراقب</th><th></th></tr></thead><tbody>${rows}</tbody></table>` + pager(r.total, offset, r.rows.length, 'examRows')
+      : `<div class="empty">${exm.q ? 'ما في امتحان بهذا البحث' : 'لا توجد امتحانات مجدولة من هذا اليوم وطالع. الأقدم بتلاقيها بتغيير «من يوم»'}</div>`;
+  } catch(e) { html = `<div class="empty">${errMsg(e)}</div>`; }
+  if (v === view && $('#eList')) $('#eList').innerHTML = html;
 }
 function examDialog(e){
   const d = $('#dlg'), b = $('#dlgBody');
   b.innerHTML = `<h3>${e?'تعديل امتحان':'إضافة امتحان'}</h3>
-    <label>المادة (اختياري)</label><input id="eName" value="${esc(e?.course_name)}">
-    <label>رمز المادة (اختياري)</label><input id="eCode" dir="ltr" value="${esc(e?.course_code)}">
-    <label>القاعة</label><input id="eHall" value="${esc(e?.hall_name)}">
-    <label>الوقت</label><input id="eAt" type="datetime-local" value="${fmtDateInput(e?.starts_at)}" required>
-    <label>المدة (دقيقة)</label><input id="eDur" type="number" min="5" max="480" value="${e?.duration_min ?? 60}">
-    <label>المراقب</label><select id="eP"><option value="">أي مراقب مصرّح</option>${proctorCache.map(p=>`<option value="${p.id}" ${e?.proctor_id===p.id?'selected':''}>${esc(p.full_name)}</option>`).join('')}</select>
+    <label for="eName">المادة (اختياري)</label><input id="eName" value="${esc(e?.course_name)}">
+    <label for="eCode">رمز المادة (اختياري)</label><input id="eCode" dir="ltr" value="${esc(e?.course_code)}">
+    <label for="eHall">القاعة</label><input id="eHall" list="eHalls" value="${esc(e?.hall_name)}" autocomplete="off"><datalist id="eHalls">${hallCache.map(h => `<option value="${esc(h)}">`).join('')}</datalist>
+    <label for="eAt">الوقت</label><input id="eAt" type="datetime-local" value="${fmtDateInput(e?.starts_at)}" required>
+    <label for="eDur">المدة (دقيقة)</label><input id="eDur" type="number" min="5" max="480" value="${e?.duration_min ?? 60}">
+    <label for="eP">المراقب</label><select id="eP"><option value="">أي مراقب</option>${proctorCache.map(p=>`<option value="${p.id}" ${e?.proctor_id===p.id?'selected':''}>${esc(p.full_name)}</option>`).join('')}</select>
     <div class="err" id="eErr"></div>
     <div class="actions"><button class="btn" id="eSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>
     ${e?`<button class="btn danger" id="eDel" style="margin-right:auto">حذف</button>`:''}</div>`;
   $('#eSave').onclick = async ev => {
     ev.preventDefault();
     if (!$('#eAt').value) { $('#eErr').textContent = 'حدد الوقت'; return; }
+    const at = new Date($('#eAt').value).toISOString(), hall = $('#eHall').value.trim();
     try {
+      const w = await api('nz_admin_exam_conflicts', {p_id:e?.id ?? null, p_hall_name:hall, p_starts_at:at, p_duration_min:+$('#eDur').value});
+      const ask = [
+        ...w.similar_halls.map(h => `في قاعة مسجّلة باسم قريب: «${h}». إذا هي نفسها، ارجع واختارها من القائمة.`),
+        ...w.clashes.map(c => `القاعة محجوزة بنفس الوقت: ${c.course_name || 'امتحان بدون اسم'}، ${fmtFull(c.starts_at)}، ${c.duration_min} دقيقة.`)];
+      if (ask.length && !confirm(ask.join('\n\n') + '\n\nنحفظ على أي حال؟')) return;
       await api('nz_admin_upsert_exam', {p_id:e?.id ?? null, p_course_name:$('#eName').value, p_course_code:$('#eCode').value,
-        p_hall_name:$('#eHall').value, p_starts_at:new Date($('#eAt').value).toISOString(), p_duration_min:+$('#eDur').value, p_proctor_id:$('#eP').value || null});
-      d.close(); toast('تم الحفظ'); exams();
+        p_hall_name:hall, p_starts_at:at, p_duration_min:+$('#eDur').value, p_proctor_id:$('#eP').value || null});
+      d.close(); toast(localTime(at).slice(0,10) < exm.from ? 'تم الحفظ. الامتحان قبل اليوم المعروض، غيّر «من يوم» لتشوفه' : 'تم الحفظ'); exams();
     } catch(err) { $('#eErr').textContent = errMsg(err); }
   };
   if (e) $('#eDel').onclick = async ev => {
@@ -837,34 +944,58 @@ function examDialog(e){
 }
 
 // ===================== Students =====================
-const STUDENT_LIMIT = 200;
-let lastStudentQuery = '';
-function students(q=''){
-  paint(enter(), header('الطلاب', 'اضغط اسم الطالب لفتح ملفه الكامل. استورد القائمة من ملف CSV', `<button class="btn" onclick="importDialog()">استيراد CSV</button><button class="btn ghost" onclick="issueCodes()">أكواد التفعيل</button>`) +
-    `<div class="toolbar"><input id="sq" placeholder="بحث بالرقم أو الاسم" value="${esc(q)}"></div><div id="sList"><div class="empty">جارٍ التحميل…</div></div>`);
-  const sq = $('#sq'); sq.focus(); sq.setSelectionRange(q.length, q.length);
-  sq.addEventListener('input', () => { clearTimeout(sq._t); sq._t = setTimeout(() => sq.isConnected && studentRows(sq.value.trim()), 350); });
-  studentRows(q);
+let stu = {q:'', faculty:'', state:'', offset:0};
+const studentArgs = () => ({p_query:stu.q || null, p_faculty:stu.faculty || null, p_state:stu.state || null});
+async function students(){
+  const v = enter();
+  let uni; try { uni = await university(true); } catch(e) { return paint(v, header('الطلاب') + `<div class="empty">${errMsg(e)}</div>`); }
+  paint(v, header('الطلاب', 'اضغط اسم الطالب لفتح ملفه الكامل. استورد القائمة من ملف CSV',
+      `<button class="btn" onclick="importDialog()">استيراد CSV</button>${uni.uses_codes ? '<button class="btn ghost" onclick="issueCodes()">أكواد التفعيل</button>' : ''}`) +
+    `<div class="toolbar"><input id="sq" type="search" placeholder="ابحث بالاسم أو الرقم أو البريد" value="${esc(stu.q)}">
+      <select id="sFacF" aria-label="الكلية"><option value="">كل الكليات</option>${uni.faculties.map(f => `<option value="${esc(f.name)}" ${f.name===stu.faculty?'selected':''}>${esc(f.name)} (${f.students})</option>`).join('')}</select>
+      <select id="sState" aria-label="حالة التطبيق"><option value="">الكل</option><option value="not_signed_in" ${stu.state==='not_signed_in'?'selected':''}>لسا ما دخلوا التطبيق</option><option value="signed_in" ${stu.state==='signed_in'?'selected':''}>دخلوا التطبيق</option></select>
+      <button class="btn ghost" onclick="exportStudents()">تنزيل القائمة</button></div><div id="sList"><div class="empty">جارٍ التحميل…</div></div>`);
+  const sq = $('#sq'); sq.focus(); sq.setSelectionRange(stu.q.length, stu.q.length);
+  onSearch(sq, q => { stu.q = q; studentRows(0); });
+  $('#sFacF').onchange = () => { stu.faculty = $('#sFacF').value; studentRows(0); };
+  $('#sState').onchange = () => { stu.state = $('#sState').value; studentRows(0); };
+  studentRows(stu.offset, uni.uses_codes);
 }
 // Only the list is redrawn, so letters typed while a search is loading are not lost.
-async function studentRows(q=lastStudentQuery){
+let studentCodes = false;
+async function studentRows(offset=stu.offset, usesCodes=studentCodes){
   if (!$('#sList')) return;
   const v = enter();
-  lastStudentQuery = q;
+  stu.offset = offset; studentCodes = usesCodes;
   let html;
   try {
-    const list = await api('nz_admin_list', {p_kind:'students', p_query:q || null, p_limit:STUDENT_LIMIT});
-    const rows = list.map(s => `<tr>
+    const r = await api('nz_admin_find_students', {...studentArgs(), p_limit:PAGE, p_offset:offset});
+    const rows = r.rows.map(s => `<tr>
       <td><span class="link" onclick="studentProfile('${s.id}')">${esc(s.full_name)}</span>${deletedChip(s.deleted_at)}</td><td class="muted num">${esc(s.university_number)}</td><td class="muted">${esc(s.faculty || '—')}</td>
-      <td>${s.deleted_at?'':s.activated?'<span class="chip green">مفعّل</span>':'<span class="chip">غير مفعّل</span>'}</td>
+      <td>${s.deleted_at?'':signedInChip(s.signed_in)}${s.active?'':' <span class="chip red">موقوف</span>'}</td>
       <td>${s.medical_note?`<span class="chip amber" title="${esc(s.medical_note)}">استثناء طبي</span>`:''}</td>
       <td style="white-space:nowrap"><button class="btn ghost sm" onclick="studentProfile('${s.id}')">الملف</button>
-      <button class="btn ghost sm" onclick='medicalDialog(${esc(JSON.stringify(s))})'>طبي</button>
-      ${s.activated?`<button class="btn ghost sm" onclick="reissueCode('${s.id}')">كود جديد</button>`:''}</td></tr>`).join('');
-    html = (list.length === STUDENT_LIMIT ? `<p class="muted" style="margin:0 0 10px">ظاهر أول ${STUDENT_LIMIT} طالب. ابحث بالرقم أو الاسم لتلاقي غيرهم.</p>` : '') +
-      (rows ? `<table><thead><tr><th>الاسم</th><th>الرقم</th><th>الكلية</th><th>الحساب</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا يوجد طلاب</div>');
+      <button class="btn ghost sm" onclick='medicalDialog(${esc(JSON.stringify(s))})'>استثناء طبي</button>
+      ${usesCodes && s.activated?`<button class="btn ghost sm" onclick="reissueCode('${s.id}')">كود جديد</button>`:''}</td></tr>`).join('');
+    html = `<p class="muted" style="margin:0 0 10px"><span class="num">${r.total}</span> طالب</p>` +
+      (rows ? `<table><thead><tr><th>الاسم</th><th>الرقم</th><th>الكلية</th><th>التطبيق</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>` + pager(r.total, offset, r.rows.length, 'studentRows')
+            : `<div class="empty">${stu.q || stu.faculty || stu.state ? 'ما في طالب بهذا البحث' : 'لا يوجد طلاب. ابدأ باستيراد القائمة من ملف'}</div>`);
   } catch(e) { html = `<div class="empty">${errMsg(e)}</div>`; }
-  if (v === view) $('#sList').innerHTML = html;
+  if (v === view && $('#sList')) $('#sList').innerHTML = html;
+}
+// The list as filtered on screen, in full: the registrar's sheet of who still has to install the app.
+async function exportStudents(){
+  const all = [];
+  try {
+    for (let total = 1; all.length < total;) {
+      const r = await api('nz_admin_find_students', {...studentArgs(), p_limit:200, p_offset:all.length});
+      total = r.total; if (!r.rows.length) break;
+      all.push(...r.rows); toast(`جارٍ... ${all.length} / ${total}`);
+    }
+  } catch(e) { return toast(errMsg(e)); }
+  if (!all.length) return toast('ما في طلاب بهذا البحث');
+  saveCsv(`nazaha-students-${today()}.csv`, [['الرقم الجامعي','الاسم','الكلية','البريد','التطبيق'],
+    ...all.map(s => [s.university_number, s.full_name, s.faculty, s.email, s.signed_in ? 'دخل التطبيق' : 'لسا ما دخل'])]);
 }
 // Codes are shown once: the server keeps only a hash, so a lost file means issuing new ones.
 function saveCodes(codes, until){
@@ -938,24 +1069,39 @@ const STUDENT_COLS = {
   faculty: ['الكلية','كلية','faculty','college'],
   email: ['البريد','البريد الالكتروني','البريد الجامعي','الايميل','ايميل','email','mail'],
 };
+const STAFF_COLS = {
+  name: ['الاسم','اسم الموظف','الاسم الكامل','الاسم الرباعي','name','fullname'],
+  email: STUDENT_COLS.email,
+  role: ['الدور','الصلاحية','الصفة','role'],
+  faculty: STUDENT_COLS.faculty,
+  number: ['الرقم الوظيفي','رقم الموظف','الرقم','number','id','employeeid','staffid'],
+};
+const STAFF_ROLES = {proctor:['','مراقب','مراقبة','محاضر','دكتور','proctor','lecturer'], dean:['عميد','مسؤول كلية','رئيس قسم','dean'], admin:['مدير','admin']};
 const colKey = v => String(v ?? '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/[\s_\-.:#]/g, '');
-function studentColumns(head){
+const latin = v => String(v ?? '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const isEmail = v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+// Where each wanted field sits in the header row, or null when a required one is missing.
+function matchColumns(head, cols, required){
   const keys = head.map(colKey), map = {};
-  for (const [field, names] of Object.entries(STUDENT_COLS)) {
+  for (const [field, names] of Object.entries(cols)) {
     const at = keys.findIndex(k => names.some(n => colKey(n) === k));
     if (at >= 0) map[field] = at;
   }
-  return map.number != null && map.name != null ? map : null;
+  return required.every(f => map[f] != null) ? map : null;
+}
+// The file as rows of cells, with the header matched when there is one.
+function readTable(buf, cols, required){
+  const text = decodeCsv(buf).replace(/^\uFEFF/, '');
+  if ((text.match(/"/g) || []).length % 2) return {rows:[], named:null, broken:'في علامة تنصيص " مش مسكّرة بالملف'};
+  // Excel pads rows with empty cells when the sheet has formatted empty columns.
+  const rows = parseCsv(text).map(r => { const c = r.slice(); while (c.length && !String(c[c.length-1] ?? '').trim()) c.pop(); return c; });
+  return {rows, named: rows.length ? matchColumns(rows[0], cols, required) : null};
 }
 // Nothing is imported unless every row makes sense: one stray quote or comma shifts names into the wrong students.
 function readStudents(buf){
-  const text = decodeCsv(buf).replace(/^\uFEFF/, '');
-  if ((text.match(/"/g) || []).length % 2) return {data:[], bad:['في علامة تنصيص " مش مسكّرة بالملف']};
-  const latin = v => String(v ?? '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  const {rows, named, broken} = readTable(buf, STUDENT_COLS, ['number','name']);
+  if (broken) return {data:[], bad:[broken]};
   const bad = [], data = [], seen = new Set();
-  // Excel pads rows with empty cells when the sheet has formatted empty columns.
-  const rows = parseCsv(text).map(r => { const c = r.slice(); while (c.length && !String(c[c.length-1] ?? '').trim()) c.pop(); return c; });
-  const named = rows.length ? studentColumns(rows[0]) : null;
   const col = named || {number:0, name:1, faculty:2, email:3};
   rows.forEach((r, i) => {
     if (!r.length) return;
@@ -964,17 +1110,41 @@ function readStudents(buf){
     const s = {number, name:r[col.name]?.trim(), faculty:col.faculty != null ? r[col.faculty]?.trim() : undefined,
                email:col.email != null ? latin(r[col.email]).toLowerCase() : ''};
     const why = !named && r.length > 5 ? 'أعمدة زيادة' : !/^[0-9A-Za-z-]{2,20}$/.test(number) ? 'رقم غلط' : !s.name ? 'بدون اسم'
-      : s.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email) ? 'بريد غلط' : seen.has(number) ? 'رقم مكرر' : '';
+      : s.email && !isEmail(s.email) ? 'بريد غلط' : seen.has(number) ? 'رقم مكرر' : '';
     if (why) bad.push(`سطر ${i + 1}: ${why}`); else { seen.add(number); data.push(s); }
   });
   return {data, bad, named: !!named};
+}
+// Staff files must name their columns: a guessed order could put a faculty where the role goes.
+function readStaff(buf){
+  const {rows, named, broken} = readTable(buf, STAFF_COLS, ['name','email']);
+  if (broken) return {data:[], bad:[broken]};
+  if (rows.length && !named) return {data:[], bad:['أول سطر لازم يكون فيه أسماء الأعمدة «الاسم» و«البريد»']};
+  const bad = [], data = [], seen = new Set();
+  rows.slice(1).forEach((r, i) => {
+    const cell = f => named[f] != null ? String(r[named[f]] ?? '').trim() : '';
+    const email = latin(cell('email')).toLowerCase(), said = colKey(cell('role'));
+    const role = Object.keys(STAFF_ROLES).find(k => STAFF_ROLES[k].some(n => colKey(n) === said));
+    const why = !cell('name') ? 'بدون اسم' : !isEmail(email) ? 'بريد غلط' : !role ? 'دور غير معروف' : seen.has(email) ? 'بريد مكرر'
+      : role === 'dean' && !cell('faculty') ? 'مسؤول كلية بدون كلية' : '';
+    if (why) bad.push(`سطر ${i + 2}: ${why}`);
+    else { seen.add(email); data.push({name:cell('name'), email, role, faculty:cell('faculty'), number:latin(cell('number'))}); }
+  });
+  return {data, bad};
+}
+// Faculty names in the file that differ from an existing one only in spelling; saved as they are, they split reports in two.
+function facultyLookalikes(data, faculties){
+  const key = v => plainText(v).replace(/\s|^كليه/g, '');
+  const known = new Map(faculties.map(f => [key(f.name), f.name])), out = new Map();
+  for (const s of data) { const k = s.faculty && known.get(key(s.faculty)); if (k && k !== s.faculty) out.set(s.faculty, k); }
+  return [...out].map(([a, b]) => `«${a}» بالملف و«${b}» عندك`);
 }
 function importDialog(){
   const d = $('#dlg'), b = $('#dlgBody');
   b.innerHTML = `<h3>استيراد الطلاب</h3>
     <p class="muted" style="margin:0 0 8px;line-height:1.7">ملف CSV (من Excel: حفظ باسم، ثم CSV). إذا أول سطر فيه أسماء الأعمدة («الرقم الجامعي»، «الاسم»، «الكلية»، «البريد») بنقراها بأي ترتيب وبنتجاهل الباقي. وبدون عناوين، الترتيب: الرقم، الاسم، الكلية، البريد.<br>
-    البريد يلزم للدخول بحساب الجامعة. أكواد التفعيل بيطلّعها نزاهة لحاله من زر «أكواد التفعيل».</p>
-    <input id="iFile" type="file" accept=".csv,text/csv" style="padding-top:8px">
+    البريد يلزم للدخول بحساب الجامعة. الطالب الموجود بنفس الرقم بيتحدّث اسمه وكليته، والطلاب اللي مش بالملف بيضلّوا زي ما هم.</p>
+    <input id="iFile" type="file" accept=".csv,.txt,text/csv" style="padding-top:8px">
     <div class="err" id="iErr"></div>
     <div class="actions"><button class="btn" id="iGo">استيراد</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
   $('#iGo').onclick = async ev => {
@@ -988,17 +1158,20 @@ function importDialog(){
     }
     if (!data.length) { $('#iErr').textContent = 'الملف فاضي'; return; }
     const x = data[0];
-    if (!confirm(`${data.length} طالب بالملف. تأكد إنه أول واحد مكتوب صح:\n\n${x.number}\n${x.name}\n${x.faculty || '—'}\n${x.email || '—'}\n\nالأسماء بالملف بتحل محل الموجودة. نكمّل؟`)) return;
+    if (!confirm(`${data.length} طالب بالملف. تأكد إنه أول واحد مكتوب صح:\n\n${x.number}\n${x.name}\n${x.faculty || '—'}\n${x.email || '—'}\n\nالطالب الموجود بنفس الرقم بيتحدّث اسمه وكليته. نكمّل؟`)) return;
+    const alike = facultyLookalikes(data, (await university().catch(() => null))?.faculties || []);
+    if (alike.length && !confirm(`في أسماء كليات مكتوبة بشكل مختلف عن الموجود:\n\n${alike.slice(0,8).join('\n')}\n\nإذا كمّلت بتصير كليتين بالتقارير. الأحسن توحّد الاسم بالملف أول. نكمّل على أي حال؟`)) return;
     $('#iGo').disabled = true;
     let n = 0, u = 0;
-    const taken = [];
+    const taken = [], skipped = [], BATCH = 250; // small batches stay well inside the server's time limit on a first big import
     try {
-      for (let i = 0; i < data.length; i += 1000) {
-        const r = await api('nz_admin_import_students', {p_rows:data.slice(i, i+1000)});
-        n += r.new; u += r.updated; taken.push(...(r.email_taken || []));
-        $('#iErr').style.color = 'var(--muted)'; $('#iErr').textContent = `جارٍ... ${Math.min(i+1000, data.length)} / ${data.length}`;
+      for (let i = 0; i < data.length; i += BATCH) {
+        const r = await api('nz_admin_import_students', {p_rows:data.slice(i, i+BATCH)});
+        n += r.new; u += r.updated; taken.push(...(r.email_taken || [])); skipped.push(...(r.skipped || []));
+        $('#iErr').style.color = 'var(--muted)'; $('#iErr').textContent = `جارٍ... ${Math.min(i+BATCH, data.length)} / ${data.length}`;
       }
       d.close(); toast(`تمت إضافة ${n} وتحديث ${u}`); students();
+      if (skipped.length) alert(`${skipped.length} سطر ما انحفظ، لأنه الرقم مستخدم لحساب موظف. الأرقام:\n\n${skipped.slice(0,30).join('، ')}${skipped.length>30?' …':''}`);
       if (taken.length) alert(`في ${taken.length} طالب انضافوا بدون إيميل، لأنه الإيميل مستخدم لحساب ثاني. أرقامهم:\n\n${taken.slice(0,30).join('، ')}${taken.length>30?' …':''}`);
     } catch(e) { $('#iErr').style.color = ''; $('#iErr').textContent = errMsg(e) + (n + u ? `. أول ${n + u} طالب انحفظوا` : ''); }
     finally { $('#iGo').disabled = false; }
@@ -1641,29 +1814,41 @@ const today = () => daysAgo(0);
 let range = {from: daysAgo(30), to: today()};
 function setRange(from, to=today()){
   if (!from || !to) return toast('حدد بداية ونهاية الفترة');
-  range = {from, to}; go(page);
+  range = {from, to}; ses.offset = 0; act.offset = 0; go(page);
 }
 const rangeBar = () => `<div class="range"><div><label for="rFrom">من</label><input type="date" id="rFrom" value="${range.from}"></div>
   <div><label for="rTo">إلى</label><input type="date" id="rTo" value="${range.to}"></div>
   <button class="btn ghost" onclick="setRange($('#rFrom').value, $('#rTo').value)">عرض</button>
   ${[['اليوم',0],['أسبوع',7],['فصل',120]].map(([l,d]) => `<button class="btn ghost sm" onclick="setRange(daysAgo(${d}))">${l}</button>`).join('')}</div>`;
 const SST = {preparing:['تحضير',''],running:['جارٍ','green'],ended:['انتهى','']};
-async function sessions(){
+let ses = {q:'', viol:false, offset:0};
+function sessions(){
+  paint(enter(), header('الجلسات والمحاضر', 'كل جلسة امتحان لها محضر رسمي جاهز للطباعة والتوقيع') + rangeBar() +
+    `<div class="toolbar"><input id="ssq" type="search" placeholder="ابحث بالمادة أو القاعة أو المراقب" value="${esc(ses.q)}">
+      <label><input type="checkbox" id="ssViol" ${ses.viol?'checked':''}> فيها مخالفات بس</label></div><div id="ssList"><div class="empty">جارٍ التحميل…</div></div>`);
+  onSearch($('#ssq'), q => { ses.q = q; sessionRows(0); });
+  $('#ssViol').onchange = () => { ses.viol = $('#ssViol').checked; sessionRows(0); };
+  sessionRows(ses.offset);
+}
+async function sessionRows(offset=ses.offset){
+  if (!$('#ssList')) return;
   const v = enter();
+  ses.offset = offset;
+  let html;
   try {
-    const list = await api('nz_admin_sessions', {p_from:range.from, p_to:range.to});
-    const rows = list.map(s => { const [t,c] = SST[s.status] || [s.status,''];
+    const r = await api('nz_admin_find_sessions', {p_from:range.from, p_to:range.to, p_query:ses.q || null, p_violations:ses.viol, p_limit:PAGE, p_offset:offset});
+    const rows = r.rows.map(s => { const [t,c] = SST[s.status] || [s.status,''];
       return `<tr><td>${esc(s.course_name || 'بدون اسم')}</td><td class="muted">${esc(s.hall_name || '—')}</td>
-      <td class="muted">${fmtTime(s.started_at || s.created_at)}</td><td class="muted">${esc(s.proctor || '')}</td>
+      <td class="muted">${fmtFull(s.started_at || s.created_at)}</td><td class="muted">${esc(s.proctor || '')}</td>
       <td class="num">${s.students}</td><td>${s.violations>0?`<span class="chip red">${s.violations}</span>`:'<span class="chip green">0</span>'}</td>
       <td><span class="chip ${c}">${t}</span></td>
       <td style="white-space:nowrap"><button class="btn ghost sm" onclick="sessionDetail('${s.id}')">عرض</button>
       <button class="btn ghost sm" onclick="printRecord('${s.id}')">المحضر</button></td></tr>`; }).join('');
-    paint(v, header('الجلسات والمحاضر', 'كل جلسة امتحان لها محضر رسمي جاهز للطباعة والتوقيع') + rangeBar() +
-      (rows ? filterBox('ابحث بالمادة أو القاعة أو المراقب') : '') +
-      (rows ? `<table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المراقب</th><th>الطلاب</th><th>مخالفات</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
-            : '<div class="empty">لا توجد جلسات في هذه الفترة</div>'));
-  } catch(e) { paint(v, header('الجلسات والمحاضر') + rangeBar() + `<div class="empty">${errMsg(e)}</div>`); }
+    html = rows ? `<p class="muted" style="margin:0 0 10px"><span class="num">${r.total}</span> جلسة، الأحدث أولاً</p>
+        <table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المراقب</th><th>الطلاب</th><th>مخالفات</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>` + pager(r.total, offset, r.rows.length, 'sessionRows')
+      : `<div class="empty">${ses.q || ses.viol ? 'ما في جلسة بهذا البحث في هذه الفترة' : 'لا توجد جلسات في هذه الفترة'}</div>`;
+  } catch(e) { html = `<div class="empty">${errMsg(e)}</div>`; }
+  if (v === view && $('#ssList')) $('#ssList').innerHTML = html;
 }
 
 // An alert nobody decided on is not a clean record.
@@ -1693,8 +1878,8 @@ async function printRecord(id){
     <tr><td>المدة</td><td><span class="num">${s.duration_min}</span> دقيقة</td><td>المراقب المسؤول</td><td>${esc(opener?.full_name || '—')}</td></tr>
     <tr><td>مراقبون مساعدون</td><td colspan="3">${others.map(p => esc(p.full_name)).join('، ') || '—'}</td></tr></table>
     <h2>ثانياً: الخلاصة</h2>
-    <div class="sum"><div><b class="num">${st.length}</b>طالب مسجّل</div><div><b class="num">${clean}</b>بدون مخالفة</div>
-      <div><b class="num">${viol}</b>مخالفة مسجّلة</div><div><b class="num">${exc}</b>عذر مقبول</div><div><b class="num">${nod}</b>بلا جهاز</div>${open?`<div><b class="num">${open}</b>تنبيه بلا قرار</div>`:''}</div>
+    <div class="sum"><div><b class="num">${st.length}</b>طالب دخل القاعة</div><div><b class="num">${clean}</b>بدون مخالفة</div>
+      <div><b class="num">${viol}</b>مخالفة مسجّلة</div><div><b class="num">${exc}</b>منهم بعذر مقبول</div><div><b class="num">${nod}</b>بلا جهاز</div>${open?`<div><b class="num">${open}</b>تنبيه بلا قرار</div>`:''}</div>
     <h2>ثالثاً: كشف الطلاب</h2>
     <table><thead><tr><th>#</th><th>اسم الطالب</th><th>الرقم الجامعي</th><th>المقعد</th><th>النتيجة</th></tr></thead><tbody>
     ${st.map((x,i) => { const [t,c] = FINAL(x, lost.has(x.university_number)); return `<tr><td class="num">${i+1}</td><td>${esc(x.full_name)}${x.deleted?' (حساب محذوف)':''}</td><td class="num">${esc(x.university_number || '—')}</td><td>${esc(x.seat || '—')}</td><td class="${c}">${t}</td></tr>`; }).join('') || '<tr><td colspan="5">لا يوجد طلاب</td></tr>'}
@@ -1719,9 +1904,10 @@ const EVSHORT = {exit_attempt:'خروج من التطبيق',screen_opened:'فت
 const pct = (a,b) => b ? (a*100/b).toFixed(1) + '%' : '0%';
 async function reports(){
   const v = enter();
-  paint(v, header('تقارير العمادة', 'المخالفات والتنبيهات حسب الكلية والمادة والمراقب') + rangeBar() + '<div class="empty">جارٍ التحميل…</div>');
+  paint(v, header('التقارير', 'المخالفات والتنبيهات حسب الكلية والمادة والمراقب') + rangeBar() + '<div class="empty">جارٍ التحميل…</div>');
   try {
-    const r = lastReport = await api('nz_admin_report', {p_from:range.from, p_to:range.to});
+    const [r, uni] = await Promise.all([api('nz_admin_report', {p_from:range.from, p_to:range.to}), university(true)]);
+    lastReport = r;
     const t = r.totals;
     const maxV = Math.max(...r.by_faculty.map(f => f.violations / f.students)) || 1;
     const fac = r.by_faculty.map(f => `<tr><td>${esc(f.name)}</td><td class="num">${f.students}</td><td class="num">${f.violations}</td>
@@ -1731,14 +1917,15 @@ async function reports(){
     const types = Object.entries(r.by_type).sort((a,b) => b[1]-a[1]).map(([k,n]) => `<tr><td>${esc(EVSHORT[k] || k)}</td><td class="num">${n}</td></tr>`).join('');
     const maxD = Math.max(1, ...r.by_day.map(d => d.students));
     const days = r.by_day.map(d => `<div title="${d.day}: ${d.students} طالب، ${d.violations} مخالفة"><span class="v" style="height:${d.violations/maxD*100}px"></span><span class="b" style="height:${Math.max(2,(d.students-d.violations)/maxD*100)}px"></span><small>${d.day.slice(5)}</small></div>`).join('');
-    paint(v, header('تقارير العمادة' + (r.scope ? ` — ${esc(r.scope)}` : ''), `الفترة من <span class="num">${r.from}</span> إلى <span class="num">${r.to}</span>`,
-        `<button class="btn ghost" onclick="exportReport()">تصدير Excel (CSV)</button><button class="btn ghost" onclick="printReport()">طباعة</button>`) + rangeBar() + `
+    paint(v, header('التقارير' + (r.scope ? ` — ${esc(r.scope)}` : ''), `الفترة من <span class="num">${r.from}</span> إلى <span class="num">${r.to}</span>`,
+        `<button class="btn ghost" onclick="exportReport()">تنزيل ملف Excel</button><button class="btn ghost" onclick="printReport()">طباعة</button>`) + rangeBar() + `
+      ${uni.security_test ? '<div class="note" style="border-color:var(--red);color:var(--red);background:#fff">وضع الاختبار الأمني مفعّل على هذه الجامعة. الأرقام اللي انسجّلت وهو شغّال مش لامتحانات رسمية.</div>' : ''}
       <div class="kpis six">
         <div class="kpi"><b>${t.sessions}</b><span>جلسة امتحان</span></div>
-        <div class="kpi"><b>${t.students}</b><span>حضور (الطالب بينعد بكل امتحان)</span></div>
+        <div class="kpi"><b>${t.students}</b><span>مرات تقديم الامتحان</span></div>
         <div class="kpi"><b style="color:${t.violations?'var(--red)':'inherit'}">${t.violations}</b><span>مخالفة مسجّلة</span></div>
         <div class="kpi"><b>${pct(t.violations,t.students)}</b><span>نسبة المخالفات</span></div>
-        <div class="kpi"><b>${t.alerts}</b><span>تنبيه آلي</span></div>
+        <div class="kpi"><b>${t.alerts}</b><span>تنبيه من الجوالات</span></div>
         <div class="kpi"><b>${t.excused}</b><span>عذر مقبول</span></div>
       </div>
       ${r.by_day.length ? `<div class="block"><h2>النشاط اليومي</h2><div class="days">${days}</div>
@@ -1749,7 +1936,7 @@ async function reports(){
       </div>
       <div class="block"><h2>حسب المادة${r.by_course.length > 15 ? ' (أعلى 15 بالمخالفات)' : ''}</h2>${crs ? `<table><thead><tr><th>المادة</th><th>الجلسات</th><th>الطلاب</th><th>المخالفات</th><th>النسبة</th></tr></thead><tbody>${crs}</tbody></table>` : '<div class="empty">لا بيانات</div>'}</div>
       <div class="block"><h2>حسب المراقب</h2>${prc ? `<table><thead><tr><th>المراقب</th><th>الجلسات</th><th>الطلاب</th><th>المخالفات</th><th>قرارات اتخذها</th></tr></thead><tbody>${prc}</tbody></table>` : '<div class="empty">لا بيانات</div>'}</div>`);
-  } catch(e) { paint(v, header('تقارير العمادة') + rangeBar() + `<div class="empty">${errMsg(e)}</div>`); }
+  } catch(e) { paint(v, header('التقارير') + rangeBar() + `<div class="empty">${errMsg(e)}</div>`); }
 }
 function printReport(){
   const page = $('#main').cloneNode(true);
@@ -1783,7 +1970,22 @@ const EV = {decision_release:'إخراج طالب من الامتحان',decisio
   appeal_submitted:'اعتراض من الطالب',appeal_accepted:'قبول الاعتراض وإلغاء المخالفة',appeal_rejected:'رفض الاعتراض',medical_viewed:'عرض الملاحظة الطبية',
   phone_moved:'رفع جواله عن الطاولة',camera_opened:'الكاميرا اشتغلت',screen_lit:'الشاشة ضلّت مضوّية',call_connected:'مكالمة على الجوال',monitor_gap:'المراقبة انقطعت لفترة',app_covered:'إشي غطّى نزاهة',
   decision_checked:'المراقب شيّك عليه',proctor_joined:'انضم مراقب',codes_issued:'إصدار أكواد تفعيل',student_changed:'تعديل حساب طالب'};
+const ACTION = {students_imported:'استيراد طلاب', staff_imported:'استيراد موظفين', staff_saved:'حفظ حساب موظف', student_changed:'تعديل حساب طالب',
+  codes_issued:'إصدار أكواد تفعيل', device_revoked:'تسجيل خروج جهاز', '2fa_enabled':'تفعيل التحقق بخطوتين', '2fa_reset':'إعادة ضبط التحقق بخطوتين',
+  login:'دخول إلى اللوحة', invoice_submitted:'تبليغ عن حوالة', admin_added_by_owner:'إضافة مدير من صاحب النظام'};
+function actionNote(e){
+  const d = e.detail || {};
+  if (e.type === 'students_imported' || e.type === 'staff_imported') return `جديد ${d.new ?? 0}، تحديث ${d.updated ?? 0}${d.skipped ? `، بدون حفظ ${d.skipped}` : ''}`;
+  if (e.type === 'staff_saved') return [ROLE[d.role], d.active === false ? 'موقوف' : '', d.was_student ? 'كان طالب' : ''].filter(Boolean).join(' · ');
+  if (e.type === 'student_changed') return d.active === false ? 'إيقاف' : d.active === true ? 'إعادة تفعيل' : d.reset ? 'إعادة ضبط الدخول' : '';
+  if (e.type === 'codes_issued') return `${d.count ?? 0} كود`;
+  return '';
+}
+const logTabs = which => me?.account?.role === 'dean' ? '' :
+  `<button class="btn ${which==='exam'?'':'ghost'}" onclick="logTab='exam';log()">أحداث الامتحانات</button><button class="btn ${which==='admin'?'':'ghost'}" onclick="logTab='admin';logActions()">إجراءات الإدارة</button>`;
+let logTab = 'exam';
 async function log(only=false){
+  if (logTab === 'admin' || me?.account?.role === 'dean') return logActions();
   const v = enter();
   try {
     const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:300});
@@ -1792,9 +1994,9 @@ async function log(only=false){
       <td>${esc(e.student || '—')} ${e.student_number?`<span class="muted num">${esc(e.student_number)}</span>`:''}</td>
       <td class="muted">${esc([e.course_name, e.hall_name].filter(Boolean).join(' · ') || '—')}</td>
       <td class="muted">${esc(e.actor || '')}</td></tr>`).join('');
-    paint(v, header('السجل', 'آخر 300 حدث وقرار بالوقت والقاعة. التصدير بينزّل آخر 1000',
-      `<button class="btn ${only?'ghost':''}" onclick="log(false)">الكل</button><button class="btn ${only?'':'ghost'}" onclick="log(true)">المخالفات</button>
-       <button class="btn ghost" onclick="exportLog(${only})">تصدير CSV</button>`) +
+    paint(v, header('سجل الأحداث والقرارات', 'آخر 300 حدث وقرار بالامتحانات، بالوقت والقاعة. التنزيل فيه آخر 1000', logTabs('exam')) +
+      `<div class="toolbar"><label><input type="checkbox" ${only?'checked':''} onchange="log(this.checked)"> المخالفات بس</label>
+       <button class="btn ghost" onclick="exportLog(${only})">تنزيل ملف Excel</button></div>` +
       (rows ? `<table><thead><tr><th>الوقت</th><th>الحدث</th><th>الطالب</th><th>الامتحان</th><th>بواسطة</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">لا توجد أحداث</div>'));
   } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
 }
@@ -1803,6 +2005,30 @@ async function exportLog(only){
     const list = await api('nz_admin_list', {p_kind:'log', p_query: only?'violations':null, p_limit:1000});
     saveCsv(`nazaha-log-${today()}.csv`, [['الوقت','الحدث','الطالب','الرقم','المادة','القاعة','بواسطة'],
       ...list.map(e => [localTime(e.at), EV[e.type] || e.type, e.student, e.student_number, e.course_name, e.hall_name, e.actor])]);
+  } catch(e) { toast(errMsg(e)); }
+}
+// What admins did in the panel, kept apart from what happened inside exams.
+let act = {offset:0};
+async function logActions(offset=act.offset){
+  const v = enter();
+  act.offset = offset;
+  const dean = me?.account?.role === 'dean';
+  const head = header(dean ? 'سجل إجراءات الإدارة' : 'سجل الأحداث والقرارات', dean ? 'إجراءاتك، وما عمله المدراء على حسابات طلاب كليتك' : 'ما عمله المدراء باللوحة: استيراد، حسابات الموظفين والطلاب، الأكواد، الأجهزة، والدخول', logTabs('admin')) + rangeBar();
+  try {
+    const r = await api('nz_admin_actions', {p_from:range.from, p_to:range.to, p_limit:PAGE, p_offset:offset});
+    const rows = r.rows.map(e => `<tr><td class="muted">${fmtFull(e.at)}</td><td>${esc(ACTION[e.type] || e.type)}</td>
+      <td>${esc(e.subject || '—')} ${e.subject_number?`<span class="muted num">${esc(e.subject_number)}</span>`:''}</td>
+      <td class="muted">${esc(actionNote(e))}</td><td class="muted">${esc(e.actor || 'صاحب النظام')}</td></tr>`).join('');
+    paint(v, head + (rows ? `<div class="toolbar"><span class="muted"><span class="num">${r.total}</span> إجراء، الأحدث أولاً</span><button class="btn ghost" onclick="exportActions()">تنزيل ملف Excel</button></div>
+        <table><thead><tr><th>الوقت</th><th>الإجراء</th><th>على حساب</th><th>تفاصيل</th><th>بواسطة</th></tr></thead><tbody>${rows}</tbody></table>` + pager(r.total, offset, r.rows.length, 'logActions')
+      : '<div class="empty">لا توجد إجراءات في هذه الفترة</div>'));
+  } catch(e) { paint(v, head + `<div class="empty">${errMsg(e)}</div>`); }
+}
+async function exportActions(){
+  try {
+    const r = await api('nz_admin_actions', {p_from:range.from, p_to:range.to, p_limit:1000});
+    saveCsv(`nazaha-actions-${range.from}-${range.to}.csv`, [['الوقت','الإجراء','على حساب','الرقم','تفاصيل','بواسطة'],
+      ...r.rows.map(e => [localTime(e.at), ACTION[e.type] || e.type, e.subject, e.subject_number, actionNote(e), e.actor])]);
   } catch(e) { toast(errMsg(e)); }
 }
 
