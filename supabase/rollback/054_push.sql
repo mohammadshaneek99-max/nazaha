@@ -13,4 +13,5 @@ drop function nazaha.tg_push_signed_out();
 drop function nazaha.tg_push_alert();
 drop function nazaha.push_alert_id(uuid, uuid);
 drop table nazaha.push_outbox;
+drop table nazaha.push_derived;
 drop table nazaha.push_tokens;

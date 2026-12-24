@@ -190,6 +190,35 @@ begin
     r := public.nz_push_claim();
     if jsonb_array_length(r->'rows') <> 0 or exists (select 1 from nazaha.push_outbox) then raise exception 'a stale push was sent: %', r; end if;
 
+    -- 6b. A phone that went silent is no stored alert: the queue judges it itself, rings once while it
+    --     lasts, again if it comes back, and never under security test mode, where the list hides it.
+    update nazaha.institutions set settings = settings - 'security_test' where id = ia;
+    update nazaha.session_students set alert = null where session_id = run;
+    delete from nazaha.push_outbox;
+    update nazaha.session_students set last_heartbeat_at = now() - interval '2 minutes', last_ble_at = null, screen_on = true, last_status = null
+      where session_id = run and account_id = s2;
+    perform public.nz_push_claim();
+    if not exists (select 1 from nazaha.push_outbox where student_id = s2 and kind = 'offline')
+       or exists (select 1 from nazaha.push_outbox where student_id <> s2) then
+      raise exception 'a silent phone was not queued: %', (select jsonb_agg(to_jsonb(o)) from nazaha.push_outbox o);
+    end if;
+    delete from nazaha.push_outbox;
+    perform public.nz_push_claim();
+    if exists (select 1 from nazaha.push_outbox) then raise exception 'a lasting state rang twice'; end if;
+    update nazaha.session_students set last_heartbeat_at = now() where session_id = run and account_id = s2;
+    perform public.nz_push_claim();
+    if exists (select 1 from nazaha.push_derived) then raise exception 'a passed state was remembered'; end if;
+    update nazaha.session_students set last_heartbeat_at = now() - interval '2 minutes' where session_id = run and account_id = s2;
+    perform public.nz_push_claim();
+    if not exists (select 1 from nazaha.push_outbox where student_id = s2 and kind = 'offline') then raise exception 'a returning state did not ring'; end if;
+    delete from nazaha.push_outbox; delete from nazaha.push_derived;
+    update nazaha.institutions set settings = settings || '{"security_test": true}' where id = ia;
+    perform public.nz_push_claim();
+    if exists (select 1 from nazaha.push_outbox) then raise exception 'security test mode rang for a silent phone'; end if;
+    update nazaha.institutions set settings = settings - 'security_test' where id = ia;
+    update nazaha.session_students set last_heartbeat_at = now() where session_id = run and account_id = s2;
+    perform public.nz_push_claim();
+
     -- 7. The token leaves with the sign-in: unregistering, signing out, deleting the account.
     update nazaha.session_students set alert = null where session_id = run and account_id = s1;
     perform public.nz_student_event(ts1, 'exit_attempt', '{}');

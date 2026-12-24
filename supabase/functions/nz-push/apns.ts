@@ -73,6 +73,8 @@ const titles: Record<string, Record<string, string>> = {
     not_locked: "جوال طالب ليس بوضع الامتحان",
     unexpected_shutdown: "طالب أطفأ جواله بدون إذن",
     unlocked_boot: "طالب أعاد تشغيل جواله خارج وضع الامتحان",
+    offline: "انقطع الاتصال بجوال طالب",
+    power_requested: "طالب يطلب إطفاء جواله",
     other: "تنبيه جديد في القاعة",
   },
   en: {
@@ -81,6 +83,8 @@ const titles: Record<string, Record<string, string>> = {
     not_locked: "A student's phone is not in exam mode",
     unexpected_shutdown: "A student turned the phone off without permission",
     unlocked_boot: "A student restarted the phone outside exam mode",
+    offline: "A student's phone stopped reporting",
+    power_requested: "A student asks to turn the phone off",
     other: "New alert in the hall",
   },
 };

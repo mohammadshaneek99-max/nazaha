@@ -40,7 +40,18 @@ create index push_outbox_session_idx on nazaha.push_outbox (session_id);
 create index push_outbox_student_idx on nazaha.push_outbox (student_id);
 alter table nazaha.push_outbox enable row level security;
 
-revoke all on nazaha.push_tokens, nazaha.push_outbox from public, anon, authenticated;
+-- A silent phone, a phone out of exam mode and a power-off request are judged from the clock, not stored
+-- as alerts, so no trigger sees them. The queue judges them itself and remembers here what it already
+-- rang for, so a state that lasts rings once.
+create table nazaha.push_derived (
+  session_id uuid not null references nazaha.sessions(id) on delete cascade,
+  student_id uuid not null references nazaha.accounts(id) on delete cascade,
+  kind text not null,
+  primary key (session_id, student_id)
+);
+alter table nazaha.push_derived enable row level security;
+
+revoke all on nazaha.push_tokens, nazaha.push_outbox, nazaha.push_derived from public, anon, authenticated;
 
 -- The identifier a push and the app's own notification share, so one replaces the other on the phone.
 create function nazaha.push_alert_id(p_session uuid, p_student uuid) returns text
@@ -142,11 +153,46 @@ declare v_rows jsonb; v_next numeric;
 begin
   -- A late ring is worse than none.
   delete from nazaha.push_outbox where created_at < now() - interval '2 minutes';
+  -- A clock-judged state that has passed may ring again if it comes back.
+  delete from nazaha.push_derived d
+  where not exists (select 1 from nazaha.session_students ss join nazaha.sessions s on s.id = ss.session_id
+                    where ss.session_id = d.session_id and ss.account_id = d.student_id
+                      and s.status = 'running' and s.ends_at > now() and nazaha.student_status(ss, s) = d.kind);
+  -- Judged here because nothing else runs when every proctor's app is asleep: the scheduled call of
+  -- nz-push reaches this at least once a minute. Only sessions with a phone to ring are looked at.
+  with judged as (
+    select ss.session_id, ss.account_id, ss.seat, nazaha.student_status(ss, s) as kind
+    from nazaha.session_students ss
+    join nazaha.sessions s on s.id = ss.session_id
+    where s.status = 'running' and s.ends_at > now()
+      and ss.alert is null and not ss.violation and ss.state not in ('finished', 'no_device')
+      and exists (select 1 from nazaha.session_proctors p join nazaha.push_tokens t on t.account_id = p.account_id
+                  where p.session_id = s.id)
+      and not exists (select 1 from nazaha.accounts a where a.id = ss.account_id and a.is_demo and a.faculty = 'بوت')
+  ), fresh as (
+    insert into nazaha.push_derived(session_id, student_id, kind)
+    select j.session_id, j.account_id, j.kind from judged j
+    where j.kind in ('offline', 'not_locked', 'power_requested')
+    on conflict (session_id, student_id) do update set kind = excluded.kind
+      where nazaha.push_derived.kind <> excluded.kind
+    returning session_id, student_id, kind
+  )
+  insert into nazaha.push_outbox(session_id, student_id, device_id, kind, seat, due_at)
+  select f.session_id, f.student_id, t.device_id, f.kind, ss.seat, clock_timestamp() + interval '6 seconds'
+  from fresh f
+  join nazaha.session_students ss on ss.session_id = f.session_id and ss.account_id = f.student_id
+  join nazaha.session_proctors p on p.session_id = f.session_id
+  join nazaha.accounts a on a.id = p.account_id and a.active and a.deleted_at is null
+  join nazaha.push_tokens t on t.account_id = p.account_id
+  join nazaha.devices d on d.id = t.device_id and d.revoked_at is null
+  where exists (select 1 from nazaha.auth_sessions x
+                where x.device_id = t.device_id and x.revoked_at is null and x.expires_at > now())
+  on conflict (device_id, session_id, student_id) do nothing;
   -- Settled meanwhile, or the session ended.
   delete from nazaha.push_outbox o
   where not exists (select 1 from nazaha.session_students ss join nazaha.sessions s on s.id = ss.session_id
                     where ss.session_id = o.session_id and ss.account_id = o.student_id
-                      and ss.alert = o.kind and not ss.violation and s.status = 'running');
+                      and s.status = 'running' and nazaha.student_status(ss, s) = o.kind);
   -- This phone's app has the alert and raised its own notification.
   delete from nazaha.push_outbox o using nazaha.push_tokens t
   where t.device_id = o.device_id and t.seen_at >= o.created_at;
