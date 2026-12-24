@@ -116,16 +116,21 @@ LANGUAGES = ("ar", "en")
 _STRING = re.compile(r'^"([^"]+)"\s*=\s*"(.*)";$')
 
 
-def info_strings(lang):
-    """The localized Info.plist values live in Runner/<lang>.lproj/InfoPlist.strings, one `"key" = "value";` per line."""
+def strings(lang, table):
+    """A table is Runner/<lang>.lproj/<table>, one `"key" = "value";` per line."""
     pairs = {}
-    for line in read(p("ios", "Runner", f"{lang}.lproj", "InfoPlist.strings")).splitlines():
+    for line in read(p("ios", "Runner", f"{lang}.lproj", table)).splitlines():
         if line.strip():
             m = _STRING.match(line.strip())
             if not m:
-                raise SystemExit(f"{lang}.lproj/InfoPlist.strings: سطر غير مفهوم: {line}")
+                raise SystemExit(f"{lang}.lproj/{table}: سطر غير مفهوم: {line}")
             pairs[m.group(1)] = m.group(2)
     return pairs
+
+
+def check_same_keys(table):
+    if set(strings("en", table)) != set(strings("ar", table)):
+        raise SystemExit(f"{table}: مفاتيح العربية والإنجليزية غير متطابقة")
 
 
 def insert_after(s, anchor, text):
@@ -157,20 +162,27 @@ def add_privacy_manifest(s):
     return add_resource(s, ref, build, "PrivacyInfo.xcprivacy")
 
 
-def add_info_strings(s):
-    """iOS shows the permission prompts and the app name in the phone's language only from a bundled InfoPlist.strings."""
-    if "InfoPlist.strings" in s:
+# InfoPlist.strings: the permission prompts and the app name. Localizable.strings: the text AppDelegate shows
+# outside the app. iOS reads both in the phone's language only from the bundle.
+STRING_TABLES = {"InfoPlist.strings": "B", "Localizable.strings": "C"}
+
+
+def add_strings_table(s, table, series):
+    if table in s:
         return s
-    group, build = "4E5A000000000000000000B0", "4E5A000000000000000000B1"
-    refs = {lang: f"4E5A000000000000000000B{n}" for n, lang in enumerate(LANGUAGES, start=2)}
+    group, build = f"4E5A000000000000000000{series}0", f"4E5A000000000000000000{series}1"
+    refs = {lang: f"4E5A000000000000000000{series}{n}" for n, lang in enumerate(LANGUAGES, start=2)}
     for lang, ref in refs.items():
         s = insert_after(s, "/* Begin PBXFileReference section */\n",
-                         f"\t\t{ref} /* {lang} */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = {lang}; path = {lang}.lproj/InfoPlist.strings; sourceTree = \"<group>\"; }};\n")
+                         f"\t\t{ref} /* {lang} */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = {lang}; path = {lang}.lproj/{table}; sourceTree = \"<group>\"; }};\n")
     children = "".join(f"\t\t\t\t{ref} /* {lang} */,\n" for lang, ref in refs.items())
     s = insert_after(s, "/* Begin PBXVariantGroup section */\n",
-                     f"\t\t{group} /* InfoPlist.strings */ = {{\n\t\t\tisa = PBXVariantGroup;\n\t\t\tchildren = (\n{children}"
-                     "\t\t\t);\n\t\t\tname = InfoPlist.strings;\n\t\t\tsourceTree = \"<group>\";\n\t\t};\n")
-    s = add_resource(s, group, build, "InfoPlist.strings")
+                     f"\t\t{group} /* {table} */ = {{\n\t\t\tisa = PBXVariantGroup;\n\t\t\tchildren = (\n{children}"
+                     f"\t\t\t);\n\t\t\tname = {table};\n\t\t\tsourceTree = \"<group>\";\n\t\t}};\n")
+    return add_resource(s, group, build, table)
+
+
+def add_known_regions(s):
     regions = re.search(r"\t\t\tknownRegions = \(\n((?:\t\t\t\t\w+,\n)*)", s)
     if not regions:
         raise SystemExit("project.pbxproj: لم أجد knownRegions")
@@ -186,9 +198,9 @@ def ios():
     with open(plist_path, "rb") as f:
         pl = plistlib.load(f)
     # Arabic is the development language, so Info.plist itself carries the Arabic values.
-    pl.update(info_strings("ar"))
-    if set(info_strings("en")) != set(info_strings("ar")):
-        raise SystemExit("InfoPlist.strings: مفاتيح العربية والإنجليزية غير متطابقة")
+    pl.update(strings("ar", "InfoPlist.strings"))
+    for table in STRING_TABLES:
+        check_same_keys(table)
     pl["CFBundleDevelopmentRegion"] = "ar"
     pl["CFBundleLocalizations"] = list(LANGUAGES)
     # The student's phone answers the proctor's Bluetooth reads; the proctor's phone makes them.
@@ -241,9 +253,11 @@ def ios():
         if "TARGETED_DEVICE_FAMILY = 1;" not in s:
             raise SystemExit("project.pbxproj: لم أجد TARGETED_DEVICE_FAMILY")
         s = add_privacy_manifest(s)
-        s = add_info_strings(s)
+        for table, series in STRING_TABLES.items():
+            s = add_strings_table(s, table, series)
+        s = add_known_regions(s)
         write(pbx, s)
-        ok.append("آيفون: الهدف 16.0، آيفون فقط، Runner.entitlements، نصوص الأذونات بالعربية والإنجليزية")
+        ok.append("آيفون: الهدف 16.0، آيفون فقط، Runner.entitlements، نصوص الأذونات والإشعارات بالعربية والإنجليزية")
     warn.append("آيفون: أضف في Xcode هدف «Device Activity Monitor Extension» باسم NazahaMonitor واستبدل ملفه بـ ios/NazahaMonitor/NazahaMonitor.swift (انظر docs/SETUP.md)")
 
 

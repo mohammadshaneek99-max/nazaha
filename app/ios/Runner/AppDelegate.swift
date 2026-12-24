@@ -162,6 +162,9 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                 Keychain.delete()
                 self.defaults.removeObject(forKey: "token")
                 result(nil)
+            case "setLanguage":
+                self.defaults.set(args["code"] as? String, forKey: "language")
+                result(nil)
             case "permissions":
                 result(["screen_time": AuthorizationCenter.shared.authorizationStatus == .approved])
             case "request":
@@ -181,7 +184,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                 let ms = (args["endsAtMs"] as? NSNumber)?.doubleValue ?? 0
                 result(self.startLock(
                     endsAt: Date(timeIntervalSince1970: ms / 1000),
-                    title: args["title"] as? String ?? "امتحان",
+                    title: args["title"] as? String ?? self.text("examFallbackTitle"),
                     sessionId: args["sessionId"] as? String,
                     bleCode: (args["bleCode"] as? NSNumber)?.intValue ?? 0,
                     bleId: (args["bleId"] as? NSNumber)?.intValue ?? 0))
@@ -208,7 +211,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                           quiet: args["quiet"] as? Bool ?? false, network: args["network"] as? Bool ?? false)
                 result(nil)
             case "notify":
-                self.notify(title: args["title"] as? String ?? "نزاهة", body: args["body"] as? String ?? "",
+                self.notify(title: args["title"] as? String ?? self.text("appName"), body: args["body"] as? String ?? "",
                             id: args["id"] as? String, session: args["session"] as? String)
                 result(nil)
             case "pushToken":
@@ -228,7 +231,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                     "locked": active,
                     "enforced": self.enforced,
                     "endsAtMs": active ? NSNumber(value: Int64(self.endsAt.timeIntervalSince1970 * 1000)) : NSNull(),
-                    "title": self.defaults.string(forKey: "title") ?? "امتحان",
+                    "title": self.defaults.string(forKey: "title") ?? self.text("examFallbackTitle"),
                     "sessionId": self.defaults.string(forKey: "sessionId") ?? NSNull(),
                     "screenOn": self.screenOn,
                 ])
@@ -448,6 +451,15 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     private static let studentBell = "student_bell.wav"
     private static let proctorChime = "doctor_chime.wav"
     private var alarmPlayer: AVAudioPlayer?
+
+    /// Text for what iOS shows outside the app, in the language the app itself is using: the one
+    /// picked in its menu can differ from the phone's.
+    private func text(_ key: String) -> String {
+        let chosen = defaults.string(forKey: "language")
+            .flatMap { Bundle.main.path(forResource: $0, ofType: "lproj") }
+            .flatMap { Bundle(path: $0) }
+        return (chosen ?? .main).localizedString(forKey: key, value: nil, table: nil)
+    }
 
     private func requestNotifications() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
@@ -677,8 +689,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                 return
             }
             if defaults.bool(forKey: "examRunning") {
-                notify(title: "ارجع لنزاهة الآن", body: "طلعت من التطبيق وقت الامتحان، وتسجّل خروجك عند المراقب.",
-                       bell: true)
+                notify(title: text("returnTitle"), body: text("returnBody"), bell: true)
             }
             sendEventNow("exit_attempt", ["kind": "left_app"]) {
                 self.heartbeat(status: "background", done: done)

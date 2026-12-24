@@ -31,6 +31,9 @@ class LockBridge {
 
   Future<void> clear() => _call('clear');
 
+  /// Native code words its own notifications, so it follows the language the app is using.
+  Future<void> setLanguage(String code) => _call('setLanguage', {'code': code});
+
   /// Keys differ per platform.
   Future<Map<String, bool>> permissions() async {
     final r = await _call<Map<Object?, Object?>>('permissions');

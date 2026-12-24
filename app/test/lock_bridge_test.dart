@@ -37,6 +37,13 @@ void main() {
     expect(calls.single.arguments, {'quiet': true, 'network': false});
   });
 
+  test('the app tells the native side which language it is using', () async {
+    native = (_) => null;
+    await LockBridge.instance.setLanguage('en');
+    expect(calls.single.method, 'setLanguage');
+    expect(calls.single.arguments, {'code': 'en'});
+  });
+
   test('a lock reported by an older native build counts as enforced', () async {
     native = (_) => {'locked': true, 'endsAtMs': 60000, 'title': 'Physics 101', 'sessionId': 's1'};
     final state = await LockBridge.instance.state();

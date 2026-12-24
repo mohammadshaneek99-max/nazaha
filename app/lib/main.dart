@@ -23,6 +23,7 @@ Future<void> main() async {
   unawaited(SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]));
   await initializeDateFormatting();
   await AppLanguage.instance.load();
+  unawaited(LockBridge.instance.setLanguage(AppLanguage.instance.locale.languageCode));
   final s = await SessionStore.instance.load();
   Widget home;
   if (s == null) {
@@ -65,6 +66,7 @@ class _NazahaAppState extends State<NazahaApp> with WidgetsBindingObserver {
 
   /// Screens read their text from [tr] without depending on the locale, so each one is told to build again.
   void _languageChanged() {
+    unawaited(LockBridge.instance.setLanguage(AppLanguage.instance.locale.languageCode));
     setState(() {});
     void rebuild(Element element) {
       element.markNeedsBuild();
