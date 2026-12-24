@@ -148,7 +148,7 @@ class AppMenu extends StatelessWidget {
       await Api.instance.rpc('nz_delete_account', {'p_token': SessionStore.instance.current!.token});
       await signOutToLogin();
       final login = navKey.currentContext;
-      if (login != null) showInfo(login, tr.deleteAccountDone);
+      if (login != null && login.mounted) showInfo(login, tr.deleteAccountDone);
     } catch (e) {
       if (!context.mounted) return;
       showInfo(context, _deleteError(e));
