@@ -9,9 +9,9 @@
 | الخانة | القيمة |
 |---|---|
 | Name (عربي، 30 حرف) | `نزاهة - مراقبة الامتحانات` |
-| Subtitle (عربي، 30 حرف) | `مراقبة الجوال وقت الامتحان` |
-| Name (English) | `Nazaha - Exam Monitoring` |
-| Subtitle (English) | `Phone monitoring in exam halls` |
+| Subtitle (عربي، 30 حرف) | `متابعة هاتف الطالب في الاختبار` |
+| Name (English (U.K.)) | `Nazaha - Exam Monitoring` |
+| Subtitle (English (U.K.)) | `In-hall university proctoring` |
 | Primary Language | Arabic |
 | Bundle ID | `jo.nazaha` |
 | Category | Primary: Education. Secondary: Productivity |
@@ -100,16 +100,23 @@ Accounts
 Sign-in is with a university account only. There is no sign-up in the app. If your university has not joined, you cannot sign in.
 ```
 
-### Keywords (100 بايت، والحرف العربي ببايتين)
+### Keywords
 
-عربي:
+شرح كل كلمة، ومصادر القواعد، ونسخة English (U.S.): `store/keywords.md`. الإنجليزي بينضاف كـ **English (U.K.)**: هي اللغة اللي بيعرضها متجر الأردن والسعودية والإمارات ومصر مع العربي.
+
+عربي، النسخة أ (99 حرف من 100):
 ```
-امتحان,امتحانات,جامعة,مراقب,مراقبة,قاعة,طلاب,اختبار,غش
+امتحان,اختبارات,مراقب,ملاحظ,جامعة,جامعه,كلية,الغش,قاعة,لجنة,طلاب,جوال,موبايل,اكاديمية,أكاديمية,حضور
 ```
 
-English:
+عربي، النسخة ب (98 بايت من 100). بس إذا الخانة رفضت النسخة أ لأنها بتعدّ بالبايت:
 ```
-exam,proctor,invigilator,university,integrity,hall,student,monitoring,test,campus
+امتحان,اختبارات,مراقب,ملاحظ,جامعة,الغش,قاعة,لجنة,طلاب
+```
+
+English (U.K.) (98 من 100):
+```
+invigilator,integrity,academic,cheating,student,test,college,campus,paper,phone,midterm,assessment
 ```
 
 ممنوع ترجع كلمة «قفل» أو `lock`: نسخة الآيفون ما بتقفل.

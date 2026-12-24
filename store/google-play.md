@@ -98,7 +98,7 @@ Real accounts are issued by the university and sign in with the university's Mic
 | الخانة | عربي (ar) | English (en-US) |
 |---|---|---|
 | App name (30) | `نزاهة - مراقبة الامتحانات` | `Nazaha - Exam Monitoring` |
-| Short description (80) | `يعرف المراقب فوراً إذا خرج الطالب من التطبيق أو فتح هاتفه وقت الامتحان.` | `Tells the proctor at once if a student leaves the app or opens the phone.` |
+| Short description (80) | `لامتحانات الجامعات: يعرف مراقب القاعة فوراً إذا ترك الطالب التطبيق أو فتح هاتفه.` | `For university exams: the proctor is told at once if a student opens the phone.` |
 
 **Full description (ar):**
 ```
@@ -154,7 +154,8 @@ Accounts
 Sign-in is with a university account only. There is no sign-up in the app. A student who prefers not to use the app hands the phone to the proctor.
 ```
 
-- **Category:** Education. **Tags:** Education. **Countries:** الأردن فقط بالبداية.
+- **Category:** Education. **Tags:** بتنختار من قائمة Play Console: `Education` وأي وسم عن الجامعات أو الامتحانات إذا موجود. **Countries:** الأردن فقط بالبداية.
+- **كلمات البحث:** جوجل ما عنده خانة كلمات؛ بيقرأ الاسم والوصفين، وتكرار الكلمات مخالفة. وين بتنحط كل كلمة: `store/keywords.md` قسم 4.
 - **Contact details:** Email: نفس بريد صفحة الدعم. Website: `https://nazaha.unimate.my/`.
 - **Graphics** (جاهزة بـ`store/assets/play/`، مرسومة بالكود من أيقونة التطبيق وشاشاته):
 
