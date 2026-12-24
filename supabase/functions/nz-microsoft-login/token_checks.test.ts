@@ -1,7 +1,9 @@
 // node --experimental-strip-types --test supabase/functions/nz-microsoft-login/token_checks.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkReplay, MAX_TOKEN_AGE_SECONDS, nonceClaimFor, sha256Hex } from "./token_checks.ts";
+import {
+  checkReplay, identityFromClaims, MAX_TOKEN_AGE_SECONDS, nonceClaimFor, PERSONAL_TENANT, sha256Hex, signInErrorStatus,
+} from "./token_checks.ts";
 
 const now = 1_800_000_000;
 const secret = "s".repeat(43);
@@ -43,4 +45,43 @@ test("old or undated tokens are refused", async () => {
   assert.equal(await checkReplay({ iat: now - MAX_TOKEN_AGE_SECONDS }, undefined, { now, requireNonce: false }), "ok");
   assert.equal(await checkReplay({}, undefined, { now, requireNonce: false }), "stale");
   assert.equal(await checkReplay({ iat: "1" }, undefined, { now, requireNonce: false }), "stale");
+});
+
+const tid = "5cb6ce2a-2f85-4834-8578-a9a8caac5d6f";
+const other = "bbbbbbbb-4444-4444-8444-bbbbbbbbbbbb";
+const claims = {
+  tid, iss: `https://login.microsoftonline.com/${tid}/v2.0`, oid: "44444444-1111-4111-8111-444444444444",
+  preferred_username: " 2620387@STD.hu.edu.jo ", name: "Student", email: "someone@else.example",
+};
+
+test("the identity comes from tid, oid and the sign-in name, for any tenant", () => {
+  assert.deepEqual(identityFromClaims(claims), { tid, oid: claims.oid, email: "2620387@std.hu.edu.jo", name: "Student" });
+  const second = { ...claims, tid: other.toUpperCase(), iss: `https://login.microsoftonline.com/${other}/v2.0`, name: 5 };
+  assert.deepEqual(identityFromClaims(second), { tid: other, oid: claims.oid, email: "2620387@std.hu.edu.jo", name: null });
+  assert.equal(identityFromClaims({ ...claims, preferred_username: undefined, upn: "a@hu.edu.jo" })?.email, "a@hu.edu.jo");
+});
+
+test("a token issued by one tenant cannot name another", () => {
+  assert.equal(identityFromClaims({ ...claims, tid: other }), null);
+  assert.equal(identityFromClaims({ ...claims, iss: "https://login.microsoftonline.com/organizations/v2.0" }), null);
+  assert.equal(identityFromClaims({ ...claims, iss: `https://sts.windows.net/${tid}/` }), null);
+  assert.equal(identityFromClaims({ ...claims, iss: undefined }), null);
+});
+
+test("personal Microsoft accounts are refused", () => {
+  const personal = { ...claims, tid: PERSONAL_TENANT, iss: `https://login.microsoftonline.com/${PERSONAL_TENANT}/v2.0` };
+  assert.equal(identityFromClaims(personal), null);
+});
+
+test("a token without a usable tenant or sign-in name is refused", () => {
+  assert.equal(identityFromClaims({ ...claims, tid: undefined }), null);
+  assert.equal(identityFromClaims({ ...claims, tid: "../common" }), null);
+  assert.equal(identityFromClaims({ ...claims, oid: "not-an-id" })?.oid, "");
+  assert.equal(identityFromClaims({ ...claims, preferred_username: "no-at-sign" }), null);
+  assert.equal(identityFromClaims({ ...claims, preferred_username: undefined }), null);
+});
+
+test("a refusal by the database is 403, anything else 400", () => {
+  for (const code of ["NZ_NOT_ENROLLED", "NZ_UNIVERSITY_NOT_JOINED", "NZ_STAFF_NOT_ADDED"]) assert.equal(signInErrorStatus(code), 403);
+  assert.equal(signInErrorStatus("NZ_LOGIN_FAILED"), 400);
 });
