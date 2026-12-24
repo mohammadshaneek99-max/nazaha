@@ -4,6 +4,9 @@ do $t$
 declare inst uuid; tp text; tp2 text; o jsonb; sid uuid; sid2 uuid; st uuid; st2 uuid; adm uuid; ta text; r jsonb; tok text; ow text; own_ten text := '99999999-2222-3333-4444-555555555555'; s nazaha.sessions; ss nazaha.session_students;
 begin
   begin
+    -- The trial sign-in follows its switch (042); the switch goes back with the rollback.
+    insert into nazaha.app_config(key, value) values ('demo_button', '{"enabled": true}')
+      on conflict (key) do update set value = excluded.value;
     select id into inst from nazaha.institutions where code='demo';
     update nazaha.institutions set settings = settings - 'security_test' where id = inst;
     tp := public.nz_demo_login('proctor','{}')->>'token';

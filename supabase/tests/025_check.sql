@@ -4,6 +4,9 @@ declare inst uuid; t_demo text; t_dean text; t_dean2 text; t_p text; t_adm text;
   r jsonb; l jsonb;
 begin
   begin
+    -- The trial sign-in follows its switch (042); the switch goes back with the rollback.
+    insert into nazaha.app_config(key, value) values ('demo_button', '{"enabled": true}')
+      on conflict (key) do update set value = excluded.value;
     select id into inst from nazaha.institutions where code='demo';
     -- T1 demo panel sign-in
     t_demo := public.nz_demo_admin_login('{}')->>'token';

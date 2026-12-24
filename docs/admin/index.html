@@ -538,7 +538,7 @@ async function sessionDetail(id){
       const last = x.last_seen, a = last ? Math.round((Date.now()+serverSkew-new Date(last).getTime())/1000) : null;
       const ageCls = !live||a==null?'':a>90?'old':a>40?'mid':'';
       return `<tr style="cursor:pointer" onclick="studentProfile('${x.account_id}', '${id}')">
-        <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}${newPhoneChip(x)}</td>
+        <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}${newPhoneChip(x)}${deletedChip(x.deleted)}</td>
         <td class="muted num">${esc(x.university_number||'—')}</td>
         <td class="muted">${esc(x.seat || '—')}</td>
         <td>${chip(x.status)}</td>
@@ -573,6 +573,8 @@ async function sessionDetail(id){
   if (v === view) timer = setInterval(() => !$('#dlg').open && render(), 5000);
 }
 // The student signed in on another phone shortly before the exam.
+// The student deleted the account; the record stays with the university.
+const deletedChip = at => at ? ` <span class="chip red" style="font-size:11px"${at===true?'':` title="حذف حسابه ${fmtFull(at)}"`}>حساب محذوف</span>` : '';
 const newPhoneChip = x => x.new_phone ? ' <span class="chip amber" style="font-size:11px">جوال جديد</span>' : '';
 const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','unexpected_shutdown'].includes(s)?0
   :['power_requested','unseen','asleep_check','screen_lit','phone_moved','camera_opened','call_connected','monitor_gap','app_covered'].includes(s)?1:['no_device','powered_off','battery_dead'].includes(s)?2:3);
@@ -598,7 +600,7 @@ async function studentProfile(id, fromSession=null){
     return `<div class="appeal"><div style="display:flex;gap:8px;align-items:center"><b>${esc(x.course_name||'')}</b><span class="chip ${stt[1]}" style="margin-inline-start:auto">${stt[0]}</span></div>
       <div class="txt">${esc(x.text)}</div>${x.decision_note?`<div class="ev">قرار: ${esc(x.decision_note)}</div>`:''}<div class="ev">${fmtTime(x.created_at)}</div></div>`; }).join('');
   const back = fromSession ? `<button class="btn ghost" onclick="sessionDetail('${fromSession}')">رجوع للجلسة</button>` : page==='students' ? `<button class="btn ghost" onclick="students(lastStudentQuery)">رجوع للطلاب</button>` : `<button class="btn ghost" onclick="go(page)">رجوع</button>`;
-  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}`, back) + `
+  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}${deletedChip(a.deleted_at)}`, back) + `
     <div class="grid2" style="align-items:start">
       <div class="card"><h2>الحساب</h2><dl class="kv">
         <dt>الرقم الجامعي</dt><dd class="num">${esc(a.university_number||'—')}</dd>
@@ -750,8 +752,8 @@ async function studentRows(q=lastStudentQuery){
   try {
     const list = await api('nz_admin_list', {p_kind:'students', p_query:q || null, p_limit:STUDENT_LIMIT});
     const rows = list.map(s => `<tr>
-      <td><span class="link" onclick="studentProfile('${s.id}')">${esc(s.full_name)}</span></td><td class="muted num">${esc(s.university_number)}</td><td class="muted">${esc(s.faculty || '—')}</td>
-      <td>${s.activated?'<span class="chip green">مفعّل</span>':'<span class="chip">غير مفعّل</span>'}</td>
+      <td><span class="link" onclick="studentProfile('${s.id}')">${esc(s.full_name)}</span>${deletedChip(s.deleted_at)}</td><td class="muted num">${esc(s.university_number)}</td><td class="muted">${esc(s.faculty || '—')}</td>
+      <td>${s.deleted_at?'':s.activated?'<span class="chip green">مفعّل</span>':'<span class="chip">غير مفعّل</span>'}</td>
       <td>${s.medical_note?`<span class="chip amber" title="${esc(s.medical_note)}">استثناء طبي</span>`:''}</td>
       <td style="white-space:nowrap"><button class="btn ghost sm" onclick="studentProfile('${s.id}')">الملف</button>
       <button class="btn ghost sm" onclick='medicalDialog(${esc(JSON.stringify(s))})'>طبي</button>
@@ -1299,7 +1301,7 @@ async function printRecord(id){
       <div><b class="num">${viol}</b>مخالفة مسجّلة</div><div><b class="num">${exc}</b>عذر مقبول</div><div><b class="num">${nod}</b>بلا جهاز</div>${open?`<div><b class="num">${open}</b>تنبيه بلا قرار</div>`:''}</div>
     <h2>ثالثاً: كشف الطلاب</h2>
     <table><thead><tr><th>#</th><th>اسم الطالب</th><th>الرقم الجامعي</th><th>المقعد</th><th>النتيجة</th></tr></thead><tbody>
-    ${st.map((x,i) => { const [t,c] = FINAL(x, lost.has(x.university_number)); return `<tr><td class="num">${i+1}</td><td>${esc(x.full_name)}</td><td class="num">${esc(x.university_number || '—')}</td><td>${esc(x.seat || '—')}</td><td class="${c}">${t}</td></tr>`; }).join('') || '<tr><td colspan="5">لا يوجد طلاب</td></tr>'}
+    ${st.map((x,i) => { const [t,c] = FINAL(x, lost.has(x.university_number)); return `<tr><td class="num">${i+1}</td><td>${esc(x.full_name)}${x.deleted?' (حساب محذوف)':''}</td><td class="num">${esc(x.university_number || '—')}</td><td>${esc(x.seat || '—')}</td><td class="${c}">${t}</td></tr>`; }).join('') || '<tr><td colspan="5">لا يوجد طلاب</td></tr>'}
     </tbody></table>
     <h2>رابعاً: سجل الأحداث</h2>
     <table><thead><tr><th>الوقت</th><th>الحدث</th><th>الطالب</th><th>بواسطة</th></tr></thead><tbody>
