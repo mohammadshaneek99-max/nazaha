@@ -1,0 +1,23 @@
+# Copies the unsigned Play bundle of one finished run to the play-bundle branch (approved by the owner, 25-12-2026).
+name: Fetch Play bundle
+on:
+  push:
+    branches: [fetch-play-bundle]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir out && cd out
+          gh run download 51687348148 -R "$REPO" -n nazaha-play-unsigned
+          sha256sum nazaha-play.aab > sum.txt
+          split -b 45m nazaha-play.aab part. && rm nazaha-play.aab
+          git init -q -b play-bundle && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Unsigned Play bundle"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" play-bundle
