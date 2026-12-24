@@ -1,0 +1,59 @@
+# Rebuilds the database from the migration files and runs the server checks; nothing is published.
+name: Server tests
+
+on:
+  push:
+    paths: ['supabase/**', 'tool/test-db.sh', '.github/workflows/server-tests.yml']
+  pull_request:
+    paths: ['supabase/**', 'tool/test-db.sh', '.github/workflows/server-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # Reachable only from this job, and dropped with it.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+    steps:
+      - name: Check out
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Migrations, checks and rollbacks
+        run: tool/test-db.sh
+
+  edge-function:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Unit tests
+        run: node --experimental-strip-types --test 'supabase/functions/**/*.test.ts'
