@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
@@ -30,35 +32,79 @@ class MsNonce {
   final String claim;
 }
 
-/// Microsoft sign-in on iOS without a wrapper library: ASWebAuthenticationSession
-/// returns the redirect and the code is exchanged for an id_token with PKCE.
+/// Microsoft sign-in for any university. The `organizations` authority takes every work or school
+/// account and refuses personal ones; the server reads the university from the token it is sent.
 class MsAuth {
   static const _ch = MethodChannel('nazaha/lock');
+  static const _host = 'login.microsoftonline.com';
+  static const _scopes = ['openid', 'profile', 'email'];
+
+  static final authorizeEndpoint = Uri.https(_host, '/organizations/oauth2/v2.0/authorize');
+  static final tokenEndpoint = Uri.https(_host, '/organizations/oauth2/v2.0/token');
 
   static String randomText(int bytes) {
     final r = Random.secure();
     return base64UrlEncode(List<int>.generate(bytes, (_) => r.nextInt(256))).replaceAll('=', '');
   }
 
-  /// [onStep] reports each stage for diagnostics.
+  static String _challengeFor(String verifier) =>
+      base64UrlEncode(sha256.convert(ascii.encode(verifier)).bytes).replaceAll('=', '');
+
+  /// The Microsoft page the student is sent to.
   /// [email], when it was typed, is passed on so the student does not type it twice; the server trusts only the token.
-  static Future<String> signIn({required String tenant, required String email, required MsNonce nonce, void Function(String step)? onStep}) async {
+  static Uri authorizeUri({required String state, required String nonceClaim, required String verifier, String email = ''}) =>
+      authorizeEndpoint.replace(queryParameters: {
+        'client_id': AppConfig.msClientId,
+        'response_type': 'code',
+        'redirect_uri': AppConfig.msRedirect,
+        'response_mode': 'query',
+        'scope': _scopes.join(' '),
+        'state': state,
+        'nonce': nonceClaim,
+        'code_challenge': _challengeFor(verifier),
+        'code_challenge_method': 'S256',
+        // Without a typed address let the student pick: the phone may remember somebody else's account.
+        if (email.isNotEmpty) 'login_hint': email else 'prompt': 'select_account',
+      });
+
+  /// Returns the id_token. [onStep] reports each stage for diagnostics.
+  static Future<String> signIn({required MsNonce nonce, String email = '', void Function(String step)? onStep}) =>
+      Platform.isIOS ? _signInWebSession(nonce, email, onStep) : _signInAppAuth(nonce, email);
+
+  static Future<String> _signInAppAuth(MsNonce nonce, String email) async {
+    try {
+      final result = await const FlutterAppAuth().authorizeAndExchangeCode(
+        AuthorizationTokenRequest(
+          AppConfig.msClientId,
+          AppConfig.msRedirect,
+          // Named endpoints, not discovery: the shared authority's issuer is a template no token matches.
+          serviceConfiguration: AuthorizationServiceConfiguration(
+            authorizationEndpoint: authorizeEndpoint.toString(),
+            tokenEndpoint: tokenEndpoint.toString(),
+          ),
+          scopes: _scopes,
+          nonce: nonce.claim,
+          loginHint: email.isEmpty ? null : email,
+          promptValues: email.isEmpty ? const ['select_account'] : null,
+        ),
+      );
+      final idToken = result.idToken;
+      if (idToken == null) throw MsAuthError('no_id_token', '');
+      return idToken;
+    } on FlutterAppAuthUserCancelledException {
+      throw MsAuthError('cancelled', '');
+    } on FlutterAppAuthPlatformException catch (e) {
+      final d = e.platformErrorDetails;
+      throw MsAuthError('${e.code} ${d.code ?? ''} ${d.error ?? ''}', '${e.message ?? ''} ${d.errorDescription ?? ''}');
+    }
+  }
+
+  /// iOS without a wrapper library: ASWebAuthenticationSession returns the redirect and the code is
+  /// exchanged for an id_token with PKCE.
+  static Future<String> _signInWebSession(MsNonce nonce, String email, void Function(String step)? onStep) async {
     final verifier = randomText(48);
-    final challenge = base64UrlEncode(sha256.convert(ascii.encode(verifier)).bytes).replaceAll('=', '');
     final state = randomText(16);
-    final authUrl = Uri.https('login.microsoftonline.com', '/$tenant/oauth2/v2.0/authorize', {
-      'client_id': AppConfig.msClientId,
-      'response_type': 'code',
-      'redirect_uri': AppConfig.msRedirect,
-      'response_mode': 'query',
-      'scope': 'openid profile email',
-      'state': state,
-      'nonce': nonce.claim,
-      'code_challenge': challenge,
-      'code_challenge_method': 'S256',
-      // Without a typed address let the student pick: the phone may remember somebody else's account.
-      if (email.isNotEmpty) 'login_hint': email else 'prompt': 'select_account',
-    });
+    final authUrl = authorizeUri(state: state, nonceClaim: nonce.claim, verifier: verifier, email: email);
 
     String? cb;
     try {
@@ -81,7 +127,7 @@ class MsAuth {
     http.Response res;
     try {
       res = await http.post(
-        Uri.https('login.microsoftonline.com', '/$tenant/oauth2/v2.0/token'),
+        tokenEndpoint,
         headers: {'Content-Type': 'application/x-www-form-urlencoded'},
         body: {
           'client_id': AppConfig.msClientId,
@@ -89,7 +135,7 @@ class MsAuth {
           'code': code,
           'redirect_uri': AppConfig.msRedirect,
           'code_verifier': verifier,
-          'scope': 'openid profile email',
+          'scope': _scopes.join(' '),
         },
       ).timeout(const Duration(seconds: 20));
     } catch (e) {
