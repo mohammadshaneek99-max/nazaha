@@ -42,6 +42,9 @@ class StudentSession {
         durationMin = (s['duration_min'] as num?)?.toInt() ?? 0;
 
   String get title => [courseName, hallName].whereType<String>().where((e) => e.isNotEmpty).join(' - ');
+
+  /// The proctor let this student go while the exam is still running for the others.
+  bool get released => myState == 'finished' && status != 'ended';
 }
 
 /// Student-side loop: heartbeat, lock decisions, event queue and the offline Bluetooth fallback.

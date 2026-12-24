@@ -45,8 +45,12 @@ class VisibilityScreen extends StatelessWidget {
             const Text('التنبيه مش مخالفة. المراقب هو اللي بيقرر، وإلك حق الاعتراض من سجل امتحاناتك.',
                 style: TextStyle(color: Nz.muted)),
             if (firstRun) ...[
+              const SizedBox(height: 16),
+              // Asked now, long before any exam, so no system question covers the app at the hall door.
+              const Text('بعد هذه الصفحة يسألك جوالك عن الإشعارات والبلوتوث. اسمح بهما: الإشعارات تخبرك أن الامتحان انتهى، '
+                  'والبلوتوث يُظهر جوالك للمراقب داخل القاعة.'),
               const SizedBox(height: 24),
-              PrimaryButton('فهمت', onPressed: () => Navigator.of(context).pop()),
+              PrimaryButton('متابعة', onPressed: () => Navigator.of(context).pop()),
             ],
           ]),
         ),

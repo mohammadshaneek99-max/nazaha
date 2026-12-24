@@ -1,4 +1,5 @@
 // Golden screenshots, generated in CI and pushed to the `screenshots` branch.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:nazaha/config.dart';
 import 'package:nazaha/core/api.dart';
+import 'package:nazaha/core/ble.dart';
 import 'package:nazaha/core/device_radar.dart';
 import 'package:nazaha/core/lock_bridge.dart';
 import 'package:nazaha/core/proctor_controller.dart';
@@ -26,8 +28,10 @@ import 'package:nazaha/ui/proctor/scan_screen.dart';
 import 'package:nazaha/ui/proctor/session_stages.dart';
 import 'package:nazaha/ui/shared/visibility_screen.dart';
 import 'package:nazaha/ui/student/locked_screen.dart';
+import 'package:nazaha/ui/student/record_screen.dart';
 import 'package:nazaha/ui/student/student_home.dart';
 import 'package:nazaha/ui/theme.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _loadFont(String family, List<String> files) async {
@@ -70,11 +74,16 @@ SessionData _session(String role) => SessionData(
 /// 390 points wide, the narrowest current iPhone.
 const _iphone390 = Size(1170, 2532);
 
-/// [before] acts on the screen once it is up, to reach a later step.
+/// [before] and [act] run on the open screen before the picture is taken, to reach a later state.
 Future<void> _shot(WidgetTester tester, Widget home, String name,
-    {Size size = const Size(1179, 2556), Future<void> Function(WidgetTester t)? before}) async {
+    {Size size = const Size(1179, 2556),
+    double textScale = 1,
+    Future<void> Function(WidgetTester t)? before,
+    Future<void> Function()? act}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 3;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await tester.runAsync(() async {
     await tester.pumpWidget(_app(home));
     for (final e in find.byType(Image).evaluate()) {
@@ -83,8 +92,11 @@ Future<void> _shot(WidgetTester tester, Widget home, String name,
     await Future<void>.delayed(const Duration(milliseconds: 200));
   });
   await tester.pump(const Duration(milliseconds: 900));
-  if (before != null) {
-    await before(tester);
+  if (before != null || act != null) {
+    if (before != null) await before(tester);
+    if (act != null) await act();
+    // One frame to start a dialog's entrance, one to finish it.
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
   }
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/$name.png'));
@@ -516,5 +528,71 @@ void main() {
     SessionStore.instance.current = _session('proctor');
     await _shot(t, DeviceFinderScreen(radar: demoRadar(), deviceId: 'buds'), '10_device_finder');
   });
-}
 
+  // Let go by the proctor while the exam still runs for the others.
+  testWidgets('student released early', (t) async {
+    SessionStore.instance.current = _session('student');
+    final c = StudentController(onSignedOut: () {})
+      ..session = StudentSession.fromJson({
+        'id': 's1', 'status': 'running', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+        'ends_at': DateTime.now().add(const Duration(minutes: 50)).toUtc().toIso8601String(), 'ble_code': 1, 'duration_min': 120,
+      }, {'seat': 'B12', 'ble_id': 3, 'state': 'finished'})
+      ..phase = StudentPhase.ended;
+    await _shot(t, StudentHome(controller: c), '20_student_released');
+  });
+
+  // Past the first run, with a low battery and both permissions refused.
+  testWidgets('student warnings before the exam', (t) async {
+    SessionStore.instance.current = _session('student');
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    const permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
+    m.setMockMethodCallHandler(storage, (call) async => call.method == 'read' ? '1' : null);
+    m.setMockMethodCallHandler(permissions, (call) async => PermissionStatus.denied.index);
+    // The Bluetooth plugin has no implementation under test and fails once, in the background, when first touched.
+    runZonedGuarded(() => BleService.instance.radioOff, (_, __) {});
+    try {
+      await _shot(t, StudentHome(controller: StudentController(onSignedOut: () {})..battery = 12), '21_student_warnings');
+      await _shot(t, StudentHome(controller: StudentController(onSignedOut: () {})..battery = 12), '21b_student_warnings_large_text',
+          textScale: 1.3);
+    } finally {
+      m.setMockMethodCallHandler(storage, (call) async => null);
+      m.setMockMethodCallHandler(permissions, null);
+    }
+  });
+
+  testWidgets('locked, large text', (t) async {
+    SessionStore.instance.current = _session('student');
+    final ends = DateTime.now().add(const Duration(minutes: 84, seconds: 37));
+    final c = StudentController(onSignedOut: () {})
+      ..session = StudentSession.fromJson({
+        'id': 's1', 'status': 'running', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+        'ends_at': ends.toUtc().toIso8601String(), 'ble_code': 1, 'duration_min': 120,
+      }, {'seat': 'B12', 'ble_id': 3, 'state': 'checked_in', 'status': 'locked'})
+      ..native = NativeLockState(locked: true, endsAt: ends, title: 'مختبر فحص المواد')
+      ..phase = StudentPhase.locked;
+    await _shot(t, LockedScreen(controller: c), '4c_locked_large_text', textScale: 1.3);
+  });
+
+  testWidgets('student record', (t) async {
+    SessionStore.instance.current = _session('student');
+    Map<String, dynamic> exam(String id, String course, String day,
+            {bool violation = false, Map<String, dynamic>? appeal, Map<String, dynamic>? recorded}) =>
+        {
+          'session_id': id, 'course_name': course, 'hall_name': 'قاعة 104', 'started_at': '2026-12-${day}T08:00:00Z', 'status': 'ended',
+          'violation': violation, 'excused': false, 'can_appeal': violation && appeal == null, 'appeal': appeal, 'recorded': recorded,
+        };
+    Future<List<Map<String, dynamic>>> load() async => [
+          exam('s3', 'فيزياء 101', '20', violation: true, recorded: {
+            'reason': 'screen_opened', 'at': '2026-12-20T08:42:00Z', 'decided_at': '2026-12-20T08:44:00Z', 'note': 'فتح جواله والمراقب بجانبه',
+          }),
+          exam('s2', 'رياضيات هندسية', '14', violation: true,
+              appeal: {'status': 'pending', 'text': 'أضاءت الشاشة من إشعار ولم ألمس الجوال'},
+              recorded: {'reason': 'exit_attempt', 'at': '2026-12-14T08:15:00Z', 'decided_at': '2026-12-14T08:16:00Z', 'note': null}),
+          exam('s1', 'مختبر فحص المواد', '09'),
+        ];
+    await _shot(t, RecordScreen(load: load), '22_record');
+    await _shot(t, RecordScreen(load: load), '22b_record_large_text', textScale: 1.3);
+    await _shot(t, RecordScreen(load: load), '23_record_appeal', act: () => t.tap(find.text('اعتراض على المخالفة')));
+  });
+}

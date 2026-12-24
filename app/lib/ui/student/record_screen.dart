@@ -4,10 +4,19 @@ import '../../core/api.dart';
 import '../../core/session_store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'student_words.dart';
+
+/// The signed-in student's exams, newest first, as the server holds them.
+Future<List<Map<String, dynamic>>> fetchStudentRecord() async {
+  final r = await Api.instance.rpc('nz_student_record', {'p_token': SessionStore.instance.current?.token});
+  return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+}
 
 /// Exam history; violations can be appealed within 14 days (enforced server-side).
 class RecordScreen extends StatefulWidget {
-  const RecordScreen({super.key});
+  /// Where the record comes from; tests hand in a fixed one.
+  final Future<List<Map<String, dynamic>>> Function() load;
+  const RecordScreen({super.key, this.load = fetchStudentRecord});
 
   @override
   State<RecordScreen> createState() => _RecordScreenState();
@@ -37,8 +46,8 @@ class _RecordScreenState extends State<RecordScreen> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final r = await Api.instance.rpc('nz_student_record', {'p_token': SessionStore.instance.current?.token});
-      if (mounted) setState(() => _items = (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList());
+      final items = await widget.load();
+      if (mounted) setState(() => _items = items);
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -59,9 +68,9 @@ class _RecordScreenState extends State<RecordScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(_error is ApiError ? (_error as ApiError).message : 'صار خطأ', textAlign: TextAlign.center),
+                  Text(_error is ApiError ? (_error as ApiError).message : 'تعذّر فتح السجل', textAlign: TextAlign.center),
                   const SizedBox(height: 16),
-                  SecondaryButton('حاول مرة ثانية', onPressed: _load),
+                  SecondaryButton('حاول مرة أخرى', onPressed: _load),
                 ]),
               ),
             )
@@ -72,7 +81,7 @@ class _RecordScreenState extends State<RecordScreen> {
                   child: _items!.isEmpty
                       ? ListView(children: const [
                           SizedBox(height: 120),
-                          Center(child: Text('ما في امتحانات بسجلك لهلأ', style: TextStyle(color: Nz.muted))),
+                          Center(child: Text('لا توجد امتحانات في سجلك حتى الآن', style: TextStyle(color: Nz.muted))),
                         ])
                       : ListView.separated(
                           padding: const EdgeInsets.all(16),
@@ -86,15 +95,17 @@ class _RecordScreenState extends State<RecordScreen> {
 
   Widget _tile(Map<String, dynamic> x) {
     final appeal = x['appeal'] is Map ? Map<String, dynamic>.from(x['appeal'] as Map) : null;
-    final (label, color) = x['violation'] == true
-        ? ('مخالفة مسجّلة', Nz.red)
+    final recorded = x['recorded'] is Map ? Map<String, dynamic>.from(x['recorded'] as Map) : null;
+    final violation = x['violation'] == true;
+    final (label, color) = violation
+        ? ('مخالفة مسجّلة', StudentInk.red)
         : x['excused'] == true
-            ? ('عذر مقبول', Nz.amber)
+            ? ('عذر مقبول', StudentInk.amber)
             : x['status'] == 'ended'
-                ? ('بدون مخالفة', Nz.green)
+                ? ('بدون مخالفة', StudentInk.green)
                 : x['status'] == 'preparing'
-                    ? ('لسا ما بدأ', Nz.muted)
-                    : ('الامتحان جارٍ', Nz.muted);
+                    ? ('لم يبدأ بعد', Nz.navy)
+                    : ('الامتحان جارٍ', Nz.navy);
     return NzCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -108,6 +119,11 @@ class _RecordScreenState extends State<RecordScreen> {
           ),
           StatusPill(label, color: color),
         ]),
+        // What was recorded comes first: nobody can object to a flag with no reason behind it.
+        if (recorded != null) ...[
+          const SizedBox(height: 10),
+          _RecordedBox(recorded),
+        ],
         if (appeal != null) ...[
           const SizedBox(height: 10),
           _appealBox(appeal),
@@ -116,12 +132,15 @@ class _RecordScreenState extends State<RecordScreen> {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: OutlinedButton.icon(
-              onPressed: () => _appeal(x),
+              onPressed: () => _appeal(x, recorded),
               icon: const Icon(Icons.gavel_rounded, size: 18),
               label: const Text('اعتراض على المخالفة'),
             ),
           ),
-          const Text('بتقدر تعترض خلال 14 يوم من الامتحان، ومرة وحدة بس.', style: TextStyle(color: Nz.muted, fontSize: 12)),
+          const Text('يمكنك الاعتراض خلال 14 يوماً من الامتحان، ومرة واحدة فقط.', style: TextStyle(color: Nz.muted, fontSize: 12)),
+        ] else if (violation && x['status'] != 'ended') ...[
+          const SizedBox(height: 10),
+          const Text('يمكنك الاعتراض بعد انتهاء الامتحان.', style: TextStyle(color: Nz.muted, fontSize: 12)),
         ],
       ]),
     );
@@ -129,9 +148,9 @@ class _RecordScreenState extends State<RecordScreen> {
 
   Widget _appealBox(Map<String, dynamic> a) {
     final (t, c) = switch (a['status']) {
-      'accepted' => ('اعتراضك انقبل وانشالت المخالفة', Nz.green),
-      'rejected' => ('اعتراضك انرفض', Nz.red),
-      _ => ('اعتراضك عند العمادة، بانتظار القرار', Nz.amber),
+      'accepted' => ('قُبل اعتراضك وأُلغيت المخالفة', StudentInk.green),
+      'rejected' => ('رُفض اعتراضك', StudentInk.red),
+      _ => ('اعتراضك عند الجامعة، بانتظار القرار', StudentInk.amber),
     };
     return Container(
       width: double.infinity,
@@ -143,40 +162,48 @@ class _RecordScreenState extends State<RecordScreen> {
         Text('«${a['text']}»', style: const TextStyle(fontSize: 13)),
         if ((a['decision_note'] as String?)?.isNotEmpty == true) ...[
           const SizedBox(height: 4),
-          Text('رد العمادة: ${a['decision_note']}', style: const TextStyle(fontSize: 13, color: Nz.muted)),
+          Text('رد الجامعة: ${a['decision_note']}', style: const TextStyle(fontSize: 13, color: Nz.muted)),
         ],
       ]),
     );
   }
 
-  Future<void> _appeal(Map<String, dynamic> x) async {
+  Future<void> _appeal(Map<String, dynamic> x, Map<String, dynamic>? recorded) async {
     final c = _drafts.putIfAbsent(x['session_id'], TextEditingController.new);
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('اعتراض على المخالفة'),
         content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('اكتب شو صار بالضبط. اعتراضك بيوصل للعمادة مع سجل الامتحان، وبيوصلك القرار هون.',
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (recorded != null) ...[
+              _RecordedBox(recorded),
+              const SizedBox(height: 12),
+            ],
+            const Text('اكتب ما حدث بالضبط. يصل اعتراضك إلى الجامعة مع سجل الامتحان، ويصلك القرار هنا.',
                 style: TextStyle(color: Nz.muted, fontSize: 13)),
             const SizedBox(height: 10),
             TextField(
               controller: c,
               maxLines: 5,
               maxLength: 1000,
-              decoration: const InputDecoration(hintText: 'مثلاً: الشاشة ضوّت من إشعار وأنا ما لمست الجوال'),
+              decoration: const InputDecoration(
+                labelText: 'اعتراضك',
+                alignLabelWithHint: true,
+                hintText: 'مثال: أضاءت الشاشة من إشعار ولم ألمس الجوال',
+              ),
             ),
           ]),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('إرسال')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('إرسال الاعتراض')),
         ],
       ),
     );
     if (ok != true) return;
     if (c.text.trim().length < 10) {
-      if (mounted) showInfo(context, 'اكتب سبب أوضح (10 أحرف على الأقل)');
+      if (mounted) showInfo(context, 'اكتب ما حدث بوضوح أكثر (10 أحرف على الأقل)');
       return;
     }
     try {
@@ -185,10 +212,37 @@ class _RecordScreenState extends State<RecordScreen> {
         'p_session_id': x['session_id'],
         'p_text': c.text.trim(),
       });
-      if (mounted) showInfo(context, 'انبعث اعتراضك للعمادة');
+      if (mounted) showInfo(context, 'أُرسل اعتراضك إلى الجامعة');
       await _load();
     } catch (e) {
       if (mounted) showError(context, e);
     }
+  }
+}
+
+/// The alert behind a violation, when the phone reported it, and the proctor's note.
+class _RecordedBox extends StatelessWidget {
+  final Map<String, dynamic> recorded;
+  const _RecordedBox(this.recorded);
+
+  @override
+  Widget build(BuildContext context) {
+    final at = DateTime.tryParse(recorded['at'] as String? ?? '')?.toLocal();
+    final note = recorded['note'] as String?;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Nz.surface, borderRadius: BorderRadius.circular(10)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('ما سُجّل عليك', style: TextStyle(color: Nz.muted, fontSize: 12)),
+        const SizedBox(height: 2),
+        Text(recordedReason(recorded['reason'] as String?), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+        if (at != null) Text('الساعة ${clockTime(at)}', style: const TextStyle(fontSize: 13)),
+        if (note != null) ...[
+          const SizedBox(height: 4),
+          Text('ملاحظة المراقب: $note', style: const TextStyle(fontSize: 13)),
+        ],
+      ]),
+    );
   }
 }
