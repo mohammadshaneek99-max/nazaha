@@ -145,7 +145,7 @@ class _DeviceFinderScreenState extends State<DeviceFinderScreen> {
           const SizedBox(height: 8),
           if (lost)
             const Text(
-              'ممكن انطفى، أو غيّر عنوانه، أو بعدت عنه كثير. ارجع للقائمة واختاره من جديد.',
+              'ممكن انطفأ أو ابتعدت عنه كثيراً. ارجع للقائمة واختره من جديد.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Nz.muted, height: 1.5),
             )

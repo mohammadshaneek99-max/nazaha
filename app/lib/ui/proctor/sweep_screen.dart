@@ -134,13 +134,13 @@ class _SweepScreenState extends State<SweepScreen> {
             builder: (_, health, __) => ScanHealthNotice(health),
           ),
           Text(
-            calibrating ? 'ثبّت الهاتف بعيداً عن الطالب للمعايرة...' : 'مرّر الهاتف من الكتف إلى الركبة',
+            calibrating ? 'خلّي جوالك ثابتاً وبعيداً عن الطالب ثانيتين' : 'مرّر جوالك من كتف الطالب إلى ركبته',
             style: const TextStyle(color: Nz.muted, fontSize: 15),
             textAlign: TextAlign.center,
           ),
           if (_noMagnetometer)
             const Text(
-              'جوالك ما فيه حسّاس مغناطيس، فالفحص بيلقط الأجهزة الشغّالة بس.',
+              'الفحص على جوالك يلقط الأجهزة الشغّالة فقط.',
               style: TextStyle(color: Nz.amber, fontSize: 13.5),
               textAlign: TextAlign.center,
             ),
@@ -157,28 +157,27 @@ class _SweepScreenState extends State<SweepScreen> {
             child: calibrating
                 ? const SizedBox(width: 36, height: 36, child: CircularProgressIndicator(strokeWidth: 3))
                 : _detected
-                    ? const Text('تم رصد جهاز', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700))
+                    ? const Text('في جهاز قريب', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700))
                     : Column(mainAxisSize: MainAxisSize.min, children: [
                         Text('${(level * 100).round()}٪', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: color)),
-                        const Text('قوة الإشارة', style: TextStyle(color: Nz.muted)),
+                        const Text('قريب من جهاز', style: TextStyle(color: Nz.muted)),
                       ]),
           ),
           const SizedBox(height: 20),
           if (_detected)
-            Text(
-              [
-                if (_peak > magThreshold) 'مغناطيسي ${_peak.toStringAsFixed(0)} µT',
-                if (_bleClose.isNotEmpty) 'أجهزة قريبة منه: ${_bleClose.length}',
-              ].join(' · '),
-              style: const TextStyle(color: Nz.red),
+            const Text(
+              'ممكن يكون جهازك أنت أو جوال الطالب نفسه. فتّش بعينك قبل ما تسجّل.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Nz.muted, height: 1.4),
             ),
           const Spacer(),
-          PrimaryButton(_detected ? 'سجّل إنه معه جهاز' : 'تم', busy: _saving, onPressed: calibrating ? null : () => _finish(_detected)),
-          if (_detected)
-            TextButton(
-              onPressed: _saving ? null : () => _finish(false),
-              child: const Text('لا يوجد شيء (إنذار خاطئ)', style: TextStyle(color: Nz.muted)),
-            ),
+          // Two equal answers: the screen can be wrong, so finding nothing is not the smaller button.
+          if (_detected) ...[
+            SecondaryButton('ما لقيت شيء', busy: _saving, onPressed: () => _finish(false)),
+            const SizedBox(height: 10),
+            SecondaryButton('لقيت معه جهاز', color: Nz.red, busy: _saving, onPressed: () => _finish(true)),
+          ] else
+            PrimaryButton('ما لقيت شيء', busy: _saving, onPressed: calibrating ? null : () => _finish(false)),
         ]),
       ),
     );

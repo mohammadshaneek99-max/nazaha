@@ -31,6 +31,10 @@ class HallStudent {
   /// Reported enforced-locked within the last 30 s.
   final bool lockedNow;
 
+  /// When the open alert was raised, and whether an earlier one was already excused.
+  final DateTime? alertAt;
+  final bool excused;
+
   HallStudent.fromJson(Map<String, dynamic> j)
       : accountId = j['account_id'] as String,
         fullName = j['full_name'] as String,
@@ -43,7 +47,12 @@ class HallStudent {
         openAlert = j['open_alert'] as String?,
         hasMedical = j['has_medical'] == true,
         newPhone = j['new_phone'] == true,
-        lockedNow = j['locked_now'] == true;
+        lockedNow = j['locked_now'] == true,
+        alertAt = j['alert_at'] == null ? null : DateTime.parse(j['alert_at'] as String).toLocal(),
+        excused = j['excused'] == true;
+
+  /// An alert nobody has ruled on; a recorded violation is a ruling.
+  bool get undecided => openAlert != null && !violation;
 }
 
 class HallSession {
@@ -72,6 +81,25 @@ class HallSession {
   }
 }
 
+/// The record's numbers after the end, as the proctor takes them away.
+class SessionSummary {
+  final String? verifyCode;
+  final int leftEarly;
+  final int hallReleases;
+  final int extendedMin;
+  final List<String> proctors;
+
+  SessionSummary.fromJson(Map<String, dynamic> j)
+      : verifyCode = (j['session'] as Map?)?['verify_code'] as String?,
+        leftEarly = (j['left_early'] as num?)?.toInt() ?? 0,
+        hallReleases = (j['hall_releases'] as num?)?.toInt() ?? 0,
+        extendedMin = (j['extended_min'] as num?)?.toInt() ?? 0,
+        proctors = [for (final p in (j['proctors'] as List?) ?? const []) p as String];
+
+  /// Twelve characters in groups of four, as printed on the record.
+  String? get verifyCodeGrouped => verifyCode?.replaceAllMapped(RegExp('.{4}(?=.)'), (m) => '${m[0]}-');
+}
+
 /// Proctor-side loop: 3 s polling, session beacon, and student heartbeat capture.
 class ProctorController extends ChangeNotifier {
   ProctorController(this.sessionId);
@@ -81,6 +109,20 @@ class ProctorController extends ChangeNotifier {
   List<HallStudent> students = [];
   int redCount = 0;
   bool online = true;
+
+  /// Security test mode is on for this university: a phone that goes silent keeps looking normal.
+  bool securityTest = false;
+
+  /// The server knows the hall release. Older servers do not send the security test flag either.
+  bool canReleaseHall = false;
+
+  /// Alerts waiting for the proctor. A recorded violation is red too, but it was decided.
+  int get alertCount => students.where((s) => s.status != 'violation' && _alarms.containsKey(s.status)).length;
+
+  /// Students worth a walk past: no accusation, no alarm.
+  int get checkCount => students.where((s) => isCheck(s.status) || s.status == 'unseen').length;
+  int get violationCount => students.where((s) => s.violation).length;
+  int get undecidedCount => students.where((s) => s.undecided).length;
 
   /// Who is near this phone, from the students' own beacons.
   final HallPresence presence = HallPresence();
@@ -95,13 +137,13 @@ class ProctorController extends ChangeNotifier {
 
   /// Statuses that ring the proctor's alarm, with their notification text.
   static const _alarms = {
-    'exit_attempt': 'جواله طلع من نزاهة',
-    'screen_opened': 'انفتح قفل جواله',
-    'not_locked': 'خارج نزاهة',
-    'offline': 'انقطع الاتصال',
-    'unexpected_shutdown': 'جواله انطفى بدون طلب',
-    'unlocked_boot': 'جواله اشتغل من جديد برّا وضع الامتحان',
-    'device_detected': 'إشارة جهاز قريب منه',
+    'exit_attempt': 'طلع من نزاهة',
+    'screen_opened': 'فتح جواله',
+    'not_locked': 'جواله ليس بوضع الامتحان',
+    'offline': 'انقطع اتصال جواله',
+    'unexpected_shutdown': 'أطفأ جواله بدون إذن',
+    'unlocked_boot': 'أعاد تشغيل جواله خارج وضع الامتحان',
+    'device_detected': 'معه جهاز ثاني',
     'power_requested': 'يطلب إطفاء جواله',
   };
 
@@ -109,10 +151,10 @@ class ProctorController extends ChangeNotifier {
   static const _checks = {
     'phone_moved': 'جواله تحرّك',
     'camera_opened': 'الكاميرا اشتغلت بجواله',
-    'screen_lit': 'شاشته ضايلة مضوّية',
+    'screen_lit': 'شاشته مضاءة من فترة',
     'call_connected': 'في مكالمة على جواله',
-    'monitor_gap': 'المراقبة انقطعت عن جواله شوي',
-    'app_covered': 'في إشي غطّى نزاهة بجواله',
+    'monitor_gap': 'جواله توقف عن الإرسال قليلاً',
+    'app_covered': 'شيء ظهر فوق نزاهة بجواله',
     'asleep_check': 'جواله ساكت من فترة',
   };
 
@@ -128,6 +170,7 @@ class ProctorController extends ChangeNotifier {
   bool _keepAlive = false;
   DateTime? _remindedFor; // end times, so an extension is announced again
   DateTime? _endedFor;
+  bool _endedHere = false; // this phone pressed "end"
 
   void _checkAlarms() {
     final now = <String>{};
@@ -172,13 +215,20 @@ class ProctorController extends ChangeNotifier {
     }
     for (final st in fresh.take(3)) {
       LockBridge.instance.notify(
-        _alarms.containsKey(st.status) ? '${st.fullName} ${_alarms[st.status]}' : 'شيّك على ${st.fullName}: ${_checks[st.status]}',
+        _alarms.containsKey(st.status) ? '${st.fullName} ${_alarms[st.status]}' : 'مرّ على ${st.fullName}: ${_checks[st.status]}',
         [if (st.seat != null) 'المقعد ${st.seat}', session?.title ?? ''].where((e) => e.isNotEmpty).join(' · '),
       );
     }
     if (fresh.length > 3) {
       LockBridge.instance.notify('وكمان ${fresh.length - 3} من الطلاب عندهم تنبيه', 'افتح نزاهة وشوف القائمة');
     }
+  }
+
+  /// How the end of a running exam is announced on this phone, or null when it ended here.
+  /// [left] is the time that remained on the clock known before the end arrived.
+  static String? endNotice({required Duration left, required bool endedHere}) {
+    if (endedHere) return null;
+    return left > const Duration(seconds: 30) ? 'أنهى زميلك الامتحان' : 'انتهى وقت الامتحان';
   }
 
   /// Five-minute and time-up reminders: notification only, no alarm. Time-up arrives as "ended", and
@@ -189,10 +239,17 @@ class ProctorController extends ChangeNotifier {
     final end = s.status == 'running' ? s.endsAt : before.endsAt;
     if (end == null) return;
     final left = end.difference(ServerClock.now());
-    if (s.status == 'running' && left <= const Duration(minutes: 5) && left > const Duration(minutes: 4) && _remindedFor != end) {
-      _remindedFor = end;
-      LockBridge.instance.notify('باقي 5 دقايق على نهاية الامتحان', s.title);
+    if (s.status == 'ended' && _endedFor != end) {
+      _endedFor = end;
+      final title = endNotice(left: left, endedHere: _endedHere);
+      if (title != null) LockBridge.instance.notify(title, '${s.title} · جوالات الطلاب بتنفتح لحالها');
+      return;
     }
+    if (left <= const Duration(minutes: 5) && left > const Duration(minutes: 4) && _remindedFor != end) {
+      _remindedFor = end;
+      LockBridge.instance.notify('باقي 5 دقايق على نهاية الامتحان', '${s.title} · إذا بدك وقت زيادة مدّد هلأ');
+    }
+    // Without a connection the end never arrives from the server; the clock still says so.
     if (left <= Duration.zero && _endedFor != end) {
       _endedFor = end;
       LockBridge.instance.notify('انتهى وقت الامتحان', '${s.title} · جوالات الطلاب بتنفتح لحالها');
@@ -266,6 +323,8 @@ class ProctorController extends ChangeNotifier {
       session = HallSession.fromJson(Map<String, dynamic>.from(r['session'] as Map));
       students = (r['students'] as List).map((e) => HallStudent.fromJson(Map<String, dynamic>.from(e as Map))).toList();
       redCount = ((r['counts'] as Map)['red'] as num).toInt();
+      securityTest = r['security_test'] == true;
+      canReleaseHall = r.containsKey('security_test');
       online = true;
       updatedAt = DateTime.now();
       lastError = null;
@@ -362,14 +421,36 @@ class ProctorController extends ChangeNotifier {
   }
 
   Future<void> endExam() async {
-    await Api.instance.rpc('nz_session_end', {'p_token': _token, 'p_session_id': sessionId});
+    _endedHere = true;
+    try {
+      await Api.instance.rpc('nz_session_end', {'p_token': _token, 'p_session_id': sessionId});
+    } catch (_) {
+      _endedHere = false;
+      rethrow;
+    }
     await _reload();
   }
 
-  Future<void> decide(String accountId, String decision) async {
+  /// [note] is what the proctor saw; it goes on the record with the decision.
+  Future<void> decide(String accountId, String decision, {String? note}) async {
     await Api.instance.rpc('nz_decide', {
       'p_token': _token, 'p_session_id': sessionId, 'p_account_id': accountId, 'p_decision': decision,
+      if (note != null && note.isNotEmpty) 'p_note': note,
     });
     await _reload();
+  }
+
+  /// Emergency: lets every phone go while the session stays open. Returns how many were released.
+  Future<int> releaseHall(String reason) async {
+    final r = await Api.instance.rpc('nz_session_release_all', {
+      'p_token': _token, 'p_session_id': sessionId, 'p_reason': reason,
+    });
+    await _reload();
+    return ((r as Map)['released'] as num).toInt();
+  }
+
+  Future<SessionSummary> summary() async {
+    final r = await Api.instance.rpc('nz_session_summary', {'p_token': _token, 'p_session_id': sessionId});
+    return SessionSummary.fromJson(Map<String, dynamic>.from(r as Map));
   }
 }

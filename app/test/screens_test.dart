@@ -17,9 +17,11 @@ import 'package:nazaha/core/student_controller.dart';
 import 'package:nazaha/ui/auth/email_code_step.dart';
 import 'package:nazaha/ui/auth/login_screen.dart';
 import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
+import 'package:nazaha/ui/proctor/home_model.dart';
 import 'package:nazaha/ui/proctor/live_view.dart';
 import 'package:nazaha/ui/proctor/no_device_screen.dart';
 import 'package:nazaha/ui/proctor/proctor_home.dart';
+import 'package:nazaha/ui/proctor/proctor_notices.dart';
 import 'package:nazaha/ui/proctor/scan_screen.dart';
 import 'package:nazaha/ui/proctor/session_stages.dart';
 import 'package:nazaha/ui/shared/visibility_screen.dart';
@@ -81,11 +83,24 @@ Future<void> _shot(WidgetTester tester, Widget home, String name, {Size size = c
 }
 
 class _FoundStudent extends ProctorController {
-  _FoundStudent() : super('s1');
+  _FoundStudent({this.state}) : super('s1');
+  final String? state;
   @override
   Future<Map<String, dynamic>> findStudent(String number) async =>
-      {'full_name': 'سارة الطالبة', 'university_number': number, 'faculty': 'كلية الهندسة'};
+      {'full_name': 'سارة الطالبة', 'university_number': number, 'faculty': 'كلية الهندسة', 'state': state};
 }
+
+class _EndedHall extends ProctorController {
+  _EndedHall() : super('s1');
+  @override
+  Future<SessionSummary> summary() async => SessionSummary.fromJson({
+        'session': {'verify_code': 'A1B2C3D4E5F6'},
+        'left_early': 1, 'hall_releases': 0, 'extended_min': 10, 'proctors': ['د. أحمد المراقب'],
+      });
+}
+
+/// iPhone 12 to 14: the narrowest screen the proctor's screens are designed for.
+const _narrow = Size(1170, 2532);
 
 void main() {
   setUpAll(() async {
@@ -149,6 +164,27 @@ void main() {
     await _shot(t, const ProctorHome(), '3_proctor');
   });
 
+  // His exam is due, one hall ended with alerts still open, and the university is in security test mode.
+  testWidgets('proctor home with an exam due', (t) async {
+    SessionStore.instance.current = _session('proctor');
+    final now = DateTime.now();
+    final home = ProctorHomeData.fromJson({
+      'security_test': true,
+      'sessions': const <dynamic>[],
+      'exams': [
+        {'id': 'e1', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104', 'mine': true, 'duration_min': 120,
+         'starts_at': now.add(const Duration(minutes: 20)).toUtc().toIso8601String()},
+        {'id': 'e0', 'course_name': 'ميكانيكا التربة', 'hall_name': 'قاعة 210', 'mine': true, 'duration_min': 60, 'session': 'ended',
+         'starts_at': now.subtract(const Duration(hours: 3)).toUtc().toIso8601String()},
+      ],
+      'ended': [
+        {'id': 's0', 'course_name': 'ميكانيكا التربة', 'hall_name': 'قاعة 210', 'open_alerts': 2,
+         'decide_until': now.add(const Duration(minutes: 12)).toUtc().toIso8601String()},
+      ],
+    });
+    await _shot(t, ProctorHome(initial: home), '3b_proctor_exam_due', size: _narrow);
+  });
+
   testWidgets('locked', (t) async {
     SessionStore.instance.current = _session('student');
     final ends = DateTime.now().add(const Duration(minutes: 84, seconds: 37));
@@ -203,6 +239,45 @@ void main() {
     await _shot(t, Scaffold(body: LiveView(controller: c)), '6_proctor_live');
   });
 
+  // Last minutes of an exam in security test mode, on a narrow phone.
+  testWidgets('proctor live, last minutes', (t) async {
+    SessionStore.instance.current = _session('proctor');
+    final ends = DateTime.now().add(const Duration(minutes: 4, seconds: 20));
+    final c = ProctorController('s1')
+      ..securityTest = true
+      ..session = HallSession.fromJson({
+        'id': 's1', 'status': 'running', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+        'duration_min': 120, 'ends_at': ends.toUtc().toIso8601String(), 'join_code': '468662', 'ble_code': 14925,
+      })
+      ..students = [
+        for (final (id, name, status) in [
+          ('2', 'سارة الطالبة', 'exit_attempt'),
+          ('5', 'عبد الرحمن عبد الله الخطيب', 'offline'),
+          ('3', 'خالد يوسف', 'app_covered'),
+          ('6', 'ليان عمر', 'unseen'),
+          ('7', 'نور حداد', 'violation'),
+          ('1', 'محمد الطالب', 'asleep'),
+          ('8', 'يزن سالم', 'no_device'),
+        ])
+          HallStudent.fromJson({
+            'account_id': id, 'full_name': name, 'university_number': '202211$id', 'status': status, 'violation': status == 'violation',
+          }),
+      ];
+    await _shot(
+      t,
+      Scaffold(
+        body: SafeArea(
+          child: Column(children: [
+            const SecurityTestStrip(),
+            Expanded(child: LiveView(controller: c, onExtend: () {})),
+          ]),
+        ),
+      ),
+      '6b_proctor_live_last_minutes',
+      size: _narrow,
+    );
+  });
+
   ProctorController hall(String status, List<Map<String, dynamic>> students) => ProctorController('s1')
     ..session = HallSession.fromJson({
       'id': 's1', 'status': status, 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
@@ -222,13 +297,54 @@ void main() {
     await _shot(t, RosterScreen(controller: c), '10_roster');
   });
 
+  // Before the start: two phones not ready, and the readiness card with a problem to fix.
+  testWidgets('preparing', (t) async {
+    SessionStore.instance.current = _session('proctor');
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
+    m.setMockMethodCallHandler(permissions, (call) async => call.method == 'checkPermissionStatus' ? 1 : null);
+    addTearDown(() => m.setMockMethodCallHandler(permissions, null));
+    final c = hall('preparing', [
+      {'account_id': '2', 'full_name': 'سارة الطالبة', 'status': 'not_locked'},
+      {'account_id': '3', 'full_name': 'خالد يوسف', 'status': 'screen_opened'},
+      for (var i = 4; i < 40; i++) {'account_id': '$i', 'full_name': 'طالب $i', 'status': 'ready'},
+    ])
+      ..securityTest = true;
+    await _shot(
+      t,
+      Scaffold(
+        appBar: AppBar(title: const Text('مختبر فحص المواد - قاعة 104')),
+        body: SafeArea(
+          child: Column(children: [
+            const SecurityTestStrip(),
+            Expanded(child: PreparingView(controller: c, busy: false, onStart: () {})),
+          ]),
+        ),
+      ),
+      '16_preparing',
+      size: _narrow,
+    );
+  });
+
   testWidgets('ended with undecided alerts', (t) async {
-    final c = hall('ended', [
-      {'account_id': '2', 'full_name': 'سارة الطالبة', 'status': 'finished', 'open_alert': 'screen_opened'},
-      {'account_id': '3', 'full_name': 'خالد يوسف', 'status': 'violation', 'violation': true},
-      {'account_id': '1', 'full_name': 'محمد الطالب', 'status': 'finished'},
-    ]);
-    await _shot(t, Scaffold(body: SafeArea(child: EndedView(controller: c))), '11_ended');
+    SessionStore.instance.current = _session('proctor');
+    final c = _EndedHall()
+      ..session = HallSession.fromJson({
+        'id': 's1', 'status': 'ended', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104', 'duration_min': 120,
+        'ends_at': DateTime.now().subtract(const Duration(minutes: 5)).toUtc().toIso8601String(),
+        'join_code': '468662', 'ble_code': 14925,
+      })
+      ..students = [
+        for (final s in [
+          {'account_id': '2', 'full_name': 'سارة الطالبة', 'status': 'finished', 'open_alert': 'screen_opened'},
+          {'account_id': '3', 'full_name': 'خالد يوسف', 'status': 'violation', 'violation': true},
+          {'account_id': '4', 'full_name': 'ليان عمر', 'status': 'finished', 'excused': true},
+          {'account_id': '5', 'full_name': 'يزن سالم', 'status': 'no_device'},
+          {'account_id': '1', 'full_name': 'محمد الطالب', 'status': 'finished'},
+        ])
+          HallStudent.fromJson(s),
+      ];
+    await _shot(t, Scaffold(body: SafeArea(child: EndedView(controller: c))), '11_ended', size: _narrow);
   });
 
   // Checked in and locked before the exam starts.
@@ -319,12 +435,56 @@ void main() {
     SessionStore.instance.current = _session('proctor');
     t.view.physicalSize = const Size(1179, 2556);
     t.view.devicePixelRatio = 3;
-    await t.pumpWidget(_app(NoDeviceScreen(controller: _FoundStudent())));
+    await t.pumpWidget(_app(NoDeviceScreen(controller: _FoundStudent(state: 'checked_in'))));
     await t.enterText(find.byType(TextField), '2022118');
     await t.tap(find.text('ابحث'));
     await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('جواله معطّل'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/14_no_device.png'));
     await t.pumpWidget(const SizedBox());
+  });
+
+  // The question behind a violation and behind the hall release.
+  testWidgets('reason dialogs', (t) async {
+    Future<void> shot(String name, Future<String?> Function(BuildContext) open) async {
+      t.view.physicalSize = _narrow;
+      t.view.devicePixelRatio = 3;
+      await t.pumpWidget(_app(Scaffold(
+        body: Builder(builder: (context) => TextButton(onPressed: () => open(context), child: const Text('open'))),
+      )));
+      await t.tap(find.text('open'));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/$name.png'));
+      await t.pumpWidget(const SizedBox());
+    }
+
+    await shot(
+      '17_violation_reason',
+      (context) => askReason(
+        context,
+        title: 'تسجيل مخالفة',
+        body: 'المخالفة تروح للعمادة باسم سارة الطالبة. شو شفت؟',
+        choices: LiveView.violationReasons,
+        hint: 'ملاحظة للعمادة (اختياري)',
+        ok: 'تسجيل',
+        danger: true,
+      ),
+    );
+    await shot(
+      '18_hall_release',
+      (context) => askReason(
+        context,
+        title: 'طوارئ: فكّ كل الجوالات',
+        body: 'كل جوالات القاعة بتطلع من وضع الامتحان هلأ. الجلسة بتضل مفتوحة، وإذا كمّل الامتحان بتمسح الطلاب من جديد. السبب بينكتب بالمحضر.',
+        choices: const ['إنذار حريق أو إخلاء', 'حالة صحية', 'خطأ بالقاعة أو المادة'],
+        ok: 'فكّ الجوالات',
+        required: true,
+        danger: true,
+      ),
+    );
   });
 
   testWidgets('device finder', (t) async {

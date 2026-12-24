@@ -5,15 +5,21 @@ import 'package:nazaha/core/proctor_controller.dart';
 import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
 import 'package:nazaha/ui/proctor/live_view.dart';
 import 'package:nazaha/ui/proctor/no_device_screen.dart';
+import 'package:nazaha/ui/proctor/proctor_notices.dart';
 import 'package:nazaha/ui/proctor/scan_screen.dart';
 import 'package:nazaha/ui/widgets.dart';
 
 class _FakeController extends ProctorController {
   _FakeController() : super('s1');
   final noDevice = <String>[];
+  final decisions = <(String, String, String?)>[];
+  String? state;
   @override
   Future<Map<String, dynamic>> findStudent(String number) async =>
-      {'full_name': 'سارة الطالبة', 'university_number': number, 'faculty': 'الهندسة'};
+      {'full_name': 'سارة الطالبة', 'university_number': number, 'faculty': 'الهندسة', 'state': state};
+
+  @override
+  Future<void> decide(String accountId, String decision, {String? note}) async => decisions.add((accountId, decision, note));
 
   @override
   Future<void> markNoDevice(String number, String reason) async => noDevice.add(number);
@@ -112,9 +118,103 @@ void main() {
 
     await t.tap(find.text('ابحث'));
     await t.pump(const Duration(seconds: 1));
+    // No reason is chosen for him: the record says what the proctor picked.
+    await t.tap(find.text('تسجيل'));
+    await t.pump(const Duration(seconds: 1));
+    expect(c.noDevice, isEmpty);
+    await t.tap(find.text('ما معه جوال'));
+    await t.pump();
     await t.tap(find.text('تسجيل'));
     await t.pump(const Duration(seconds: 1));
     expect(c.noDevice, ['2022119']);
     await t.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('turning a scanned student into "no phone" asks first', (t) async {
+    final c = _FakeController()..state = 'checked_in';
+    await _open(t, NoDeviceScreen(controller: c));
+    await t.enterText(find.byType(TextField), '2022118');
+    await t.tap(find.text('ابحث'));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.textContaining('ممسوح بجواله'), findsOneWidget);
+    await t.tap(find.text('جواله معطّل'));
+    await t.pump();
+    await t.tap(find.text('تسجيل'));
+    await t.pump(const Duration(seconds: 1));
+    expect(c.noDevice, isEmpty, reason: 'nothing is saved before the proctor confirms');
+    await t.tap(find.text('حوّله لبدون جوال'));
+    await t.pump(const Duration(seconds: 1));
+    expect(c.noDevice, ['2022118']);
+    await t.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('security test mode is stated on the scan screen', (t) async {
+    final c = _FakeController();
+    await _open(t, ScanLayout(controller: c, camera: const ColoredBox(color: Colors.black)));
+    expect(find.text(SecurityTestStrip.text), findsNothing);
+    c.securityTest = true;
+    await _open(t, ScanLayout(controller: c, camera: const ColoredBox(color: Colors.black)));
+    expect(find.text(SecurityTestStrip.text), findsOneWidget);
+  });
+
+  test('an answer is held back only when it no longer fits the student', () {
+    expect(LiveView.outdated('excuse', 'screen_opened', 'screen_opened'), isFalse);
+    expect(LiveView.outdated('excuse', 'screen_opened', 'asleep'), isTrue, reason: 'a colleague decided meanwhile');
+    expect(LiveView.outdated('violation', 'screen_opened', 'asleep'), isTrue);
+    expect(LiveView.outdated('violation', 'asleep', 'locked'), isFalse, reason: 'seen by eye; the screen state does not matter');
+    expect(LiveView.outdated('release', 'screen_opened', 'asleep'), isFalse);
+  });
+
+  test('how long an alert has waited is said in a few words', () {
+    expect(LiveView.since(const Duration(seconds: 40)), 'من أقل من دقيقة');
+    expect(LiveView.since(const Duration(seconds: -3)), 'من أقل من دقيقة', reason: 'clocks differ by seconds');
+    expect(LiveView.since(const Duration(minutes: 7, seconds: 30)), 'من 7 دقيقة');
+    expect(LiveView.since(const Duration(hours: 2)), 'من أكثر من ساعة');
+  });
+
+  test('a row reads as one sentence', () {
+    final s = HallStudent.fromJson({'account_id': 'a1', 'full_name': 'محمد الطالب', 'seat': 'B7', 'status': 'screen_opened'});
+    expect(LiveView.rowLabel(s), 'محمد الطالب، المقعد B7، فتح جواله');
+  });
+
+  testWidgets('a violation goes out with what the proctor saw', (t) async {
+    final c = _FakeController()
+      ..students = [HallStudent.fromJson({'account_id': 'a1', 'full_name': 'محمد الطالب', 'status': 'asleep'})];
+    await _open(t, Scaffold(body: LiveView(controller: c)));
+    await t.tap(find.text('محمد الطالب'));
+    await t.pump(const Duration(seconds: 1));
+    await t.ensureVisible(find.text('تسجيل مخالفة'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('تسجيل مخالفة'));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('ورقة أو كتابة'));
+    await t.pump();
+    await t.tap(find.text('تسجيل'));
+    await t.pump(const Duration(seconds: 1));
+    expect(c.decisions, [('a1', 'violation', 'ورقة أو كتابة')]);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a hall release needs a reason', (t) async {
+    String? reason = 'unset';
+    await _open(t, Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => reason =
+              await askReason(context, title: 'طوارئ', body: 'نص', choices: const ['إنذار حريق'], ok: 'فكّ الجوالات', required: true),
+          child: const Text('open'),
+        ),
+      ),
+    ));
+    await t.tap(find.text('open'));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('فكّ الجوالات'));
+    await t.pump(const Duration(seconds: 1));
+    expect(reason, 'unset', reason: 'the button does nothing without a reason');
+    await t.tap(find.text('إنذار حريق'));
+    await t.pump();
+    await t.tap(find.text('فكّ الجوالات'));
+    await t.pump(const Duration(seconds: 1));
+    expect(reason, 'إنذار حريق');
   });
 }
