@@ -18,7 +18,17 @@
   .hidden{display:none!important}
   /* Sign-in */
   #login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--surface)}
-  .login-card{width:360px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:32px}
+  .login-card{width:min(400px,calc(100vw - 32px));background:#fff;border:1px solid var(--border);border-radius:12px;padding:32px}
+  .login-title{font-size:20px;line-height:1.4;margin:22px 0 6px;color:var(--ink)}
+  .login-sub{color:var(--muted);margin:0 0 22px;line-height:1.7}
+  .login-main{width:100%;justify-content:center;height:46px;font-size:15px}
+  .login-main:disabled{opacity:.6;cursor:progress}
+  .login-alt{display:block;width:100%;background:none;border:0;padding:8px 0;margin-top:6px;color:var(--navy);font-weight:600;text-align:start;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+  .login-alt:focus-visible,.login-main:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+  .login-note{color:var(--muted);font-size:13px;line-height:1.7;margin:18px 0 0;padding-top:16px;border-top:1px solid var(--border)}
+  .login-demo{margin-top:4px}
+  #login .err:empty{display:none}
+  #login .err{background:#FDECEC;border-radius:8px;padding:10px 12px;margin-top:12px;line-height:1.6}
   .brand{display:flex;align-items:center;gap:8px;color:var(--navy);font-weight:700;font-size:18px}
   .brand svg{width:22px;height:22px}
   /* Layout */
@@ -222,24 +232,27 @@
 <section id="login" class="hidden">
   <form class="login-card" id="loginForm">
     <div class="brand"><svg><use href="#i-shield"/></svg><span>نزاهة</span></div>
-    <p class="muted" style="margin:6px 0 20px">لوحة الجامعة</p>
-    <button type="button" class="btn" style="width:100%;justify-content:center" id="lMs">دخول بحساب Microsoft الجامعي</button>
-    <p class="muted" style="font-size:12px;margin:8px 0 14px;text-align:center">للمدراء ومسؤولي الكليات وصاحب النظام. أو ادخل بكلمة السر:</p>
-    <label for="lInst">رمز الجامعة</label>
-    <input id="lInst" value="hu" autocomplete="organization">
-    <label for="lId">البريد أو الرقم</label>
-    <input id="lId" autocomplete="username" required>
-    <label for="lPw">كلمة المرور</label>
-    <input id="lPw" type="password" autocomplete="current-password" required>
-    <div id="lOtpWrap" class="hidden">
-      <label for="lOtp">رمز التحقق من تطبيق المصادقة</label>
-      <input id="lOtp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+    <h1 class="login-title">الدخول إلى لوحة الجامعة</h1>
+    <p class="login-sub">للمدراء ومسؤولي الكليات. ادخل بنفس حسابك الجامعي، بدون تسجيل جديد.</p>
+    <button type="button" class="btn login-main" id="lMs">الدخول بحساب الجامعة (Microsoft)</button>
+    <button type="button" class="login-alt" id="lPwToggle" aria-expanded="false" aria-controls="lPwBox">جامعتك ما بتستخدم Microsoft؟ ادخل بكلمة المرور</button>
+    <div id="lPwBox" class="hidden">
+      <label for="lInst">رمز الجامعة</label>
+      <input id="lInst" value="hu" autocomplete="organization" dir="ltr">
+      <label for="lId">البريد الجامعي أو الرقم الوظيفي</label>
+      <input id="lId" autocomplete="username" dir="ltr" required>
+      <label for="lPw">كلمة المرور</label>
+      <input id="lPw" type="password" autocomplete="current-password" dir="ltr" required>
+      <div id="lOtpWrap" class="hidden">
+        <label for="lOtp">رمز التحقق من تطبيق المصادقة</label>
+        <input id="lOtp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+      </div>
+      <button class="btn login-main" style="margin-top:16px" id="lBtn">دخول</button>
     </div>
-    <div class="err" id="lErr"></div>
-    <button class="btn" style="width:100%;justify-content:center;margin-top:8px" id="lBtn">دخول</button>
-    <div id="lDemoWrap" class="hidden">
-    <button type="button" class="btn ghost" style="width:100%;justify-content:center;margin-top:10px" id="lDemo">تجربة سريعة: دخول بدون كلمة سر</button>
-    <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">التجربة على بيانات وهمية وللعرض فقط</p>
+    <div class="err" id="lErr" role="alert"></div>
+    <p class="login-note">ما عندك حساب؟ الحسابات بيضيفها مدير النظام في جامعتك، وما في تسجيل من هون.</p>
+    <div id="lDemoWrap" class="hidden login-demo">
+      <button type="button" class="login-alt" id="lDemo">جرّب اللوحة ببيانات وهمية، بدون حساب</button>
     </div>
   </form>
 </section>
@@ -325,6 +338,12 @@ const api = (fn, args={}) => rpc(fn, {p_token: token, ...args});
 const errMsg = e => ERR[e.message] || 'حدث خطأ';
 
 // ===================== Sign-in =====================
+function showPasswordForm(open){
+  $('#lPwBox').classList.toggle('hidden', !open);
+  $('#lPwToggle').setAttribute('aria-expanded', open);
+  if (open) $('#lId').focus();
+}
+$('#lPwToggle').addEventListener('click', () => showPasswordForm($('#lPwBox').classList.contains('hidden')));
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   $('#lBtn').disabled = true; $('#lErr').textContent = '';
