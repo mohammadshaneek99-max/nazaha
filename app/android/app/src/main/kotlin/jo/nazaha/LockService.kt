@@ -197,13 +197,13 @@ class LockService : Service() {
 
     private fun startAsForeground() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "وضع الامتحان", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, Texts.get(this, R.string.nazaha_lock_channel), NotificationManager.IMPORTANCE_LOW))
         val pi = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val n: Notification = Notification.Builder(this, CHANNEL)
-            .setContentTitle("وضع الامتحان مفعّل")
+            .setContentTitle(Texts.get(this, R.string.nazaha_lock_on))
             .setContentText(store.title)
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setOngoing(true)

@@ -52,7 +52,7 @@ object FullLock : Enforcement() {
             "vpn" -> VpnService.prepare(activity)
             "device_admin" -> Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
                 putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, ComponentName(activity, NazahaAdminReceiver::class.java))
-                putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "يمنع حذف تطبيق نزاهة أثناء الامتحان فقط.")
+                putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, Texts.get(activity, R.string.nazaha_admin_explanation))
             }
             "battery" -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg)
             "calls" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)

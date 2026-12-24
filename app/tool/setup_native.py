@@ -38,6 +38,9 @@ VARIANTS = """\
         create("full") { dimension = "distribution" }
     }
 
+    // The language picked in the app's menu can differ from the phone's, so Play must install both.
+    bundle { language { enableSplit = false } }
+
     // The upload key never enters the repository: CI passes it through the environment.
     signingConfigs {
         create("upload") {

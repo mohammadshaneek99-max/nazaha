@@ -2,4 +2,7 @@
 <resources>
     <string name="nazaha_accessibility_label">Nazaha: exam mode</string>
     <string name="nazaha_accessibility_desc">Used only during an exam started by the proctor: if you leave Nazaha for another app, it brings you back at once and records the attempt. It does not read the screen, your messages or any other data, and does not run outside exam time.</string>
+    <string name="nazaha_vpn_session">Nazaha: exam mode</string>
+    <string name="nazaha_admin_disable_warning">Turning this permission off during an exam shows the proctor an alert.</string>
+    <string name="nazaha_admin_explanation">Only prevents removing Nazaha during an exam.</string>
 </resources>

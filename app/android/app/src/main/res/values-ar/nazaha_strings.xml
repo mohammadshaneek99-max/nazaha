@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nazaha_app_name">نزاهة</string>
+    <string name="nazaha_exam_fallback_title">امتحان</string>
+    <string name="nazaha_return_title">ارجع إلى نزاهة الآن</string>
+    <string name="nazaha_return_body">خرجت من التطبيق أثناء الامتحان، وسُجّل خروجك عند المراقب.</string>
+    <string name="nazaha_alerts_channel">تنبيهات الامتحان</string>
+    <string name="nazaha_lock_channel">وضع الامتحان</string>
+    <string name="nazaha_lock_on">وضع الامتحان مفعّل</string>
 </resources>

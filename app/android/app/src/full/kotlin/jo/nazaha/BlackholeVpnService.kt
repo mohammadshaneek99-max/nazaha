@@ -38,7 +38,7 @@ class BlackholeVpnService : VpnService() {
     private fun establish() {
         try {
             tun = Builder()
-                .setSession("نزاهة — وضع الامتحان")
+                .setSession(Texts.get(this, R.string.nazaha_vpn_session))
                 .addAddress("10.111.0.1", 32)
                 .addAddress("fd00:111::1", 128)
                 .addRoute("0.0.0.0", 0)

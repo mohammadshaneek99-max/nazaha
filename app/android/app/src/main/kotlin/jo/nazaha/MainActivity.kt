@@ -40,11 +40,12 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "clear" -> { store.clearAuth(); result.success(null) }
+                    "setLanguage" -> { store.language = call.argument<String>("code"); result.success(null) }
                     "permissions" -> result.success(enforcement.permissions(this))
                     "request" -> { request(call.argument<String>("kind") ?: ""); result.success(true) }
                     "startLock" -> result.success(startLock(
                         (call.argument<Number>("endsAtMs") ?: 0).toLong(),
-                        call.argument<String>("title") ?: "امتحان",
+                        call.argument<String>("title") ?: Texts.get(this, R.string.nazaha_exam_fallback_title),
                         call.argument<String>("sessionId"),
                         call.argument<Int>("bleCode") ?: 0,
                         call.argument<Int>("bleId") ?: 0,
@@ -78,7 +79,7 @@ class MainActivity : FlutterActivity() {
                             quiet = call.argument<Boolean>("quiet") == true, network = call.argument<Boolean>("network") == true)
                         result.success(null)
                     }
-                    "notify" -> { Alerts.notify(this, call.argument<String>("title") ?: "نزاهة", call.argument<String>("body") ?: ""); result.success(null) }
+                    "notify" -> { Alerts.notify(this, call.argument<String>("title") ?: Texts.get(this, R.string.nazaha_app_name), call.argument<String>("body") ?: ""); result.success(null) }
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) {

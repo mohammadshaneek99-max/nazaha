@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nazaha_app_name">Nazaha</string>
+    <string name="nazaha_exam_fallback_title">Exam</string>
+    <string name="nazaha_return_title">Return to Nazaha now</string>
+    <string name="nazaha_return_body">You left the app during the exam, and the proctor has a record of it.</string>
+    <string name="nazaha_alerts_channel">Exam alerts</string>
+    <string name="nazaha_lock_channel">Exam mode</string>
+    <string name="nazaha_lock_on">Exam mode is on</string>
 </resources>

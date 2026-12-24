@@ -9,7 +9,7 @@ import org.json.JSONObject
  * Lock state lives in device-protected storage so the boot receiver can read it
  * before the student unlocks the screen.
  */
-class LockStore(context: Context) {
+class LockStore(private val context: Context) {
     private val prefs: SharedPreferences =
         context.createDeviceProtectedStorageContext().getSharedPreferences("nazaha_lock", Context.MODE_PRIVATE)
 
@@ -22,8 +22,13 @@ class LockStore(context: Context) {
         set(v) = prefs.edit().putLong("endsAtMs", v).apply()
 
     var title: String
-        get() = prefs.getString("title", "امتحان") ?: "امتحان"
+        get() = prefs.getString("title", null) ?: Texts.get(context, R.string.nazaha_exam_fallback_title)
         set(v) = prefs.edit().putString("title", v).apply()
+
+    /** The language picked in the app's menu; null follows the phone. */
+    var language: String?
+        get() = prefs.getString("language", null)
+        set(v) = prefs.edit().putString("language", v).apply()
 
     var sessionId: String?
         get() = prefs.getString("sessionId", null)

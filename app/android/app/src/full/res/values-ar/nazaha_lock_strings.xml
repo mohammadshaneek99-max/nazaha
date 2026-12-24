@@ -2,4 +2,7 @@
 <resources>
     <string name="nazaha_accessibility_label">نزاهة: وضع الامتحان</string>
     <string name="nazaha_accessibility_desc">تُستخدم فقط أثناء الامتحان الذي يبدأه المراقب: إن خرجت من تطبيق نزاهة إلى تطبيق آخر تعيدك إليه فوراً وتسجّل المحاولة. لا تقرأ محتوى الشاشة ولا رسائلك ولا أي بيانات أخرى، ولا تعمل خارج وقت الامتحان.</string>
+    <string name="nazaha_vpn_session">نزاهة: وضع الامتحان</string>
+    <string name="nazaha_admin_disable_warning">إلغاء هذا الإذن أثناء الامتحان يظهر للمراقب كتنبيه.</string>
+    <string name="nazaha_admin_explanation">يمنع حذف تطبيق نزاهة أثناء الامتحان فقط.</string>
 </resources>

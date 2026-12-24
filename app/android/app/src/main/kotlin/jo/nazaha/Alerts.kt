@@ -30,7 +30,7 @@ object Alerts {
     fun studentLeft(c: Context) {
         if (!running(c) || !LockStore(c).isActive()) return
         ring(c, "student_bell")
-        notify(c, "ارجع لنزاهة الآن", "خروجك من التطبيق انسجّل عند المراقب")
+        notify(c, Texts.get(c, R.string.nazaha_return_title), Texts.get(c, R.string.nazaha_return_body))
     }
 
     // Two long pulses for a student's alert, three short ones for a lost connection.
@@ -84,7 +84,7 @@ object Alerts {
     fun notify(c: Context, title: String, body: String) {
         try {
             val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "تنبيهات الامتحان", NotificationManager.IMPORTANCE_HIGH).apply {
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, Texts.get(c, R.string.nazaha_alerts_channel), NotificationManager.IMPORTANCE_HIGH).apply {
                 setSound(null, null) // the bell plays its own sound
                 enableVibration(true)
             })
