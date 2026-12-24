@@ -6,6 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src https://bzzpanwrwcxgjtainpwn.supabase.co https://login.microsoftonline.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>نزاهة — لوحة الجامعة</title>
+<link rel="icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- Vendored qrcode-generator 1.4.4 (MIT): no third-party script runs on the admin page. -->
@@ -17,11 +18,33 @@
   button,input,select,textarea{font-family:inherit;font-size:14px}
   .hidden{display:none!important}
   /* Sign-in */
-  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--surface)}
-  .login-card{width:min(400px,calc(100vw - 32px));background:#fff;border:1px solid var(--border);border-radius:12px;padding:32px}
-  .login-title{font-size:20px;line-height:1.4;margin:22px 0 6px;color:var(--ink)}
-  .login-sub{color:var(--muted);margin:0 0 22px;line-height:1.7}
-  .login-main{width:100%;justify-content:center;height:46px;font-size:15px}
+  #login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  /* The panel's lighting follows the logo's own background, so the picture has no visible edge. */
+  .login-brand{background:radial-gradient(120% 85% at 68% 22%,#0B2C78 0%,#051A4A 46%,#020F2E 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 40px;text-align:center}
+  .login-logo{width:min(240px,46vw);height:auto;-webkit-mask-image:radial-gradient(closest-side,#000 64%,transparent 100%);mask-image:radial-gradient(closest-side,#000 64%,transparent 100%);animation:logo-float 7s ease-in-out infinite}
+  .login-name{font-size:40px;font-weight:700;line-height:1.2;margin-top:4px}
+  .login-tag{font-size:17px;color:#C3D0EE;margin:6px 0 30px}
+  .login-points{list-style:none;margin:0;padding:0;display:grid;gap:12px;text-align:start;color:#DCE5F7;font-size:15px;line-height:1.6}
+  .login-points li{display:flex;gap:10px;align-items:flex-start}
+  .login-points svg{width:18px;height:18px;flex-shrink:0;margin-top:3px;color:#4ADE80}
+  .login-side{display:flex;align-items:center;justify-content:center;padding:40px 24px;background:#fff}
+  @keyframes logo-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  @keyframes login-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.login-logo,.login-card{animation:none!important}}
+  @media (max-width:860px){
+    #login{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+    .login-brand{padding:28px 20px 22px}
+    .login-logo{width:112px}
+    .login-name{font-size:28px;margin-top:0}
+    .login-tag{font-size:15px;margin:2px 0 0}
+    .login-points{display:none}
+    .login-side{align-items:flex-start;padding:28px 20px 40px}
+  }
+  .login-card{width:min(380px,100%);animation:login-in .45s cubic-bezier(.16,1,.3,1) both}
+  .login-title{font-size:26px;line-height:1.35;margin:0 0 8px;color:var(--ink)}
+  .login-sub{color:var(--muted);margin:0 0 26px;line-height:1.75;font-size:15px}
+  .login-main{width:100%;justify-content:center;height:50px;font-size:16px;border-radius:10px;transition:background .15s ease}
+  .login-main:hover:not(:disabled){background:#24386a}
   .login-main:disabled{opacity:.6;cursor:progress}
   .login-alt{display:block;width:100%;background:none;border:0;padding:8px 0;margin-top:6px;color:var(--navy);font-weight:600;text-align:start;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
   .login-alt:focus-visible,.login-main:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
@@ -217,6 +240,7 @@
 <body>
 
 <svg width="0" height="0" style="position:absolute">
+  <symbol id="i-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 10l8-6 8 6v9a1 1 0 01-1 1h-5v-6h-4v6H5a1 1 0 01-1-1z"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.3-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2"/></symbol>
@@ -230,8 +254,18 @@
 
 <!-- ============ Sign-in ============ -->
 <section id="login" class="hidden">
+  <div class="login-brand">
+    <img class="login-logo" src="logo.webp" width="440" height="440" alt="شعار نزاهة: درع وعلامة صح">
+    <div class="login-name">نزاهة</div>
+    <p class="login-tag">امتحانات بلا غش</p>
+    <ul class="login-points">
+      <li><svg><use href="#i-tick"/></svg><span>حالة كل طالب قدام المراقب لحظة بلحظة</span></li>
+      <li><svg><use href="#i-tick"/></svg><span>محضر رسمي لكل جلسة، جاهز للطباعة والتوقيع</span></li>
+      <li><svg><use href="#i-tick"/></svg><span>بيانات كل جامعة معزولة عن غيرها</span></li>
+    </ul>
+  </div>
+  <div class="login-side">
   <form class="login-card" id="loginForm">
-    <div class="brand"><svg><use href="#i-shield"/></svg><span>نزاهة</span></div>
     <h1 class="login-title">الدخول إلى لوحة الجامعة</h1>
     <p class="login-sub">للمدراء ومسؤولي الكليات. ادخل بنفس حسابك الجامعي، بدون تسجيل جديد.</p>
     <button type="button" class="btn login-main" id="lMs">الدخول بحساب الجامعة (Microsoft)</button>
@@ -255,6 +289,7 @@
       <button type="button" class="login-alt" id="lDemo">جرّب اللوحة ببيانات وهمية، بدون حساب</button>
     </div>
   </form>
+  </div>
 </section>
 
 <!-- ============ Console ============ -->
