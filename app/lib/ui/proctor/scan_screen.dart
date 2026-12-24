@@ -9,6 +9,7 @@ import '../../core/api.dart';
 import '../../core/proctor_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'proctor_notices.dart';
 
 /// Checks a queue of students in without a tap: the camera stays open and the last name shows under it.
 class ScanScreen extends StatefulWidget {
@@ -186,6 +187,7 @@ class ScanLayout extends StatelessWidget {
         title: AnimatedBuilder(animation: controller, builder: (_, __) => Text('تم المسح: ${controller.students.length}')),
       ),
       body: Column(children: [
+        if (controller.securityTest) const SecurityTestStrip(),
         Expanded(
           child: Stack(fit: StackFit.expand, children: [
             camera,
@@ -270,7 +272,7 @@ class NewPhoneNotice extends StatelessWidget {
         SizedBox(width: 8),
         Expanded(
           child: Text(
-            'جوال جديد: دخل على حسابه منه قبل أقل من 3 أيام',
+            'جوال جديد: دخل حسابه منه قبل أقل من 3 أيام',
             style: TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600),
           ),
         ),

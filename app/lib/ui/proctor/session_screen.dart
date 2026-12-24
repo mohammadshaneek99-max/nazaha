@@ -14,6 +14,7 @@ import '../widgets.dart';
 import 'hall_scan_screen.dart';
 import 'live_view.dart';
 import 'no_device_screen.dart';
+import 'proctor_notices.dart';
 import 'scan_screen.dart';
 import 'session_stages.dart';
 
@@ -104,7 +105,16 @@ class _SessionScreenState extends State<SessionScreen> {
 
   Future<void> _start() async {
     final n = _c.students.length;
-    final ok = await confirm(context, 'بدء الامتحان', 'سيبدأ الوقت الآن لـ $n طالب، وأي خروج من نزاهة بيتسجّل عندك.', ok: 'ابدأ');
+    final notReady = _c.alertCount;
+    final ok = await confirm(
+      context,
+      'بدء الامتحان',
+      [
+        'يبدأ الوقت الآن لـ $n طالب. أي طالب يفتح جواله يظهر عندك.',
+        if (notReady > 0) 'في $notReady طالب جوالاتهم لسا مش جاهزة. شوفهم من «قائمة الطلاب» قبل ما تبدأ.',
+      ].join('\n\n'),
+      ok: 'ابدأ',
+    );
     if (ok && mounted) await _run(_c.startExam, showProgress: true);
   }
 
@@ -140,9 +150,9 @@ class _SessionScreenState extends State<SessionScreen> {
       context: context,
       builder: (c) => AlertDialog(
         scrollable: true,
-        title: const Text('تسجيل بالرمز اليدوي'),
+        title: const Text('تسجيل بالأرقام'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('اطلب من الطالب الضغط مطولاً على رمز QR ليظهر الرمز.', style: TextStyle(color: Nz.muted, fontSize: 13)),
+          const Text('خلّي الطالب يضغط ضغطة طويلة على الكود بجواله، فيظهر له رمز من 6 أرقام.', style: TextStyle(color: Nz.muted, fontSize: 13)),
           const SizedBox(height: 12),
           TextField(onChanged: (v) => number = v, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الرقم الجامعي')),
           const SizedBox(height: 8),
@@ -165,8 +175,7 @@ class _SessionScreenState extends State<SessionScreen> {
 
   Future<void> _end() async {
     if (_acting) return;
-    // A recorded violation is red too, but it was decided.
-    final open = _c.students.where((s) => s.status != 'violation' && StatusInfo.of(s.status).red).length;
+    final open = _c.undecidedCount;
     final left = ServerClock.remaining(_c.session?.endsAt);
     final early = _c.session?.status == 'running' && left.inMinutes >= 1;
     final ok = await confirm(
@@ -176,7 +185,7 @@ class _SessionScreenState extends State<SessionScreen> {
         if (early) 'ضايل ${left.inMinutes} دقيقة من الوقت.',
         open == 0
             ? 'بينتهي الامتحان لكل الطلاب هلأ وبتوقف المراقبة.'
-            : 'في $open طالب عليهم تنبيه أحمر بدون قرار. إذا أنهيت هلأ، بينكتب بالمحضر «تنبيه بلا قرار».',
+            : 'في $open طالب عليهم تنبيه بدون قرار. بتقدر تقرّر فيهم خلال نص ساعة بعد النهاية، وبعدها بينكتب بالمحضر «تنبيه بلا قرار».',
         'الإنهاء ما بيرجع، وما بتقدر تمدّد بعده.',
       ].join('\n\n'),
       ok: 'إنهاء للكل',
@@ -186,6 +195,25 @@ class _SessionScreenState extends State<SessionScreen> {
     // Ending early is rare and cannot be undone: ask once more.
     if (early && !await confirm(context, 'متأكد؟', 'لسا في وقت. الطلاب كلهم بينفك عنهم وضع الامتحان هلأ.', ok: 'إنهاء نهائي', danger: true)) return;
     if (mounted) await _run(_c.endExam, showProgress: true);
+  }
+
+  /// Emergency: every phone is let go and the session stays open, so the exam can go on by scanning again.
+  Future<void> _releaseHall() async {
+    if (_acting) return;
+    final reason = await askReason(
+      context,
+      title: 'طوارئ: فكّ كل الجوالات',
+      body: 'كل جوالات القاعة بتطلع من وضع الامتحان هلأ. الجلسة بتضل مفتوحة، وإذا كمّل الامتحان بتمسح الطلاب من جديد. السبب بينكتب بالمحضر.',
+      choices: const ['إنذار حريق أو إخلاء', 'حالة صحية', 'خطأ بالقاعة أو المادة'],
+      ok: 'فكّ الجوالات',
+      required: true,
+      danger: true,
+    );
+    if (reason == null || !mounted) return;
+    await _run(() async {
+      final n = await _c.releaseHall(reason);
+      if (mounted) showInfo(context, 'انفكّ وضع الامتحان عن $n جوال. الجلسة لسا مفتوحة.');
+    });
   }
 
   Future<void> _extend() async {
@@ -232,6 +260,7 @@ class _SessionScreenState extends State<SessionScreen> {
           case 'manual': _manual();
           case 'nodevice': _noDevice();
           case 'extend': _extend();
+          case 'release_all': _releaseHall();
           case 'quiet':
             SessionStore.instance.setQuietAlerts(!SessionStore.instance.quietAlerts);
             showInfo(context, SessionStore.instance.quietAlerts ? 'التنبيه صار اهتزاز بس، بدون صوت' : 'التنبيه رجع بالصوت والاهتزاز');
@@ -241,12 +270,13 @@ class _SessionScreenState extends State<SessionScreen> {
       itemBuilder: (_) => [
         if (s.status == 'running') const PopupMenuItem(value: 'scan', child: Text('مسح طالب متأخر')),
         if (_isDemo) const PopupMenuItem(value: 'bots', child: Text('إضافة بوت (تجريبي)')),
-        const PopupMenuItem(value: 'manual', child: Text('تسجيل بالرمز اليدوي')),
-        const PopupMenuItem(value: 'nodevice', child: Text('طالب بلا جهاز')),
+        const PopupMenuItem(value: 'manual', child: Text('الكود ما انمسح؟ سجّله بالأرقام')),
+        const PopupMenuItem(value: 'nodevice', child: Text('طالب بدون جوال')),
         if (s.status == 'running') const PopupMenuItem(value: 'extend', child: Text('تمديد الوقت')),
         CheckedPopupMenuItem(value: 'quiet', checked: SessionStore.instance.quietAlerts, child: const Text('تنبيه بالاهتزاز بس')),
-        PopupMenuItem(enabled: false, child: Text('رمز الانضمام: ${s.joinCode}', style: const TextStyle(color: Nz.muted))),
-        const PopupMenuItem(value: 'end', child: Text('إنهاء الجلسة', style: TextStyle(color: Nz.red))),
+        PopupMenuItem(enabled: false, child: Text('رمز انضمام زميلك: ${s.joinCode}', style: const TextStyle(color: Nz.muted))),
+        if (_c.canReleaseHall) const PopupMenuItem(value: 'release_all', child: Text('طوارئ: فكّ كل الجوالات', style: TextStyle(color: Nz.red))),
+        const PopupMenuItem(value: 'end', child: Text('إنهاء الامتحان', style: TextStyle(color: Nz.red))),
       ],
     );
 
@@ -258,7 +288,7 @@ class _SessionScreenState extends State<SessionScreen> {
       },
       child: Scaffold(
       appBar: AppBar(title: Text(s.title), actions: [
-        if (!_c.online) const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.wifi_off, color: Nz.amber, size: 20, semanticLabel: 'لا يوجد اتصال')),
+        if (!_c.online) const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.wifi_off, color: Nz.amber, size: 20, semanticLabel: 'جوالك بدون اتصال')),
         if (s.status != 'ended') ...[
           IconButton(
             tooltip: 'كاشف الأجهزة',
@@ -269,17 +299,22 @@ class _SessionScreenState extends State<SessionScreen> {
         ],
       ]),
       body: SafeArea(
-        child: switch (s.status) {
-          'running' => Column(children: [
-              Expanded(child: LiveView(controller: _c)),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: SecondaryButton('إنهاء الامتحان', icon: Icons.stop_circle_outlined, color: Nz.red, busy: _busy, onPressed: _end),
-              ),
-            ]),
-          'ended' => EndedView(controller: _c),
-          _ => PreparingView(controller: _c, busy: _busy, onStart: _start),
-        },
+        child: Column(children: [
+          if (_c.securityTest && s.status != 'ended') const SecurityTestStrip(),
+          Expanded(
+            child: switch (s.status) {
+              'running' => Column(children: [
+                  Expanded(child: LiveView(controller: _c, onExtend: _extend)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    child: SecondaryButton('إنهاء الامتحان', icon: Icons.stop_circle_outlined, color: Nz.red, busy: _busy, onPressed: _end),
+                  ),
+                ]),
+              'ended' => EndedView(controller: _c),
+              _ => PreparingView(controller: _c, busy: _busy, onStart: _start),
+            },
+          ),
+        ]),
       ),
       ),
     );
