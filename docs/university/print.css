@@ -1,0 +1,44 @@
+/* Shared by the printable university documents: A4, right-to-left, black on white. */
+@page { size: A4; margin: 16mm 15mm; }
+* { box-sizing: border-box; }
+body {
+  font-family: "IBM Plex Sans Arabic", "Noto Naskh Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+  font-size: 11.5pt; line-height: 1.75; color: #111; background: #fff;
+  max-width: 180mm; margin: 24px auto; padding: 0 16px;
+}
+h1 { font-size: 18pt; margin: 0 0 4px; }
+h2 { font-size: 13.5pt; margin: 22px 0 6px; padding-bottom: 3px; border-bottom: 1.5px solid #111; break-after: avoid; }
+h3 { font-size: 12pt; margin: 14px 0 4px; break-after: avoid; }
+p { margin: 6px 0; }
+ul, ol { margin: 6px 0; padding-inline-start: 22px; }
+li { margin: 2px 0; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 10.5pt; }
+th, td { border: 1px solid #444; padding: 5px 7px; vertical-align: top; text-align: start; }
+th { background: #eee; font-weight: 700; }
+tr { break-inside: avoid; }
+.sub { color: #444; margin: 0 0 12px; }
+.box { border: 1.5px solid #111; padding: 8px 12px; margin: 10px 0; break-inside: avoid; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.fill { display: inline-block; min-width: 46mm; border-bottom: 1px solid #111; }
+.fill.short { min-width: 18mm; }
+.sign { display: flex; gap: 12mm; margin-top: 14mm; }
+.sign div { flex: 1; border-top: 1px solid #111; padding-top: 4px; text-align: center; font-size: 10pt; }
+.foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid #999; font-size: 9.5pt; color: #444; }
+.onepage { font-size: 9.6pt; line-height: 1.5; }
+.onepage h1 { font-size: 15pt; }
+.onepage h2 { font-size: 11pt; margin: 8px 0 3px; }
+.onepage p, .onepage ul, .onepage ol { margin: 3px 0; }
+.onepage li { margin: 0; }
+.onepage table { font-size: 9.2pt; margin: 4px 0; }
+.onepage .foot { margin-top: 8px; font-size: 8.5pt; }
+.newpage { break-before: page; }
+.num { direction: ltr; unicode-bidi: isolate; }
+@media print {
+  body { margin: 0; padding: 0; max-width: none; }
+  a { color: inherit; text-decoration: none; }
+}
+@media (max-width: 480px) {
+  table { font-size: 10pt; }
+  .sign { flex-direction: column; gap: 10mm; }
+}
