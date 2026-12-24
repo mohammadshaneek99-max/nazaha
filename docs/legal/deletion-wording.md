@@ -11,8 +11,8 @@ Text for the app, the privacy policy and the web deletion page. It describes wha
 | Kept by the university | name, university number, faculty, past exams and what was recorded in them (alerts, violations, decisions, appeals, evidence), marked "deleted account" | nothing | name and work email on the university's staff list, disabled |
 | Signing in again | a new, empty account if the university lets students register themselves or lists the student again; otherwise refused. The old record is never reopened and past exams do not appear in the new account | a new account | refused until an administrator adds the person again |
 
-Also true and worth knowing: deletion is refused during a running or open exam; encrypted backups age out
-within 30 days; the counter that limits sign-in code requests (a hash of the address and the IP) expires
+Also true and worth knowing: deletion is refused during a running or open exam; encrypted backups have no fixed
+period today (the retention schedule proposes 30 days); the counter that limits sign-in code requests (a hash of the address and the IP) expires
 within one day; the exam record is erased only by the university.
 
 ## 1. In-app dialog
@@ -53,8 +53,8 @@ Arabic
 > وإذا سجّلت بنفسك ولم تدخل أي امتحان فلا يبقى عنك شيء. أما إذا دخلت امتحاناً فتحتفظ جامعتك بسجلّها الامتحاني:
 > اسمك ورقمك الجامعي وكليتك وامتحاناتك السابقة وما سُجّل فيها من مخالفات وقرارات واعتراضات وأدلة، وعليه علامة
 > «حساب محذوف»، ولا يمكن الدخول به. الدخول مرة أخرى لا يعيد الحساب القديم؛ يُنشأ حساب جديد فارغ إذا كانت جامعتك
-> تسمح بذلك أو أضافتك من جديد. لا يمكن الحذف أثناء امتحان جارٍ. قد تبقى نسخة مشفّرة في النسخ الاحتياطية حتى 30
-> يوماً. لحذف السجل الامتحاني نفسه قدّم طلباً إلى عمادة القبول والتسجيل في جامعتك.
+> تسمح بذلك أو أضافتك من جديد. لا يمكن الحذف أثناء امتحان جارٍ. قد تبقى نسخة مشفّرة في النسخ الاحتياطية إلى أن
+> تُستبدل. لحذف السجل الامتحاني نفسه قدّم طلباً إلى عمادة القبول والتسجيل في جامعتك.
 
 English
 
@@ -65,7 +65,7 @@ English
 > your name, university number, faculty, your past exams and the violations, decisions, appeals and evidence
 > recorded in them, marked "deleted account"; nobody can sign in with it. Signing in again does not bring the
 > old account back; a new, empty account is created if your university allows it or lists you again. An
-> account cannot be deleted during a running exam. An encrypted copy may remain in backups for up to 30 days.
+> account cannot be deleted during a running exam. An encrypted copy may remain in backups until they are replaced.
 > To have the exam record itself erased, send a request to the admissions and registration office of your
 > university.
 
@@ -88,7 +88,7 @@ Arabic
 > السابقة وما سُجّل فيها (مخالفات، قرارات، اعتراضات، أدلة) لأنه سجلها الرسمي حسب تعليمات الامتحانات. يظهر
 > عليه «حساب محذوف» ولا يمكن الدخول به. جامعتك هي التي تحدد مدة حفظه، ولك أن تطلب منها حذفه.
 >
-> **النسخ الاحتياطية:** مشفّرة وتُستبدل خلال 30 يوماً.
+> **النسخ الاحتياطية:** مشفّرة، وقد تبقى فيها نسخة إلى أن تُستبدل.
 
 English
 
@@ -110,10 +110,12 @@ English
 > because it is its official record under the exam instructions. It is marked "deleted account" and cannot be
 > used to sign in. Your university sets how long it is kept, and you may ask it to erase the record.
 >
-> **Backups:** encrypted, and replaced within 30 days.
+> **Backups:** encrypted; a copy may remain in them until they are replaced.
 
 ## Open points before this text ships
 
 - `[support address]` and the 30-day handling time for requests by email are the owner's to confirm.
+- Backups have no fixed period today. Once they are kept for 30 days only, replace "until they are replaced"
+  with "for up to 30 days" (Arabic: «حتى 30 يوماً»).
 - The staff dialog text needs the app to know the role; if one text must serve both, use the student body
   and add the staff sentence after it.
