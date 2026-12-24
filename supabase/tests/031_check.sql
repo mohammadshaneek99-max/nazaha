@@ -47,7 +47,7 @@ begin
     perform public.nz_admin_overview(ta);
     -- demo admin still signs in
     tok := public.nz_demo_admin_login('{}')->>'token';
-    perform public.nz_admin_report(tok, current_date, current_date);
+    perform public.nz_admin_report(tok, (now() at time zone 'Asia/Amman')::date, (now() at time zone 'Asia/Amman')::date);
     -- owner is bound to the first oid
     insert into nazaha.institutions(code, name, email_domain, ms_tenant_ids) values ('own31', 'جامعة المالك', 'own31.test', array[own_ten]);
     insert into nazaha.platform_owners(email, full_name) values ('owner@own31.test', 'مالك');

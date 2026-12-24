@@ -123,9 +123,9 @@ begin
     r := public.nz_admin_find_sessions(ta, null, null, null, false, 1, 1);
     if (r->>'total')::int <> 2 or jsonb_array_length(r->'rows') <> 1
        or r->'rows'->0->>'id' = public.nz_admin_find_sessions(ta, null, null, null, false, 1, 0)->'rows'->0->>'id' then raise exception 'sessions paging: %', r; end if;
-    if (public.nz_admin_find_sessions(ta, current_date - 40, current_date - 10)->>'total')::int <> 0 then raise exception 'sessions range'; end if;
+    if (public.nz_admin_find_sessions(ta, (now() at time zone 'Asia/Amman')::date - 40, (now() at time zone 'Asia/Amman')::date - 10)->>'total')::int <> 0 then raise exception 'sessions range'; end if;
     failed := false;
-    begin perform public.nz_admin_find_sessions(ta, current_date - 400, current_date); exception when others then failed := sqlerrm = 'NZ_BAD_RANGE'; end;
+    begin perform public.nz_admin_find_sessions(ta, (now() at time zone 'Asia/Amman')::date - 400, (now() at time zone 'Asia/Amman')::date); exception when others then failed := sqlerrm = 'NZ_BAD_RANGE'; end;
     if not failed then raise exception 'range over a year accepted'; end if;
     -- The engineering dean sees the engineering session with his students' numbers; the arts one is not his.
     r := public.nz_admin_find_sessions(td, null, null);
@@ -139,9 +139,9 @@ begin
     perform public.nz_admin_upsert_exam(ta2, null, 'فيزياء ثانية', null, 'مدرج الهندسة 1', now() + interval '2 days', 90, null);
     r := public.nz_admin_find_exams(ta);
     if (r->>'total')::int <> 1 or r->'rows'->0->>'id' <> e1::text or r->'rows'->0->>'proctor_name' <> 'مراقب أول' then raise exception 'exams default: %', r; end if;
-    r := public.nz_admin_find_exams(ta, current_date - 60);
+    r := public.nz_admin_find_exams(ta, (now() at time zone 'Asia/Amman')::date - 60);
     if (r->>'total')::int <> 2 or r->'rows'->0->>'id' <> e2::text then raise exception 'exams from a day: %', r; end if;
-    if (public.nz_admin_find_exams(ta, current_date - 60, current_date - 30)->>'total')::int <> 1 then raise exception 'exams to a day'; end if;
+    if (public.nz_admin_find_exams(ta, (now() at time zone 'Asia/Amman')::date - 60, (now() at time zone 'Asia/Amman')::date - 30)->>'total')::int <> 1 then raise exception 'exams to a day'; end if;
     if (public.nz_admin_find_exams(ta, null, null, 'phy101 الهندسه')->>'total')::int <> 1 or (public.nz_admin_find_exams(ta, null, null, 'كيمياء')->>'total')::int <> 0 then raise exception 'exams search'; end if;
     r := public.nz_admin_exam_conflicts(ta, null, 'مدرج الهندسه 1', now() + interval '2 days 1 hour', 60);
     if jsonb_array_length(r->'clashes') <> 1 or r->'clashes'->0->>'id' <> e1::text or r->'similar_halls' <> '["مدرج الهندسة 1"]' then raise exception 'conflicts: %', r; end if;
@@ -215,7 +215,7 @@ begin
     if e->>'actor' <> 'مدير' or e->>'subject' is not null then raise exception 'panel sign-in row: %', e; end if;
     r := public.nz_admin_actions(ta, null, null, 2, 1);
     if jsonb_array_length(r->'rows') <> 2 or (r->>'total')::int < 6 then raise exception 'actions paging: %', r; end if;
-    if (public.nz_admin_actions(ta, current_date - 40, current_date - 10)->>'total')::int <> 0 then raise exception 'actions range'; end if;
+    if (public.nz_admin_actions(ta, (now() at time zone 'Asia/Amman')::date - 40, (now() at time zone 'Asia/Amman')::date - 10)->>'total')::int <> 0 then raise exception 'actions range'; end if;
     -- The engineering dean: the two actions on his faculty's student, nothing on the arts student or on staff.
     r := public.nz_admin_actions(td);
     if (r->>'total')::int <> 2 or (select array_agg(x->>'type' order by x->>'type') from jsonb_array_elements(r->'rows') x) <> array['device_revoked','student_changed']

@@ -10,7 +10,7 @@ begin
     select id into inst from nazaha.institutions where code='demo';
     -- T1 demo panel sign-in
     t_demo := public.nz_demo_admin_login('{}')->>'token';
-    r := public.nz_admin_report(t_demo, current_date-3, current_date);
+    r := public.nz_admin_report(t_demo, (now() at time zone 'Asia/Amman')::date-3, (now() at time zone 'Asia/Amman')::date);
     -- T2 demo admin is read-only
     begin perform public.nz_admin_upsert_staff(t_demo, null, 'x', 'x@x.jo', null, 'proctor'); raise exception 'T2 FAIL';
     exception when others then if sqlerrm <> 'NZ_DEMO_READONLY' then raise exception 'T2 FAIL %', sqlerrm; end if; end;
@@ -31,16 +31,16 @@ begin
     insert into nazaha.accounts(institution_id, role, full_name, email, faculty) values (inst,'dean','عميد العلوم فحص','dean-check@x.jo','كلية فحص ٠٢٥') returning id into dean;
     t_dean := nazaha.issue_login(dean,'{}')->>'token';
     -- T3 refused without 2FA
-    begin perform public.nz_admin_report(t_dean, current_date, current_date); raise exception 'T3 FAIL';
+    begin perform public.nz_admin_report(t_dean, (now() at time zone 'Asia/Amman')::date, (now() at time zone 'Asia/Amman')::date); raise exception 'T3 FAIL';
     exception when others then if sqlerrm <> 'NZ_2FA_REQUIRED' then raise exception 'T3 FAIL %', sqlerrm; end if; end;
     insert into nazaha.admin_totp(account_id, secret, enabled, last_step) values (dean, extensions.gen_random_bytes(20), true, 0);
     update nazaha.auth_sessions set mfa = true where account_id = dean;
     -- T4 report contains only the dean's faculty
-    r := public.nz_admin_report(t_dean, current_date-3, current_date);
+    r := public.nz_admin_report(t_dean, (now() at time zone 'Asia/Amman')::date-3, (now() at time zone 'Asia/Amman')::date);
     if (r->'totals'->>'students')::int <> 2 or (r->'totals'->>'violations')::int <> 1 or jsonb_array_length(r->'by_faculty') <> 1 or r->>'scope' <> 'كلية فحص ٠٢٥'
       then raise exception 'T4 FAIL %', r->'totals'; end if;
     -- T5 sessions list: science session only, with faculty-scoped counts
-    l := public.nz_admin_sessions(t_dean, current_date-3, current_date);
+    l := public.nz_admin_sessions(t_dean, (now() at time zone 'Asia/Amman')::date-3, (now() at time zone 'Asia/Amman')::date);
     if jsonb_array_length(l) <> 1 or (l->0->>'students')::int <> 2 then raise exception 'T5 FAIL %', l; end if;
     -- T6 record: faculty students only; the bots-only session is refused
     r := public.nz_admin_session_detail(t_dean, sid);
@@ -66,7 +66,7 @@ begin
     insert into nazaha.admin_totp(account_id, secret, enabled, last_step) values (dean2, extensions.gen_random_bytes(20), true, 0);
     t_dean2 := nazaha.issue_login(dean2,'{}')->>'token';
     update nazaha.auth_sessions set mfa = true where account_id = dean2;
-    if (public.nz_admin_report(t_dean2, current_date-3, current_date)->'totals'->>'sessions')::int <> 0 then raise exception 'T9 FAIL'; end if;
+    if (public.nz_admin_report(t_dean2, (now() at time zone 'Asia/Amman')::date-3, (now() at time zone 'Asia/Amman')::date)->'totals'->>'sessions')::int <> 0 then raise exception 'T9 FAIL'; end if;
     begin perform public.nz_admin_session_detail(t_dean2, sid); raise exception 'T9b FAIL'; exception when others then if sqlerrm <> 'NZ_NOT_FOUND' then raise exception 'T9b FAIL %', sqlerrm; end if; end;
     -- T10 real admins keep write access
     perform public.nz_admin_upsert_staff(t_adm, null, 'مراقب', 'p@chk.jo', null, 'proctor');
