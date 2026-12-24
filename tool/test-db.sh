@@ -2,11 +2,12 @@
 # Rebuilds the database from supabase/migrations in a scratch database and runs every check in
 # supabase/tests. A migration with a file in supabase/rollback is also rolled back and applied again:
 # the rollback must leave every function as it was before the migration.
-# Connection: the usual PGHOST, PGPORT, PGUSER and PGPASSWORD. KEEP_DB=1 leaves the database behind.
+# Connection: the usual PGHOST, PGPORT, PGUSER and PGPASSWORD. TEST_DB names the scratch database and
+# KEEP_DB=1 leaves it behind for tool/panel-e2e.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-db="nazaha_test_$$"
+db="${TEST_DB:-nazaha_test_$$}"
 tmp=$(mktemp -d)
 export PGOPTIONS="${PGOPTIONS:-} -c client_min_messages=warning"
 run() { psql -X -q -v ON_ERROR_STOP=1 -d "$db" "$@" >/dev/null; }

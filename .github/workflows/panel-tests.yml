@@ -1,0 +1,67 @@
+# Opens the panel in headless Chromium against a database rebuilt from the migration files; nothing is
+# published.
+name: Panel tests
+
+on:
+  push:
+    paths: ['docs/admin/**', 'tool/panel-e2e/**', '.github/workflows/panel-tests.yml']
+  pull_request:
+    paths: ['docs/admin/**', 'tool/panel-e2e/**', '.github/workflows/panel-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: panel-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # Reachable only from this job, and dropped with it.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+    steps:
+      - name: Check out
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright and Chromium
+        run: |
+          pip install -r tool/panel-e2e/requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Script, import and page checks
+        run: python tool/panel-e2e/run.py --shots shots
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: panel-screenshots
+          path: shots
+          retention-days: 7
+          if-no-files-found: ignore
