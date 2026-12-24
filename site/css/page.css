@@ -1,4 +1,4 @@
-/* Plain document pages: support, account deletion, the English privacy policy. */
+/* Plain document pages: support, account deletion, the privacy policy. */
 .doc{background:var(--paper);color:var(--ink);color-scheme:light}
 .doc .top,.doc .foot{color:var(--text);color-scheme:dark}
 .doc ::selection{background:var(--navy);color:#fff}
@@ -14,3 +14,7 @@
 .page .btn{background:var(--navy);color:#fff;margin-top:8px}
 .page .btn:hover{background:#1c2e5c}
 .doc .foot-in{grid-template-columns:auto 1fr}
+.page .scroll{margin-top:14px;overflow-x:auto}
+.page table{width:100%;border-collapse:collapse;font-size:.9375rem;color:var(--ink-2)}
+.page th,.page td{padding:10px 12px;border:1px solid var(--rule);text-align:start;vertical-align:top}
+.page th{background:#e9edf4;color:var(--ink);font-weight:600}
