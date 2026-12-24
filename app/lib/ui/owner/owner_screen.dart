@@ -113,13 +113,17 @@ class _OwnerScreenState extends State<OwnerScreen> {
             ),
           ]),
           const Divider(height: 24),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: AppConfig.demoButton,
-            onChanged: _setDemoButton,
-            title: const Text('زر التجربة بشاشة الدخول'),
-            subtitle: const Text('شغّله وقت مراجعة Apple أو عرض، وطفّيه بعدها. بيتطبّق فوراً على كل الأجهزة.',
-                style: TextStyle(fontSize: 12)),
+          // A list tile paints on the nearest Material, which the card's own background would cover.
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: AppConfig.demoButton,
+              onChanged: _setDemoButton,
+              title: const Text('زر التجربة بشاشة الدخول'),
+              subtitle: const Text('شغّله وقت مراجعة Apple أو عرض، وطفّيه بعدها. بيتطبّق فوراً على كل الأجهزة.',
+                  style: TextStyle(fontSize: 12)),
+            ),
           ),
         ]),
       );
@@ -227,17 +231,20 @@ class _OwnerScreenState extends State<OwnerScreen> {
           const SizedBox(height: 4),
           Text('${i['code']}${i['email_domain'] != null ? ' · ${i['email_domain']}' : ''} · $last',
               style: const TextStyle(color: Nz.muted, fontSize: 12)),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            value: i['security_test'] == true,
-            activeColor: Nz.red,
-            onChanged: (on) => _call('nz_owner_set_security_test', {'p_institution': i['id'], 'p_enabled': on},
-                on ? 'وضع الاختبار الأمني شغّال على ${i['name']}' : 'النظام صارم على ${i['name']}'),
-            title: const Text('وضع الاختبار الأمني'),
-            subtitle: Text(
-                i['security_test'] == true ? 'شغّال: لازم ينطفي قبل أي امتحان حقيقي' : 'مطفي: النظام صارم',
-                style: TextStyle(fontSize: 12, color: i['security_test'] == true ? Nz.red : Nz.muted)),
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: i['security_test'] == true,
+              activeColor: Nz.red,
+              onChanged: (on) => _call('nz_owner_set_security_test', {'p_institution': i['id'], 'p_enabled': on},
+                  on ? 'وضع الاختبار الأمني شغّال على ${i['name']}' : 'النظام صارم على ${i['name']}'),
+              title: const Text('وضع الاختبار الأمني'),
+              subtitle: Text(
+                  i['security_test'] == true ? 'شغّال: لازم ينطفي قبل أي امتحان حقيقي' : 'مطفي: النظام صارم',
+                  style: TextStyle(fontSize: 12, color: i['security_test'] == true ? Nz.red : Nz.muted)),
+            ),
           ),
           const SizedBox(height: 4),
           Wrap(spacing: 16, runSpacing: 6, children: [
