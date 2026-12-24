@@ -50,6 +50,7 @@ jobs:
 
       # A failing screen must not hide the other screenshots.
       - name: Render screenshots
+        id: render
         continue-on-error: true
         run: flutter test --update-goldens test/screens_test.dart
 
@@ -59,6 +60,10 @@ jobs:
           name: screenshots
           path: app/screenshots
           if-no-files-found: error
+
+      - name: Fail when a screen did not render
+        if: steps.render.outcome == 'failure'
+        run: exit 1
 
   publish:
     needs: check
