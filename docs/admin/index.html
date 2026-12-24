@@ -616,11 +616,7 @@ async function studentProfile(id, fromSession=null){
     return `<div class="appeal"><div style="display:flex;gap:8px;align-items:center"><b>${esc(x.course_name||'')}</b><span class="chip ${stt[1]}" style="margin-inline-start:auto">${stt[0]}</span></div>
       <div class="txt">${esc(x.text)}</div>${x.decision_note?`<div class="ev">قرار: ${esc(x.decision_note)}</div>`:''}<div class="ev">${fmtTime(x.created_at)}</div></div>`; }).join('');
   const back = fromSession ? `<button class="btn ghost" onclick="sessionDetail('${fromSession}')">رجوع للجلسة</button>` : page==='students' ? `<button class="btn ghost" onclick="students(lastStudentQuery)">رجوع للطلاب</button>` : `<button class="btn ghost" onclick="go(page)">رجوع</button>`;
-<<<<<<< HEAD
-  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}${deletedChip(a.deleted_at)}`, back) + `
-=======
-  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}`, (me?.account?.role === 'admin' ? `<button class="btn ghost" onclick="setStudentActive('${a.id}', ${!a.active}, ${fromSession ? `'${fromSession}'` : 'null'})">${a.active ? 'إيقاف الطالب' : 'إعادة تفعيل الطالب'}</button>` : '') + back) + `
->>>>>>> panel-batch2
+  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}${deletedChip(a.deleted_at)}`, (me?.account?.role === 'admin' && !a.deleted_at ? `<button class="btn ghost" onclick="setStudentActive('${a.id}', ${!a.active}, ${fromSession ? `'${fromSession}'` : 'null'})">${a.active ? 'إيقاف الطالب' : 'إعادة تفعيل الطالب'}</button>` : '') + back) + `
     <div class="grid2" style="align-items:start">
       <div class="card"><h2>الحساب</h2><dl class="kv">
         <dt>الرقم الجامعي</dt><dd class="num">${esc(a.university_number||'—')}</dd>
