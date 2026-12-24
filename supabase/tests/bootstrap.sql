@@ -29,7 +29,7 @@ insert into nazaha.institutions(code, name) values ('demo', 'جامعة تجري
 \endif
 
 -- 031: its patches match the declarations of nazaha.auth and nz_login as they were laid out on the
--- server (one line); 008 and 013 in this repository lay them out one variable per line.
+-- server (one line); 008 in this repository lays them out one variable per line.
 \if :before_031
 do $$
 declare fix record; def text;
