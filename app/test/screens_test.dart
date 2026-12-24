@@ -25,6 +25,7 @@ import 'package:nazaha/ui/proctor/no_device_screen.dart';
 import 'package:nazaha/ui/proctor/proctor_home.dart';
 import 'package:nazaha/ui/proctor/scan_screen.dart';
 import 'package:nazaha/ui/proctor/session_stages.dart';
+import 'package:nazaha/ui/shared/account_screen.dart';
 import 'package:nazaha/ui/shared/app_menu.dart';
 import 'package:nazaha/ui/shared/visibility_screen.dart';
 import 'package:nazaha/ui/student/locked_screen.dart';
