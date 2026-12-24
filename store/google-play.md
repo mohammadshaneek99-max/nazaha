@@ -1,6 +1,6 @@
 # Google Play Console: نزاهة
 
-> ما انرفع إشي. هذا الملف هو كل اللي بينكتب بـ Play Console، بالترتيب. المصادر والأسباب: تقرير الفريق `google-play.md`.
+> ما انرفع إشي. هذا الملف هو كل اللي بينكتب بـ Play Console، بالترتيب. ترتيب الخطوات وشو لسا واقف: `store/SUBMIT.md`.
 
 ## شو اللي بينرفع
 - نسخة **play**: مراقبة فقط، زي الآيفون. ما فيها إمكانية الوصول ولا VPN ولا منع الحذف ولا رفض المكالمات ولا عدم الإزعاج.
@@ -33,15 +33,16 @@
 بدون الأسرار الأربعة الملف بيطلع باسم `nazaha-play-unsigned` وجوجل بترفضه.
 
 ## 2. الحساب
-- حساب **مؤسسة**: بده رقم D-U-N-S وبيانات مطابقة إله. صفحة جوجل بتحصر شرط التجربة (12 شخص × 14 يوم) بالحسابات الشخصية المنشأة بعد 13-11-2023.
-- النقل لحسابك لاحقاً: الحسابين لازم يكونوا فعّالين، بتبعت طلب نقل برقم عملية التسجيل للحسابين، والرد خلال يومي عمل. المستخدمين والتقييمات بينتقلوا، مجموعات التجربة لا.
+- الرفع على حساب **مؤسسة** (حساب أفران تفاحة). صفحة جوجل بتحصر شرط التجربة المغلقة (12 شخص × 14 يوم) بالحسابات الشخصية المنشأة بعد 13-11-2023، فحساب المؤسسة بينشر مباشرة.
+- اسم المطوّر اللي بيظهر تحت اسم التطبيق على المتجر هو اسم الحساب. إذا الحساب باسم المخبز، الجامعة والمراجع بيشوفوا تطبيق مراقبة امتحانات ناشره مخبز. القرار بـ`SUBMIT.md`.
+- النقل لحساب ثاني لاحقاً ممكن: الحسابين لازم يكونوا فعّالين، بتبعت طلب نقل برقم عملية التسجيل للحسابين. المستخدمين والتقييمات بينتقلوا، مجموعات التجربة لا.
 
 ## 3. إنشاء التطبيق
-Create app ← الاسم: `نزاهة` ← اللغة الافتراضية: العربية ← App ← Free.
+Create app ← الاسم: `نزاهة - مراقبة الامتحانات` ← اللغة الافتراضية: العربية (ar) ← App ← Free. بعدها من Store listing ← Manage translations أضف English (en-US).
 
 ## 4. App content (بالترتيب)
 
-**Privacy policy:** https://mohammadshaneek99-max.github.io/nazaha/privacy.html
+**Privacy policy:** `https://nazaha.unimate.my/privacy.html` (الإنجليزية: `https://nazaha.unimate.my/en/privacy.html`)
 
 **App access:** "All or some functionality is restricted" ← Add instructions (قبل الإرسال شغّل زر التجربة من لوحة المالك وخلّيه شغّال لآخر المراجعة):
 ```
@@ -56,26 +57,33 @@ Real accounts are issued by the university and sign in with the university's Mic
 
 **Content rating:** الفئة Utility/Productivity/Education. كل الأسئلة (عنف، جنس، لغة، مخدرات، مقامرة، تفاعل بين المستخدمين، مشاركة الموقع، مشتريات) **No**. النتيجة المتوقعة Everyone / 3+.
 
-**Target audience:** 18 and over فقط.
+**Target audience:** `16-17` و`18 and over` (بعض طلاب السنة الأولى عمرهم 17). لا تختار أي فئة تحت 13: هاي بتدخّل التطبيق بسياسة العائلات.
 
 **News app:** No. **Government app:** No. **Financial features:** None. **Advertising ID:** No.
 
 **Health apps:** "My app doesn't provide any health features".
 
 **Data safety:**
-- Collects or shares user data: **Yes**. Encrypted in transit: **Yes**. Users can request deletion: **Yes** (بعد ما تنحل الملاحظة 2 تحت).
+- Collects or shares user data: **Yes**. Encrypted in transit: **Yes**.
+- Provides a way to request deletion: **Yes**. Delete account URL: `https://nazaha.unimate.my/delete-account.html`. بالخانة اللي بتسأل شو بيضل: `The university keeps the student's name, university number, university email and past exam records as its official exam record.`
 
-| النوع | بينجمع | بينشارك | إلزامي | الغرض |
-|---|---|---|---|---|
-| Personal info: Name | نعم | لا | نعم | App functionality, Account management |
-| Personal info: Email address (البريد الجامعي) | نعم | لا | نعم | App functionality, Account management |
-| Personal info: User IDs (الرقم الجامعي) | نعم | لا | نعم | App functionality, Account management |
-| App activity: App interactions (أحداث الامتحان: خروج، فتح الشاشة، رفع الجوال، مكالمة، كاميرا) | نعم | لا | نعم | App functionality, Fraud prevention and security |
-| App info and performance: Diagnostics (البطارية، رمز خطأ الدخول) | نعم | لا | نعم | App functionality |
-| Device or other IDs (معرّف داخلي للجهاز، الطراز) | نعم | لا | نعم | App functionality, Fraud prevention and security |
-| Location, Contacts, Photos, Audio, Messages, Files, Web browsing, Installed apps, Financial, Health | لا | | | |
+| النوع بـ Play | شو هو فعلياً | بينجمع | بينشارك | إلزامي | الغرض |
+|---|---|---|---|---|---|
+| Personal info: Name | الاسم من الجامعة أو من حساب مايكروسوفت | نعم | لا | نعم | App functionality, Account management |
+| Personal info: Email address | البريد الجامعي | نعم | لا | نعم | App functionality, Account management |
+| Personal info: User IDs | الرقم الجامعي ورقم الحساب | نعم | لا | نعم | App functionality, Account management |
+| App activity: App interactions | الخروج من التطبيق والرجوع له | نعم | لا | نعم | App functionality, Fraud prevention, security, and compliance |
+| App activity: Other actions | حالة الشاشة، فتح القفل، رفع الجوال، إنه في مكالمة، إنه الكاميرا الخلفية اشتغلت، إعادة التشغيل | نعم | لا | نعم | App functionality, Fraud prevention, security, and compliance |
+| App activity: Other user-generated content | نص الاعتراض، واسم المادة والقاعة ورقم المقعد اللي بيكتبهم المراقب | نعم | لا | لا | App functionality |
+| App info and performance: Diagnostics | نسبة البطارية، ورموز أخطاء الدخول | نعم | لا | نعم | App functionality |
+| Device or other IDs | رقم داخلي للجهاز بيصدره السيرفر، مع الطراز ونسخة النظام | نعم | لا | نعم | App functionality, Fraud prevention, security, and compliance |
+| Location, Contacts, Photos and videos, Audio, Messages, Files and docs, Calendar, Web browsing, Installed apps, Financial info, Health and fitness | | لا | | | |
 
-Supabase مزوّد خدمة، فما بينحسب مشاركة. العذر الطبي بتكتبه الجامعة باللوحة والتطبيق بيعرضه بس، فما بينجمع من الجوال.
+- نفس البيانات المعلنة لأبل (`app-store.md` قسم 5) ونفس `docs/legal/data-map`. فرقين مقصودين:
+  - نتيجة تفتيش الطالب (عدد أجهزة البلوتوث القريبة جداً وقراءة المغناطيسية) ما إلها نوع بقائمة جوجل؛ أقرب نوع إلها `Other actions`، ومذكورة بالسياسة.
+  - العذر الطبي بتكتبه الجامعة من لوحة الويب والتطبيق بيعرضه بس، فما بينجمع من الجوال حسب تعريف جوجل. عند أبل معلن `Health` احتياطاً.
+- اسم التطبيق اللي انفتح وقت الامتحان بينسجّل بس بنسخة full، ومش موجود بنسخة Play، فـ`Installed apps` = لا.
+- Supabase مزوّد خدمة، فما بينحسب مشاركة.
 
 **Foreground service (Special use):**
 - Description: `From the moment the proctor scans the student's QR code at the hall door until the exam ends, the service reports to the proctor whether the exam app is in front, whether the screen is on, the battery level and that the phone is still in the hall (Bluetooth beacon). An ongoing notification "وضع الامتحان مفعّل" is shown the whole time.`
@@ -87,55 +95,84 @@ Supabase مزوّد خدمة، فما بينحسب مشاركة. العذر ال
 
 ## 5. Store listing
 
-**App name (30):** `نزاهة: نزاهة الامتحانات` / EN: `Nazaha: Exam Integrity`
+| الخانة | عربي (ar) | English (en-US) |
+|---|---|---|
+| App name (30) | `نزاهة - مراقبة الامتحانات` | `Nazaha - Exam Monitoring` |
+| Short description (80) | `يعرف المراقب فوراً إذا خرج الطالب من التطبيق أو فتح هاتفه وقت الامتحان.` | `Tells the proctor at once if a student leaves the app or opens the phone.` |
 
-**Short description (80):**
-- AR: `المراقب بيعرف فوراً إذا الطالب طلع من التطبيق أو فتح جواله وقت الامتحان.`
-- EN: `Tells the proctor at once if a student leaves the app or opens the phone.`
-
-**Full description (AR):**
+**Full description (ar):**
 ```
-نزاهة بيساعد الجامعات تحمي الامتحانات الورقية من الغش بالجوال.
+نزاهة يساعد الجامعات على ضبط استخدام الهاتف في الامتحانات الورقية داخل القاعة.
 
-على باب القاعة المراقب بيمسح رمز الطالب. من هاي اللحظة لنهاية الامتحان، نزاهة بيبلّغ المراقب إذا الطالب طلع من التطبيق أو فتح جواله. التطبيق ما بيقفل الجوال وما بيمنع أي إشي: بيراقب وبيبلّغ بس.
+كيف يعمل
+عند باب القاعة يعرض الطالب رمزه، ويمسحه المراقب بهاتفه. من تلك اللحظة حتى نهاية الامتحان يبقى نزاهة مفتوحاً على هاتف الطالب والشاشة مطفأة. إذا خرج الطالب من التطبيق أو فتح هاتفه، يظهر ذلك عند المراقب فوراً.
 
-للمراقب:
-• قائمة حيّة بحالة كل طالب وتنبيه عند أي خروج.
-• كاشف أجهزة البلوتوث القريبة بالقاعة.
-• إنهاء الامتحان لكل الطلاب مرة وحدة.
+نزاهة يراقب ويبلّغ. عند بدء المراقبة يطلب من أندرويد تثبيت شاشته، ويسألك الهاتف أولاً وتستطيع إلغاء التثبيت في أي وقت، ويظهر ذلك عند المراقب. لا يحذف شيئاً ولا يمنع الهاتف من العمل.
 
-للطالب:
-• اعرض رمزك للمراقب، وخلّي نزاهة مفتوح والشاشة مطفية.
-• إشعار ظاهر طول ما المراقبة شغّالة، وشاشة «شو بينشاف وشو لا» قبل أي إذن.
+للمراقب
+• قائمة حيّة بحالة كل طالب، وتنبيه عند أي خروج.
+• كاشف الأجهزة: يعرض أجهزة البلوتوث النشطة القريبة ويساعد على تحديد مكانها.
+• تسجيل الطالب الذي لا يحمل هاتفاً.
+• بعد كل تنبيه القرار للمراقب: عذر أو مخالفة.
 
-شو بينسجّل وقت الامتحان بس: الخروج من التطبيق، فتح الشاشة، نسبة البطارية، رفع الجوال، وإنه في مكالمة أو الكاميرا اشتغلت. بدون أي صورة أو صوت أو رقم أو محتوى من جوالك، وبدون موقعك.
+للطالب
+• شاشة واحدة: اسم المادة والوقت المتبقي.
+• إشعار ظاهر طوال مدة المراقبة، وشاشة توضّح ما يراه المراقب وما لا يراه قبل أي إذن.
+• سجل امتحاناته، وحق الاعتراض على أي مخالفة.
 
-الحسابات بتصدرها الجامعة. الطالب اللي ما بده يستخدم التطبيق بيسلّم جواله للمراقب.
-```
+الخصوصية
+نزاهة لا يقرأ الصور ولا الرسائل ولا أي محتوى على الهاتف، ولا يسجّل صوتاً أو صورة، ولا يحدد الموقع. من المسح حتى نهاية الامتحان فقط يسجّل: الخروج من التطبيق، فتح الهاتف، حالة الشاشة، نسبة البطارية، رفع الهاتف عن الطاولة، وأن مكالمة أُجيبت أو أن الكاميرا الخلفية اشتغلت (بلا رقم ولا صورة).
 
-**Full description (EN):**
-```
-Nazaha helps universities protect paper exams from phone-based cheating.
-
-At the hall door the proctor scans the student's code. From then until the exam ends, Nazaha tells the proctor if the student leaves the app or opens the phone. It does not lock the phone or block anything: it monitors and reports.
-
-For proctors: a live list of every student with alerts, a scanner for nearby Bluetooth devices, and one tap to end the exam.
-
-For students: show your code, keep Nazaha open and the screen off. A notification is visible while monitoring runs, and a "what is seen" screen comes before any permission.
-
-Recorded during the exam only: leaving the app, opening the screen, battery level, lifting the phone, and that a call or the camera was active. No picture, sound, number, content or location. Accounts are issued by the university. A student who prefers not to use the app hands the phone to the proctor.
+الحسابات
+الدخول بحساب الجامعة فقط. لا يوجد تسجيل حساب جديد من التطبيق. الطالب الذي لا يرغب باستخدام التطبيق يسلّم هاتفه للمراقب.
 ```
 
-- **Category:** Education. **Email:** نفس بريد صفحة الخصوصية (تأكد إنه شغّال). **Countries:** الأردن فقط بالبداية.
-- **Graphics:** أيقونة 512×512، صورة 1024×500، وصورتين للشاشة على الأقل. ولا وحدة موجودة بالمستودع لسا.
+**Full description (en-US):**
+```
+Nazaha helps universities keep phones out of in-person, paper exams.
+
+How it works
+At the hall door the student shows a code and the proctor scans it. From that moment until the exam ends, Nazaha stays open on the student's phone with the screen off. If the student leaves the app or opens the phone, the proctor sees it right away.
+
+Nazaha monitors and reports. When monitoring starts it asks Android to pin its screen; the phone asks you first and you can unpin at any time, which the proctor is told. It deletes nothing and does not stop the phone from working.
+
+For proctors
+• A live list with each student's status, and an alert on every exit.
+• Device finder: lists active Bluetooth devices nearby and helps locate them.
+• A way to record a student who has no phone.
+• After each alert the proctor decides: excused or violation.
+
+For students
+• One screen with the course name and the time left.
+• A notification stays visible while monitoring runs, and a screen explains what the proctor can and cannot see before any permission.
+• Their exam record, and the right to appeal a violation.
+
+Privacy
+Nazaha does not read photos, messages or any content on the phone, does not record audio or video, and does not use location. Only from the scan until the exam ends it records: leaving the app, opening the phone, screen state, battery level, the phone being lifted from the desk, and that a call was answered or the back camera came on (never a number or a picture).
+
+Accounts
+Sign-in is with a university account only. There is no sign-up in the app. A student who prefers not to use the app hands the phone to the proctor.
+```
+
+- **Category:** Education. **Tags:** Education. **Countries:** الأردن فقط بالبداية.
+- **Contact details:** Email: نفس بريد صفحة الدعم. Website: `https://nazaha.unimate.my/`.
+- **Graphics** (جاهزة بـ`store/assets/play/`، مرسومة بالكود من أيقونة التطبيق وشاشاته):
+
+| الخانة | الملف |
+|---|---|
+| App icon 512 × 512 | `icon-512.png` |
+| Feature graphic 1024 × 500 | عربي `feature-ar-1024x500.png`، إنجليزي `feature-en-1024x500.png` |
+| Phone screenshots 1080 × 1920 (6 لكل لغة، بالترتيب 1 إلى 6) | `ar/phone/` و`en/phone/` |
+
+  إعادة التوليد: `python3 store/tools/play_graphics.py` و`python3 store/tools/play_screenshots.py <مجلد صور المتجر من فرع screenshots>`. صور `en/phone/` لازم تنعاد بعد ما تخلص ترجمة التطبيق للإنجليزي: اليوم العنوان إنجليزي والشاشة جوّاه عربية.
 
 ## 6. الرفع
 1. Testing ← Internal testing ← Create release ← ارفع `nazaha-play.aab` ← أضف حالك كمختبر وجرّب على جوال حقيقي.
 2. حساب شخصي: Closed testing مع 12 مختبر 14 يوم، بعدها Apply for production. حساب مؤسسة: Production مباشرة.
 3. Production ← Create release ← الأردن ← Send for review.
 
-## لازم تنحل قبل الإرسال
-1. صفحة الخصوصية بتذكر إمكانية الوصول والـ VPN كميزات أندرويد. لازم تقول إنها بس بالنسخة اللي بتوزّعها الجامعة.
-2. جوجل بتطلب رابط ويب لطلب حذف الحساب، وإنه البيانات المرتبطة تنحذف أو ينذكر شو بيضل. ما في صفحة، والحذف الحالي بيخلّي الاسم والرقم والبريد.
-3. سياسة جوجل لتطبيقات المراقبة بتسمح بس بمراقبة الأهل والمؤسسات. نزاهة بيبعت حالة جوال الطالب للمراقب، فممكن المراجع يسأل. الجواب الصادق: الطالب نفسه بيشغّله، بإشعار ظاهر، لوقت الامتحان بس، وبقرار الجامعة.
-4. الصور والفيديو.
+## بيضل مفتوح قبل الإرسال
+1. سياسة جوجل لتطبيقات المراقبة بتسمح بس بمراقبة الأهل والمؤسسات. نزاهة بيبعت حالة جوال الطالب للمراقب، فممكن المراجع يسأل. الجواب الصادق: الطالب نفسه بيشغّله، بإشعار ظاهر طول الوقت، لوقت الامتحان بس، وبقرار الجامعة.
+2. حذف الحساب: الصفحة موجودة ومكتوب فيها شو بيضل، بس الدخول بحساب الجامعة بعد الحذف بيرجّع الحساب. نفس النقطة المفتوحة عند أبل.
+3. فيديو خدمة الخلفية (دقيقة، غير مدرج على يوتيوب).
+4. الباقي والترتيب: `store/SUBMIT.md`.
