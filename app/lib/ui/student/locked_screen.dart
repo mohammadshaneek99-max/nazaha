@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
 import '../../core/student_controller.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'student_words.dart';
@@ -47,9 +48,9 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
       await c.requestPowerOff(true);
       return;
     }
-    final ok = await confirm(context, 'طلب إطفاء الجوال',
-        'يصل طلبك إلى المراقب. لا تطفئ الجوال قبل موافقته، وإلا ظهر عنده أنه انطفأ دون طلب.\nإذا شغّلته قبل نهاية الامتحان فافتح نزاهة فوراً.',
-        ok: 'إرسال الطلب');
+    final ok = await confirm(context, tr.powerRequest,
+        tr.powerRequestBody,
+        ok: tr.powerRequestSend);
     if (ok) await c.requestPowerOff(false);
   }
 
@@ -64,7 +65,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
     final acc = SessionStore.instance.current?.account;
     final approved = c.session?.powerApproved == true;
     final endsAt = c.lockEndsAt;
-    final endsText = endsAt == null || waiting ? null : 'ينتهي الساعة ${clockTime(endsAt)}';
+    final endsText = endsAt == null || waiting ? null : tr.lockEndsAt(clockTime(endsAt));
 
     return PopScope(
       canPop: false,
@@ -88,7 +89,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                   Row(children: [
                     const NzLogo(size: 30),
                     const SizedBox(width: 10),
-                    const Text('نزاهة', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                    Text(tr.appName, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
                     const Spacer(),
                     _Chip(online: c.online),
                   ]),
@@ -98,7 +99,7 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                       style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700, height: 1.3)),
                   if (totalMin > 0) ...[
                     const SizedBox(height: 6),
-                    Text('مدة الامتحان ${minutesLabel(totalMin)}',
+                    Text(tr.lockExamLength(minutesLabel(totalMin)),
                         style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 14)),
                   ],
                   const SizedBox(height: 34),
@@ -132,9 +133,9 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                   const SizedBox(height: 30),
                   Text(
                       c.native.enforced
-                          ? 'أطفئ الشاشة الآن من الزر الجانبي، وأبقِها مطفأة حتى نهاية الامتحان.\nأي فتح للجوال يظهر فوراً عند المراقب.'
+                          ? tr.lockScreenOffNow
                           // Readable only once he is back inside the app.
-                          : 'خروجك من نزاهة ظهر عند المراقب. ابقَ هنا وأطفئ الشاشة.',
+                          : tr.lockExitSeen,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           color: c.native.enforced ? Colors.white.withValues(alpha: 0.85) : StudentInk.amberOnDark,
@@ -148,21 +149,21 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
                   const _EarlyFinishNote(),
                   const Spacer(flex: 3),
                   if (approved)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
-                      child: Text('وافق المراقب. يمكنك إطفاء جوالك الآن',
-                          textAlign: TextAlign.center, style: TextStyle(color: Nz.green, fontWeight: FontWeight.w600)),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text(tr.powerApproved,
+                          textAlign: TextAlign.center, style: const TextStyle(color: Nz.green, fontWeight: FontWeight.w600)),
                     )
                   else if (c.powerRequested)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
-                      child: Text('بانتظار موافقة المراقب…',
-                          style: TextStyle(color: StudentInk.amberOnDark, fontWeight: FontWeight.w600)),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text(tr.powerWaiting,
+                          style: const TextStyle(color: StudentInk.amberOnDark, fontWeight: FontWeight.w600)),
                     ),
                   if (!approved)
                     TextButton(
                       onPressed: _power,
-                      child: Text(c.powerRequested ? 'إلغاء طلب الإطفاء' : 'طلب إطفاء الجوال',
+                      child: Text(c.powerRequested ? tr.powerRequestCancel : tr.powerRequest,
                           style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
                     ),
                   Text('${acc?.fullName ?? ''}${acc?.number != null ? ' · ${acc!.number}' : ''}',
@@ -207,15 +208,15 @@ class _RingText extends StatelessWidget {
     final faint = Colors.white.withValues(alpha: 0.6);
     return Semantics(
       // One spoken line in whole minutes: the digits change every second.
-      label: waiting ? 'بانتظار بدء الامتحان' : 'الوقت المتبقي ${minutesLabel(left.inMinutes)}',
+      label: waiting ? tr.studentWaitingStart : tr.lockTimeLeftSpoken(minutesLabel(left.inMinutes)),
       excludeSemantics: true,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.verified_user_rounded, color: Nz.green, size: 30),
         const SizedBox(height: 8),
         if (waiting) ...[
-          const Text('بانتظار البدء', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700, height: 1.2)),
+          Text(tr.lockWaitingToStart, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700, height: 1.2)),
           const SizedBox(height: 8),
-          Text('يبدأ العدّاد عندما يبدأ المراقب الامتحان', style: TextStyle(color: faint, fontSize: 12.5)),
+          Text(tr.lockTimerStarts, style: TextStyle(color: faint, fontSize: 12.5)),
         ] else ...[
           Text(ServerClock.format(left),
               textDirection: TextDirection.ltr,
@@ -226,7 +227,7 @@ class _RingText extends StatelessWidget {
                   height: 1.05,
                   fontFeatures: [FontFeature.tabularFigures()])),
           const SizedBox(height: 6),
-          Text('الوقت المتبقي', style: TextStyle(color: faint, fontSize: 13)),
+          Text(tr.lockTimeLeft, style: TextStyle(color: faint, fontSize: 13)),
         ],
       ]),
     );
@@ -250,7 +251,7 @@ class _EarlyFinishNote extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'أنهيت قبل الوقت؟ سلّم ورقتك واطلب من المراقب إخراجك من الامتحان، ثم افتح جوالك. فتحه قبل ذلك يظهر تنبيهاً عند المراقب.',
+              tr.lockFinishedEarly,
               style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13.5, height: 1.6),
             ),
           ),
@@ -274,7 +275,7 @@ class _Chip extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.circle, size: 7, color: color),
         const SizedBox(width: 6),
-        Text(online ? 'متصل' : 'بلا إنترنت', style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(online ? tr.online : tr.offline, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
       ]),
     );
   }

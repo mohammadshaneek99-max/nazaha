@@ -4,6 +4,7 @@ import '../../core/ble.dart';
 import '../../core/device_kind.dart';
 import '../../core/device_radar.dart';
 import '../../core/proctor_controller.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'presence_label.dart';
@@ -32,11 +33,11 @@ class ScanHealthNotice extends StatelessWidget {
 
   static String? message(ScanHealth health) => switch (health) {
         ScanHealth.running || ScanHealth.starting => null,
-        ScanHealth.radioOff => 'الاتصال بالأجهزة القريبة مطفي بجوالك. شغّله وبيرجع الفحص لحاله.',
-        ScanHealth.noPermission => 'في إذن ناقص. افتح إعدادات الجوال، ادخل على نزاهة، وفعّل كل الأذونات.',
-        ScanHealth.locationOff => 'خدمة الموقع مطفية بجوالك. شغّلها وبيرجع الفحص لحاله.',
-        ScanHealth.unsupported => 'هالجوال ما بيدعم الفحص. استعمل جوال ثاني.',
-        ScanHealth.failed => 'صار خلل بالفحص، وبنحاول نشغّله من جديد.',
+        ScanHealth.radioOff => tr.scanRadioOff,
+        ScanHealth.noPermission => tr.scanNoPermission,
+        ScanHealth.locationOff => tr.scanLocationOff,
+        ScanHealth.unsupported => tr.scanUnsupported,
+        ScanHealth.failed => tr.scanFailed,
       };
 
   @override
@@ -52,7 +53,7 @@ class ScanHealthNotice extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('الفحص واقف', style: TextStyle(color: Nz.red, fontWeight: FontWeight.w800, fontSize: 16)),
+              Text(tr.scanStopped, style: const TextStyle(color: Nz.red, fontWeight: FontWeight.w800, fontSize: 16)),
               const SizedBox(height: 4),
               Text(text, style: const TextStyle(fontSize: 13.5, height: 1.45)),
             ]),
@@ -84,7 +85,7 @@ class KnownStudents extends StatelessWidget {
             shape: const Border(),
             leading: const Icon(Icons.verified_user_rounded, color: Nz.green),
             title: Text(
-              'طلاب نزاهة حواليك: ${heard.length}',
+              tr.hallStudentsAround(heard.length),
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),
             children: [
@@ -92,7 +93,7 @@ class KnownStudents extends StatelessWidget {
                 ListTile(
                   dense: true,
                   title: Text(s.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: s.seat == null ? null : Text('المقعد ${s.seat}'),
+                  subtitle: s.seat == null ? null : Text(tr.seatNumber(s.seat!)),
                   trailing: PresenceLabel(presence, s.bleId),
                 ),
             ],
@@ -124,19 +125,19 @@ class DeviceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = device;
     final color = d.isTouching ? Nz.red : (d.isClose ? Nz.amber : Nz.muted);
-    final icon = switch (DeviceKind.icon(d.kind)) {
-      'earbuds' => Icons.headphones_rounded,
-      'speaker' => Icons.speaker_rounded,
-      'watch' => Icons.watch_rounded,
-      'laptop' => Icons.laptop_mac_rounded,
-      'tablet' => Icons.tablet_mac_rounded,
-      'tv' => Icons.tv_rounded,
-      'phone' => Icons.smartphone_rounded,
-      _ => Icons.devices_other_rounded,
+    final icon = switch (d.shape) {
+      DeviceShape.earbuds => Icons.headphones_rounded,
+      DeviceShape.speaker => Icons.speaker_rounded,
+      DeviceShape.watch => Icons.watch_rounded,
+      DeviceShape.laptop => Icons.laptop_mac_rounded,
+      DeviceShape.tablet => Icons.tablet_mac_rounded,
+      DeviceShape.tv => Icons.tv_rounded,
+      DeviceShape.phone => Icons.smartphone_rounded,
+      DeviceShape.other => Icons.devices_other_rounded,
     };
     return NzCard(
       onTap: onTrack,
-      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 12, 14, 12),
       child: Row(children: [
         Container(
           width: 42, height: 42, alignment: Alignment.center,
@@ -165,9 +166,9 @@ class DeviceTile extends StatelessWidget {
           icon: const Icon(Icons.more_vert, size: 20, color: Nz.gray),
           color: Colors.white,
           onSelected: (v) => v == 'track' ? onTrack() : onIgnore(),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'track', child: Text('تتبّع الجهاز')),
-            PopupMenuItem(value: 'ignore', child: Text('تجاهل (جهازي أو جهاز القاعة)')),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: 'track', child: Text(tr.trackDevice)),
+            PopupMenuItem(value: 'ignore', child: Text(tr.ignoreDevice)),
           ],
         ),
       ]),

@@ -5,6 +5,7 @@ import '../../core/app_flow.dart';
 import '../../core/device_meta.dart';
 import '../../core/lock_bridge.dart';
 import '../../core/session_store.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -35,7 +36,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
 
   Future<void> _submit() async {
     if (_pw.text != _pw2.text) {
-      showInfo(context, 'كلمتا المرور غير متطابقتين');
+      showInfo(context, tr.activateMismatch);
       return;
     }
     setState(() => _busy = true);
@@ -62,29 +63,29 @@ class _ActivateScreenState extends State<ActivateScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('تفعيل الحساب')),
+      appBar: AppBar(title: Text(tr.activateTitle)),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: [
-          const Text('مرة واحدة فقط', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+          Text(tr.activateOnce, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          const Text('أدخل رقمك الجامعي ورمز التفعيل الذي زوّدتك به الجامعة، ثم اختر كلمة مرور لنزاهة. لا تستعمل كلمة مرور الجامعة.',
-              style: TextStyle(color: Nz.muted, height: 1.5)),
+          Text(tr.activateIntro,
+              style: const TextStyle(color: Nz.muted, height: 1.5)),
           const SizedBox(height: 24),
-          TextField(controller: _num, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الرقم الجامعي')),
+          TextField(controller: _num, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr.universityNumber)),
           const SizedBox(height: 12),
           TextField(
             controller: _code,
             autocorrect: false,
             textCapitalization: TextCapitalization.characters,
             textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(labelText: 'رمز التفعيل', helperText: '10 أحرف وأرقام، بيشتغل مرة واحدة'),
+            decoration: InputDecoration(labelText: tr.activateCode, helperText: tr.activateCodeHelp),
           ),
           const SizedBox(height: 12),
-          TextField(controller: _pw, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة مرور نزاهة (8 أحرف على الأقل)')),
+          TextField(controller: _pw, obscureText: true, decoration: InputDecoration(labelText: tr.activatePassword)),
           const SizedBox(height: 12),
-          TextField(controller: _pw2, obscureText: true, decoration: const InputDecoration(labelText: 'تأكيد كلمة المرور')),
+          TextField(controller: _pw2, obscureText: true, decoration: InputDecoration(labelText: tr.activateConfirmPassword)),
           const SizedBox(height: 24),
-          PrimaryButton('تفعيل', busy: _busy, onPressed: _submit),
+          PrimaryButton(tr.activate, busy: _busy, onPressed: _submit),
         ]),
       ),
     );

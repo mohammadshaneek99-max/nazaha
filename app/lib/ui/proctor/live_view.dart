@@ -7,6 +7,7 @@ import '../../core/api.dart';
 import '../../core/proctor_controller.dart';
 import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'presence_label.dart';
@@ -23,13 +24,13 @@ class LiveView extends StatefulWidget {
   const LiveView({super.key, required this.controller, this.onExtend});
 
   /// What the proctor saw, offered as one tap when he records a violation.
-  static const violationReasons = ['ماسك جواله', 'فتح جواله', 'معه جهاز ثاني', 'ورقة أو كتابة'];
+  static List<String> get violationReasons => [tr.violationHolding, tr.violationOpened, tr.violationDevice, tr.violationPaper];
 
   /// How long an alert has been waiting, in words short enough for the sheet.
   static String since(Duration d) {
-    if (d.inSeconds < 60) return 'من أقل من دقيقة';
-    if (d.inMinutes < 60) return 'من ${d.inMinutes} دقيقة';
-    return 'من أكثر من ساعة';
+    if (d.inSeconds < 60) return tr.sinceUnderMinute;
+    if (d.inMinutes < 60) return tr.sinceMinutes(d.inMinutes);
+    return tr.sinceOverHour;
   }
 
   /// Whether an answer chosen for a student seen as [seen] no longer fits what he is [now]: a colleague
@@ -43,9 +44,9 @@ class LiveView extends StatefulWidget {
   /// One sentence for the screen reader: who, where, and what is going on.
   static String rowLabel(HallStudent s) => [
         s.fullName,
-        if (s.seat != null) 'المقعد ${s.seat}',
+        if (s.seat != null) tr.seatNumber(s.seat!),
         StatusInfo.of(s.status).label,
-      ].join('، ');
+      ].join(tr.listSeparator);
   @override
   State<LiveView> createState() => _LiveViewState();
 }
@@ -111,7 +112,7 @@ class _LiveViewState extends State<LiveView> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(s.fullName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            Text([if (s.seat != null) 'المقعد ${s.seat}', s.number ?? ''].where((e) => e.isNotEmpty).join(' · '),
+            Text([if (s.seat != null) tr.seatNumber(s.seat!), s.number ?? ''].where((e) => e.isNotEmpty).join(' · '),
                 style: const TextStyle(color: Nz.muted)),
             const SizedBox(height: 10),
             // Only this line follows the server; buttons that moved under the finger would be mis-tapped.
@@ -133,9 +134,9 @@ class _LiveViewState extends State<LiveView> {
                     ),
                   ]),
                   if (latest.excused)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Text('انقبل له عذر قبل هيك بهالامتحان', style: TextStyle(color: Nz.muted, fontSize: 13)),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(tr.excuseAlreadyAccepted, style: const TextStyle(color: Nz.muted, fontSize: 13)),
                     ),
                 ]);
               },
@@ -154,33 +155,33 @@ class _LiveViewState extends State<LiveView> {
             if (s.newPhone) ...[const SizedBox(height: 10), const NewPhoneNotice()],
             const SizedBox(height: 20),
             if (check) ...[
-              PrimaryButton('مرّيت عليه، كله تمام', icon: Icons.check_rounded, onPressed: () => Navigator.pop(c, 'checked')),
+              PrimaryButton(tr.checkedAllFine, icon: Icons.check_rounded, onPressed: () => Navigator.pop(c, 'checked')),
               const SizedBox(height: 8),
             ],
             if (isPower) ...[
-              PrimaryButton('موافق، يطفي جواله', onPressed: () => Navigator.pop(c, 'approve_power')),
+              PrimaryButton(tr.powerApprove, onPressed: () => Navigator.pop(c, 'approve_power')),
               const SizedBox(height: 8),
-              SecondaryButton('رفض', onPressed: () => Navigator.pop(c, 'deny_power')),
+              SecondaryButton(tr.powerRefuse, onPressed: () => Navigator.pop(c, 'deny_power')),
               const SizedBox(height: 8),
             ] else if (actionable) ...[
-              PrimaryButton('قبول العذر', onPressed: () => Navigator.pop(c, 'excuse')),
+              PrimaryButton(tr.acceptExcuse, onPressed: () => Navigator.pop(c, 'excuse')),
               const SizedBox(height: 8),
-              SecondaryButton('رجّع جواله لوضع الامتحان', onPressed: () => Navigator.pop(c, 'reactivate')),
+              SecondaryButton(tr.reactivatePhone, onPressed: () => Navigator.pop(c, 'reactivate')),
               const SizedBox(height: 8),
             ],
             if (s.status == 'violation')
-              SecondaryButton('إلغاء المخالفة', onPressed: () => Navigator.pop(c, 'clear_violation'))
+              SecondaryButton(tr.cancelViolation, onPressed: () => Navigator.pop(c, 'clear_violation'))
             else if (!isPower)
-              SecondaryButton('تسجيل مخالفة', color: Nz.red, onPressed: () => Navigator.pop(c, 'violation')),
+              SecondaryButton(tr.recordViolation, color: Nz.red, onPressed: () => Navigator.pop(c, 'violation')),
             if (s.status != 'finished' && s.status != 'no_device') ...[
               const SizedBox(height: 8),
-              SecondaryButton('سلّم ورقته وطلع', icon: Icons.logout_rounded, onPressed: () => Navigator.pop(c, 'release')),
+              SecondaryButton(tr.handedInAndLeft, icon: Icons.logout_rounded, onPressed: () => Navigator.pop(c, 'release')),
             ],
             if (s.status != 'finished') ...[
               const SizedBox(height: 4),
               Wrap(alignment: WrapAlignment.center, children: [
-                TextButton(onPressed: () => Navigator.pop(c, 'seat'), child: const Text('رقم المقعد')),
-                TextButton(onPressed: () => Navigator.pop(c, 'sweep'), child: const Text('افحصه بجوالك')),
+                TextButton(onPressed: () => Navigator.pop(c, 'seat'), child: Text(tr.seatNumberTitle)),
+                TextButton(onPressed: () => Navigator.pop(c, 'sweep'), child: Text(tr.sweepWithPhone)),
               ]),
             ],
           ]),
@@ -197,23 +198,23 @@ class _LiveViewState extends State<LiveView> {
     }
     String? note;
     if (decision == 'release') {
-      final ok = await confirm(context, 'سلّم ورقته', 'يتوقف وضع الامتحان على جوال ${s.fullName} الآن ويطلع من الامتحان.', ok: 'سلّم');
+      final ok = await confirm(context, tr.handedIn, tr.handedInBody(s.fullName), ok: tr.handedInConfirm);
       if (!ok) return;
     } else if (decision == 'violation') {
       note = await askReason(
         context,
-        title: 'تسجيل مخالفة',
-        body: 'المخالفة تروح للعمادة باسم ${s.fullName}. شو شفت؟',
+        title: tr.recordViolation,
+        body: tr.violationBody(s.fullName),
         choices: LiveView.violationReasons,
-        hint: 'ملاحظة للعمادة (اختياري)',
-        ok: 'تسجيل',
+        hint: tr.violationNoteHint,
+        ok: tr.recordAction,
         danger: true,
       );
       if (note == null) return;
     }
     if (!mounted) return;
     if (LiveView.outdated(decision, s.status, _latest(s).status)) {
-      showInfo(context, 'تغيّرت حالة ${s.fullName}. افتح اسمه مرة ثانية وقرّر.');
+      showInfo(context, tr.statusChanged(s.fullName));
       return;
     }
     await _send(s, decision, note: note);
@@ -233,7 +234,7 @@ class _LiveViewState extends State<LiveView> {
   /// A student who hands in early leaves without an alert: one tap on his row, one to confirm.
   Future<void> _handIn(HallStudent s) async {
     if (_saving.contains(s.accountId)) return;
-    final ok = await confirm(context, 'سلّم ورقته', 'يتوقف وضع الامتحان على جوال ${s.fullName} الآن ويطلع من الامتحان.', ok: 'سلّم');
+    final ok = await confirm(context, tr.handedIn, tr.handedInBody(s.fullName), ok: tr.handedInConfirm);
     if (ok && mounted) await _send(s, 'release');
   }
 
@@ -247,11 +248,11 @@ class _LiveViewState extends State<LiveView> {
     final seat = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('رقم المقعد'),
+        title: Text(tr.seatNumberTitle),
         content: TextFormField(initialValue: text, onChanged: (v) => text = v, autofocus: true, textAlign: TextAlign.center),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, text.trim()), child: const Text('حفظ')),
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(tr.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, text.trim()), child: Text(tr.save)),
         ],
       ),
     );
@@ -279,16 +280,16 @@ class _LiveViewState extends State<LiveView> {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(ServerClock.format(left),
-                semanticsLabel: 'باقي ${left.inMinutes} دقيقة',
+                semanticsLabel: tr.minutesLeftSpoken(left.inMinutes),
                 textDirection: TextDirection.ltr,
                 style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w700, color: Nz.navy, fontFeatures: [FontFeature.tabularFigures()])),
           ),
           Text(
             [
-              '${c.students.length} طالب',
-              if (alerts > 0) '$alerts تنبيه',
-              if (checks > 0) '$checks للمتابعة',
-              if (c.violationCount > 0) '${c.violationCount} مخالفة',
+              tr.countStudents(c.students.length),
+              if (alerts > 0) tr.countAlerts(alerts),
+              if (checks > 0) tr.countToCheck(checks),
+              if (c.violationCount > 0) tr.countViolations(c.violationCount),
             ].join(' · '),
             style: TextStyle(color: alerts > 0 ? Nz.red : Nz.muted, fontSize: 15, fontWeight: alerts > 0 ? FontWeight.w600 : FontWeight.w400),
           ),
@@ -299,8 +300,8 @@ class _LiveViewState extends State<LiveView> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
           child: NoticeCard(
             c.online
-                ? 'السيرفر لا يرد. القائمة قديمة منذ ${DateTime.now().difference(c.updatedAt!).inSeconds} ثانية. راقب القاعة بنفسك.'
-                : 'جوالك بدون اتصال. القائمة قديمة منذ ${DateTime.now().difference(c.updatedAt!).inSeconds} ثانية. راقب القاعة بنفسك وتأكد من الإنترنت.',
+                ? tr.listStaleServer(DateTime.now().difference(c.updatedAt!).inSeconds)
+                : tr.listStaleOffline(DateTime.now().difference(c.updatedAt!).inSeconds),
             icon: Icons.wifi_off,
           ),
         ),
@@ -308,9 +309,9 @@ class _LiveViewState extends State<LiveView> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
           child: NoticeCard(
-            'باقي أقل من 5 دقائق. بعد انتهاء الوقت لا يمكن التمديد.',
+            tr.underFiveMinutes,
             icon: Icons.timer_outlined,
-            action: TextButton(onPressed: widget.onExtend, child: const Text('مدّد الوقت')),
+            action: TextButton(onPressed: widget.onExtend, child: Text(tr.extendTimeAction)),
           ),
         ),
       if (c.students.length > 8)
@@ -319,9 +320,9 @@ class _LiveViewState extends State<LiveView> {
           child: TextField(
             onChanged: (v) => setState(() => _query = v),
             textInputAction: TextInputAction.search,
-            decoration: const InputDecoration(
-              hintText: 'ابحث بالاسم أو الرقم',
-              prefixIcon: Icon(Icons.search),
+            decoration: InputDecoration(
+              hintText: tr.searchNameOrNumber,
+              prefixIcon: const Icon(Icons.search),
               isDense: true,
             ),
           ),
@@ -367,7 +368,7 @@ class _LiveViewState extends State<LiveView> {
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(s.fullName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                                  Text(s.seat != null ? 'المقعد ${s.seat}' : (s.number ?? ''), style: const TextStyle(color: Nz.muted, fontSize: 13)),
+                                  Text(s.seat != null ? tr.seatNumber(s.seat!) : (s.number ?? ''), style: const TextStyle(color: Nz.muted, fontSize: 13)),
                                   if (s.status != 'finished' && s.status != 'no_device') PresenceLabel(c.presence, s.bleId),
                                 ]),
                               ),
@@ -375,7 +376,7 @@ class _LiveViewState extends State<LiveView> {
                               ConstrainedBox(
                                 constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.42),
                                 child: Text(
-                                  _saving.contains(s.accountId) ? 'جارٍ الحفظ…' : info.label,
+                                  _saving.contains(s.accountId) ? tr.saving : info.label,
                                   textAlign: TextAlign.end,
                                   style: TextStyle(color: info.color, fontSize: 14, fontWeight: strong ? FontWeight.w600 : FontWeight.w400),
                                 ),
@@ -386,7 +387,7 @@ class _LiveViewState extends State<LiveView> {
                       ),
                       if (_canHandIn(s))
                         IconButton(
-                          tooltip: 'سلّم ورقته',
+                          tooltip: tr.handedIn,
                           icon: const Icon(Icons.assignment_turned_in_outlined, color: Nz.navy),
                           onPressed: () => _handIn(s),
                         ),

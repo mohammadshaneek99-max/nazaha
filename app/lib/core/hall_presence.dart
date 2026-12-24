@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import 'signal.dart';
 
 enum Presence { neverHeard, inHall, faint, silent }
@@ -39,10 +40,10 @@ class HallPresence {
       case Presence.inHall:
         return Distance.text(_tracks[bleId]!.steady);
       case Presence.faint:
-        return 'إشارته ضعيفة، تأكد إنه بالقاعة';
+        return tr.presenceFaint;
       case Presence.silent:
         final ago = _now().difference(_tracks[bleId]!.lastSeen);
-        return ago.inMinutes < 1 ? 'آخر إشارة قبل أقل من دقيقة' : 'آخر إشارة قبل ${ago.inMinutes} د';
+        return ago.inMinutes < 1 ? tr.presenceLastUnderMinute : tr.presenceLastMinutes(ago.inMinutes);
     }
   }
 }

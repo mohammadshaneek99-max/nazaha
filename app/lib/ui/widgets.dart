@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
+import '../l10n/l10n.dart';
 import 'theme.dart';
 
 export 'medical_note.dart';
@@ -183,7 +184,7 @@ class NzBrand extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       NzLogo(size: size + 12),
       const SizedBox(width: 10),
-      Text('نزاهة', style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, color: Nz.navy)),
+      Text(tr.appName, style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, color: Nz.navy)),
     ]);
   }
 }
@@ -257,24 +258,28 @@ void showInfo(BuildContext context, String msg) {
     ..showSnackBar(SnackBar(content: Text(msg, style: const TextStyle(fontFamily: 'Plex'))));
 }
 
-Future<bool> confirm(BuildContext context, String title, String body, {String ok = 'تأكيد', bool danger = false}) async {
+Future<bool> confirm(BuildContext context, String title, String body, {String? ok, bool danger = false}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
       content: Text(body, style: const TextStyle(color: Nz.muted, height: 1.5)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.cancel)),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: danger ? Nz.red : Nz.navy),
           onPressed: () => Navigator.pop(c, true),
-          child: Text(ok),
+          child: Text(ok ?? tr.confirm),
         ),
       ],
     ),
   );
   return r == true;
 }
+
+/// The chevron that points onward: left in Arabic, right in English.
+IconData forwardChevron(BuildContext context) =>
+    Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded;
 
 /// Arabic keyboards can type ٠-٩ (or ۰-۹); the server stores numbers and codes with 0-9.
 String latinDigits(String s) => s.replaceAllMapped(

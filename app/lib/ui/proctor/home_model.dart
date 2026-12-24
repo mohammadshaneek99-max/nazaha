@@ -1,6 +1,8 @@
 /// What `nz_proctor_home` returns, in the shape the home screen needs.
 library;
 
+import '../../l10n/l10n.dart';
+
 String _title(Map<String, dynamic> j, String fallback) {
   final parts = [j['course_name'], j['hall_name']].whereType<String>().where((e) => e.trim().isNotEmpty).toList();
   return parts.isEmpty ? fallback : parts.join(' · ');
@@ -22,7 +24,7 @@ class HomeExam {
 
   HomeExam.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
-        title = (j['course_name'] as String?)?.trim().isNotEmpty == true ? j['course_name'] as String : 'امتحان بدون اسم',
+        title = (j['course_name'] as String?)?.trim().isNotEmpty == true ? j['course_name'] as String : tr.examUntitled,
         hallName = j['hall_name'] as String?,
         startsAt = _time(j['starts_at']),
         durationMin = (j['duration_min'] as num?)?.toInt() ?? 60,
@@ -45,7 +47,7 @@ class HomeSession {
 
   HomeSession.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
-        title = _title(j, 'جلسة بدون اسم'),
+        title = _title(j, tr.sessionNoName),
         running = j['status'] == 'running';
 }
 
@@ -60,7 +62,7 @@ class EndedSession {
 
   EndedSession.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
-        title = _title(j, 'جلسة بدون اسم'),
+        title = _title(j, tr.sessionNoName),
         openAlerts = (j['open_alerts'] as num?)?.toInt() ?? 0,
         decideUntil = _time(j['decide_until']);
 

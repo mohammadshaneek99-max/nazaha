@@ -1,0 +1,1128 @@
+{
+  "@@locale": "ar",
+  "errLoginFailed": "تعذّر إكمال الدخول الآن. حاول بعد قليل",
+  "errTenantTaken": "حساب Microsoft هذا مربوط بجامعة ثانية",
+  "errBadDuration": "المدة بين 5 و 480 دقيقة",
+  "errTooManySessions": "عندك جلسات مفتوحة كثير. أنهِ القديمة أول",
+  "errBotLimit": "وصلت الحد: 40 بوت بالجلسة",
+  "errBadOtp": "رمز التحقق غير صحيح",
+  "errAdminSignIn": "حساب المدير محمي بالتحقق بخطوتين. ادخل من لوحة الجامعة",
+  "errNetwork": "لا يوجد اتصال بالإنترنت",
+  "errMsTokenInvalid": "تعذّر التحقق من حساب الجامعة. حاول من جديد",
+  "errMsNotConfigured": "الدخول بحساب الجامعة غير مفعّل بعد. جرّب طريقة ثانية للدخول",
+  "errUniversityNotJoined": "هذا الحساب ليس من جامعة مشتركة في نزاهة. ادخل ببريدك الجامعي وليس الشخصي، أو راجع جامعتك",
+  "errBadEmail": "البريد غير صحيح. اكتب بريدك الجامعي كاملاً",
+  "errUseUniversityLogin": "جامعتك تدخل بحساب الجامعة وليس بكلمة مرور نزاهة. ارجع وادخل ببريدك الجامعي",
+  "errStaffNotAdded": "هذا بريد موظف. اطلب من إدارة جامعتك إضافتك كمراقب من لوحة الجامعة، ثم ادخل بنفس البريد",
+  "errEmailTaken": "هذا الإيميل مستخدم لحساب طالب دخل امتحانات",
+  "errCodeTaken": "هذا الرمز مستخدم لجامعة ثانية",
+  "errExamNotEnded": "بتقدر تعترض بعد ما يخلص الامتحان",
+  "errNoViolation": "ما في مخالفة مسجّلة عليك بهذا الامتحان",
+  "errAppealClosed": "انتهت مدة الاعتراض (14 يوم من الامتحان)",
+  "errAppealExists": "قدّمت اعتراض على هذا الامتحان من قبل",
+  "errNotEnrolled": "حسابك غير مسجّل في نزاهة. راجع الدعم الفني في جامعتك",
+  "errNotFound": "غير موجود",
+  "errNoStudents": "امسح طالباً واحداً على الأقل قبل البدء",
+  "errAlreadyStarted": "الامتحان بدأ مسبقاً",
+  "errSessionEnded": "انتهت هذه الجلسة",
+  "errInOtherSession": "الطالب مسجّل في جلسة أخرى",
+  "errBadCode": "الرمز اليدوي غير صحيح",
+  "errBadQr": "الرمز غير صالح أو منتهي. اطلب من الطالب تحديث الشاشة",
+  "errInExam": "لا يمكن تنفيذ هذا أثناء امتحان جارٍ",
+  "errForbidden": "لا تملك صلاحية لهذا الإجراء",
+  "errDeviceRevoked": "تم تسجيل الدخول من جهاز آخر",
+  "errAuth": "انتهت الجلسة، سجّل الدخول من جديد",
+  "errRate": "محاولات كثيرة. انتظر 15 دقيقة ثم حاول من جديد",
+  "errWeakPassword": "كلمة المرور يجب أن تكون 8 أحرف على الأقل",
+  "errBadActivation": "الرقم الجامعي أو رمز التفعيل غير صحيح. تأكد منهما أو اطلب رمزاً جديداً من جامعتك",
+  "errNeedsActivation": "حسابك غير مفعّل بعد. فعّله أولاً برمز التفعيل من جامعتك",
+  "errBadLogin": "الرقم الجامعي أو كلمة المرور غير صحيحة. تأكد منهما وحاول من جديد",
+  "errGeneral": "حدث خطأ، حاول مرة أخرى",
+  "notifyPhonesUnlock": "{title} · جوالات الطلاب بتنفتح لحالها",
+  "@notifyPhonesUnlock": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "notifyTimeUp": "انتهى وقت الامتحان",
+  "notifyExtendNow": "{title} · إذا بدك وقت زيادة مدّد هلأ",
+  "@notifyExtendNow": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "notifyFiveMinutes": "باقي 5 دقايق على نهاية الامتحان",
+  "notifyColleagueEnded": "أنهى زميلك الامتحان",
+  "notifyOpenList": "افتح نزاهة وشوف القائمة",
+  "notifyMoreAlerts": "{count, plural, other{وكمان {count} من الطلاب عندهم تنبيه}}",
+  "@notifyMoreAlerts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seatNumber": "المقعد {seat}",
+  "@seatNumber": {
+    "placeholders": {
+      "seat": {}
+    }
+  },
+  "notifyCheck": "مرّ على {name}: {what}",
+  "@notifyCheck": {
+    "placeholders": {
+      "name": {},
+      "what": {}
+    }
+  },
+  "notifyNetworkDownBody": "ممكن المشكلة من نت القاعة. راقب الطلاب بنفسك لحد ما يرجع.",
+  "notifyNetworkDownTitle": "أكثر من جوال انقطع اتصاله سوا",
+  "alertAsleepCheck": "جواله ساكت من فترة",
+  "alertAppCovered": "شيء ظهر فوق نزاهة بجواله",
+  "alertMonitorGap": "جواله توقف عن الإرسال قليلاً",
+  "alertCallConnected": "في مكالمة على جواله",
+  "alertScreenLit": "شاشته مضاءة من فترة",
+  "alertCameraOpened": "الكاميرا اشتغلت بجواله",
+  "alertPhoneMoved": "جواله تحرّك",
+  "alertPowerRequested": "يطلب إطفاء جواله",
+  "alertDeviceDetected": "معه جهاز ثاني",
+  "alertUnlockedBoot": "أعاد تشغيل جواله خارج وضع الامتحان",
+  "alertUnexpectedShutdown": "أطفأ جواله بدون إذن",
+  "alertOffline": "انقطع اتصال جواله",
+  "alertNotLocked": "جواله ليس بوضع الامتحان",
+  "alertScreenOpened": "فتح جواله",
+  "alertExitAttempt": "طلع من نزاهة",
+  "sessionUntitled": "امتحان - {minutes} دقيقة",
+  "@sessionUntitled": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "examFallbackTitle": "امتحان",
+  "notifyPowerApprovedBody": "بتقدر تطفي جوالك هلأ بدون ما ينحسب عليك",
+  "notifyPowerApprovedTitle": "المراقب وافق",
+  "notifyPhoneFree": "بتقدر تستخدم جوالك هلأ. بالتوفيق!",
+  "notifyProctorEndedYours": "المراقب أنهى امتحانك",
+  "examEnded": "انتهى الامتحان",
+  "radarWide": "أبعد إشي",
+  "radarHall": "القاعة",
+  "radarNear": "قريب مني",
+  "statusFinished": "طلع من الامتحان",
+  "statusNoDevice": "بدون جوال",
+  "statusBatteryDead": "بطاريته فضيت",
+  "statusPoweredOff": "معذور",
+  "statusUnexpectedShutdown": "أطفأ جواله بدون إذن",
+  "statusDeviceDetected": "معه جهاز ثاني",
+  "statusUnlockedBoot": "أعاد تشغيل جواله خارج وضع الامتحان",
+  "statusOffline": "انقطع اتصال جواله — مشكلة إنترنت",
+  "statusNotLocked": "جواله ليس بوضع الامتحان",
+  "statusExitAttempt": "طلع من نزاهة",
+  "statusScreenOpened": "فتح جواله",
+  "statusViolation": "مخالفة مسجّلة",
+  "statusPowerRequested": "يطلب إطفاء جواله",
+  "statusAppCovered": "شيء ظهر فوق نزاهة (إشعار أو مكالمة) — مرّ عليه",
+  "statusMonitorGap": "جواله توقف عن الإرسال قليلاً — مرّ عليه",
+  "statusCallConnected": "مكالمة على جواله — مرّ عليه",
+  "statusScreenLit": "شاشته مضاءة من فترة — مرّ عليه",
+  "statusCameraOpened": "الكاميرا اشتغلت — مرّ عليه",
+  "statusPhoneMoved": "جواله تحرّك — مرّ عليه",
+  "statusUnseen": "جواله مش ظاهر بالقاعة — تأكد أنه على طاولته",
+  "statusAsleepCheck": "جواله ساكت من فترة — مرّ عليه",
+  "statusLocked": "شاشته مضاءة — خلّه يطفئها",
+  "statusAsleep": "الشاشة مطفأة",
+  "statusReady": "تم المسح",
+  "permNotificationsWhy": "بدونها لا يصلك أن الامتحان انتهى",
+  "permBluetoothWhy": "بدونه لا يظهر جوالك عند المراقب داخل القاعة",
+  "permNotificationsProblem": "إشعارات نزاهة مقفلة",
+  "permBluetoothProblem": "نزاهة غير مسموح له بالبلوتوث",
+  "notifyAlarm": "{name} {what}",
+  "@notifyAlarm": {
+    "placeholders": {
+      "name": {},
+      "what": {}
+    }
+  },
+  "appName": "نزاهة",
+  "errTryAgain": "تعذّر فتح الجلسة الآن. حاول مرة ثانية",
+  "errNumberTaken": "هذا الرقم الجامعي مستخدم لحساب آخر",
+  "errBadRequest": "طلب غير صحيح. حدّث التطبيق وحاول من جديد",
+  "errBadRange": "الفترة غير صحيحة. اختر فترة لا تزيد على سنة",
+  "errDemoReadOnly": "الجامعة التجريبية لا تُعدَّل",
+  "errNotOwner": "هذا الحساب ليس حساب المالك",
+  "errNotAdmin": "هذا الحساب ليس مديراً في هذه الجامعة",
+  "err2faAlready": "التحقق بخطوتين مفعّل من قبل",
+  "errAppealDecided": "صدر قرار في هذا الاعتراض من قبل",
+  "errCannotVoid": "لا يمكن إلغاء فاتورة مدفوعة",
+  "errFacultyRequired": "اختر الكلية لمسؤول الكلية",
+  "errInvoiceExists": "توجد فاتورة لهذه الفترة من قبل",
+  "errNothingToBill": "لا يوجد طلاب استخدموا نزاهة في هذه الفترة",
+  "errSelfLockout": "لا يمكنك إيقاف حسابك أو تغيير دورك بنفسك",
+  "deviceUnknown": "جهاز غير معروف",
+  "deviceEarbuds": "سماعة أذن",
+  "deviceHearingAid": "سماعة، ممكن طبية",
+  "deviceSamsung": "جهاز سامسونج",
+  "deviceAndroidPhone": "جوال أندرويد",
+  "deviceXiaomiPhone": "جوال شاومي",
+  "deviceHuaweiPhone": "جوال هواوي",
+  "deviceInfinixTecnoPhone": "جوال Infinix أو Tecno",
+  "deviceAmazon": "جهاز أمازون",
+  "deviceMeta": "جهاز Meta (نظارة ذكية أو خوذة)",
+  "deviceEsp32": "قطعة إلكترونية (ESP32)",
+  "deviceEarbudsOrAccessory": "سماعة أو ملحق",
+  "deviceSmartWatch": "ساعة ذكية",
+  "deviceXiaomiBand": "ساعة أو سوار شاومي",
+  "deviceKeyboardMouse": "كيبورد أو ماوس",
+  "deviceBeacon": "بيكون ثابت",
+  "deviceXiaomi": "جهاز شاومي",
+  "deviceSmartGlasses": "نظارة ذكية",
+  "deviceIphone": "آيفون",
+  "deviceTablet": "تابلت",
+  "deviceComputer": "لابتوب / كمبيوتر",
+  "deviceSpeaker": "سماعة",
+  "deviceScreen": "شاشة / بروجكتر",
+  "devicePhone": "جوال",
+  "deviceAppleEarbuds": "سماعة آبل (AirPods أو Beats)",
+  "deviceAppleWatch": "ساعة آبل",
+  "deviceIphoneOnCall": "آيفون، عليه مكالمة",
+  "deviceIphoneIpadScreenOn": "آيفون أو آيباد، شاشته شغّالة",
+  "deviceIphoneOrIpad": "آيفون أو آيباد",
+  "deviceIphoneOrApple": "آيفون أو جهاز آبل",
+  "deviceAppleOrAirTag": "جهاز آبل أو AirTag",
+  "deviceAppleHome": "جهاز آبل للبيت (تلفزيون أو سماعة)",
+  "deviceApple": "جهاز آبل",
+  "deviceIpad": "آيباد",
+  "deviceDesktop": "كمبيوتر مكتبي",
+  "deviceLaptop": "لابتوب",
+  "deviceHeadphonesBy": "سماعة {brand}",
+  "@deviceHeadphonesBy": {
+    "placeholders": {
+      "brand": {}
+    }
+  },
+  "deviceBy": "جهاز {brand}",
+  "@deviceBy": {
+    "placeholders": {
+      "brand": {}
+    }
+  },
+  "devicePhoneBy": "جوال {brand}",
+  "@devicePhoneBy": {
+    "placeholders": {
+      "brand": {}
+    }
+  },
+  "deviceWatchBy": "ساعة {brand}",
+  "@deviceWatchBy": {
+    "placeholders": {
+      "brand": {}
+    }
+  },
+  "deviceTrackerBy": "متعقّب {brand}",
+  "@deviceTrackerBy": {
+    "placeholders": {
+      "brand": {}
+    }
+  },
+  "deviceEarbudsModel": "سماعة {model}",
+  "@deviceEarbudsModel": {
+    "placeholders": {
+      "model": {}
+    }
+  },
+  "distanceAbout": "حوالي {metres} متر",
+  "@distanceAbout": {
+    "placeholders": {
+      "metres": {}
+    }
+  },
+  "distanceOver": "أبعد من {metres} متر",
+  "@distanceOver": {
+    "placeholders": {
+      "metres": {}
+    }
+  },
+  "distanceUnderMetre": "أقل من متر",
+  "presenceLastMinutes": "آخر إشارة قبل {minutes} د",
+  "@presenceLastMinutes": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "presenceLastUnderMinute": "آخر إشارة قبل أقل من دقيقة",
+  "presenceFaint": "إشارته ضعيفة، تأكد إنه بالقاعة",
+  "universityNotJoinedYet": "جامعتك ({name}) لسا مش مشتركة بنزاهة",
+  "@universityNotJoinedYet": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "universityUnknown": "ما عرفنا هالجامعة. تأكد إنك كاتب بريدك الجامعي مش الشخصي",
+  "emailCodeSendFailed": "تعذّر إرسال الرمز الآن. جرّب بعد قليل",
+  "emailCodeLimit": "وصلنا حدّ الرسائل لليوم. جرّب غداً أو راجع الدعم الفني في جامعتك",
+  "emailCodeWait": "أرسلنا لك رمزاً قبل قليل. تفقّد بريدك، وبعد دقيقة تقدر تطلب غيره",
+  "emailCodeWrong": "الرمز غير صحيح أو انتهت مدته. تأكد منه أو اطلب رمزاً جديداً",
+  "emailCodeResend": "أرسل رمزاً جديداً",
+  "emailCodeResendIn": "رمز جديد بعد {seconds} ثانية",
+  "@emailCodeResendIn": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "sessionNoName": "جلسة بدون اسم",
+  "examUntitled": "امتحان بدون اسم",
+  "medicalNote": "استثناء طبي: {note}",
+  "@medicalNote": {
+    "placeholders": {
+      "note": {}
+    }
+  },
+  "medicalFailed": "ما قدرنا نجيب التفاصيل · اكبس وجرّب كمان مرة",
+  "medicalClosed": "عنده استثناء طبي · اكبس لعرض التفاصيل",
+  "cancel": "إلغاء",
+  "reasonOther": "سبب ثاني",
+  "securityTestOn": "وضع الاختبار الأمني شغّال: الجوال اللي بيسكت ما رح يبين",
+  "confirm": "تأكيد",
+  "googleSignIn": "الدخول بحساب Google الجامعي",
+  "googleNotConfigured": "الدخول بحساب Google غير مفعّل بعد",
+  "googleTokenInvalid": "تعذّر التحقق من حساب الجامعة. حاول مرة ثانية",
+  "googlePersonalAccount": "هذا حساب Google شخصي. ادخل بحساب جامعتك",
+  "emailCodeChangeEmail": "تغيير البريد",
+  "signIn": "دخول",
+  "emailCodeValidFor": "الرمز صالح {minutes} دقائق. إذا ما وصل، تفقّد مجلد الرسائل غير المرغوبة.",
+  "@emailCodeValidFor": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "emailCodeLabel": "رمز الدخول",
+  "emailCodeTypeSentTo": "اكتب الرمز الذي وصلك على",
+  "loginOtherWay": "طريقة ثانية للدخول",
+  "emailCodeSend": "أرسل الرمز",
+  "universityEmail": "البريد الجامعي",
+  "emailCodeIntro": "نرسل لك رمز دخول من {digits} أرقام على بريدك الجامعي.",
+  "@emailCodeIntro": {
+    "placeholders": {
+      "digits": {}
+    }
+  },
+  "emailCodeTypeAll": "اكتب الرمز كاملاً: {digits} أرقام",
+  "@emailCodeTypeAll": {
+    "placeholders": {
+      "digits": {}
+    }
+  },
+  "typeFullEmail": "اكتب بريدك الجامعي كاملاً",
+  "emailCodeSignIn": "الدخول برمز على البريد",
+  "loginTitle": "تسجيل الدخول",
+  "loginHintEmail": "اكتب بريدك الجامعي لنعرف جامعتك",
+  "loginHintMicrosoft": "ببريدك الجامعي وكلمة مروره، من صفحة مايكروسوفت",
+  "loginHintPassword": "بالرقم الجامعي وكلمة مرور نزاهة",
+  "loginAgreePrivacy": "بدخولك توافق على سياسة الخصوصية",
+  "loginNoActivationNeeded": "جامعتك تدخل بحساب الجامعة، ولا تحتاج تفعيلاً",
+  "loginTypeNumberAndPassword": "اكتب رقمك الجامعي وكلمة المرور",
+  "loginChooseUniversity": "اختر جامعتك",
+  "loginNoUniversities": "لم تصل قائمة الجامعات بعد. تأكد من الإنترنت وحاول من جديد",
+  "appTagline": "امتحانات بلا غش",
+  "ok": "تمام",
+  "loginMsFailedBody": "حاول مرة ثانية. إذا تكرر، صوّر هذه الشاشة وأرسلها للدعم الفني في جامعتك.",
+  "loginMsFailedTitle": "لم يكتمل الدخول بحساب الجامعة",
+  "demoAsStudent": "كطالب",
+  "demoAsProctor": "كدكتور",
+  "demoQuick": "تجربة سريعة",
+  "back": "رجوع",
+  "loginBackToUniversityAccount": "رجوع للدخول بحساب الجامعة",
+  "loginWithNumber": "الدخول بالرقم الجامعي",
+  "continueAction": "متابعة",
+  "loginWithUniversityAccount": "الدخول بحساب الجامعة",
+  "loginWithEmail": "الدخول بالبريد الجامعي",
+  "loginFirstTime": "أول مرة؟ فعّل حسابك",
+  "passwordHide": "إخفاء كلمة المرور",
+  "passwordShow": "إظهار كلمة المرور",
+  "nazahaPassword": "كلمة مرور نزاهة",
+  "loginNumberOrEmail": "الرقم الجامعي أو البريد",
+  "activate": "تفعيل",
+  "activateConfirmPassword": "تأكيد كلمة المرور",
+  "activatePassword": "كلمة مرور نزاهة (8 أحرف على الأقل)",
+  "activateCodeHelp": "10 أحرف وأرقام، بيشتغل مرة واحدة",
+  "activateCode": "رمز التفعيل",
+  "universityNumber": "الرقم الجامعي",
+  "activateIntro": "أدخل رقمك الجامعي ورمز التفعيل الذي زوّدتك به الجامعة، ثم اختر كلمة مرور لنزاهة. لا تستعمل كلمة مرور الجامعة.",
+  "activateOnce": "مرة واحدة فقط",
+  "activateTitle": "تفعيل الحساب",
+  "activateMismatch": "كلمتا المرور غير متطابقتين",
+  "permEnable": "تفعيل",
+  "permNotGranted": "غير مفعّل",
+  "permGranted": "مفعّل",
+  "fullLockIntro": "نزاهة بيرجّعك لشاشة الامتحان وبيوقف الإنترنت والمكالمات لحاله، من مسح رمزك لحد نهاية الامتحان.",
+  "fullLockTitle": "القفل الكامل (اختياري)",
+  "permAgree": "موافق، كمّل",
+  "permVpnDisclosure": "نزاهة بتشغّل «VPN» محلي على جوالك وقت الامتحان بس، وظيفته يقطع الإنترنت عن باقي التطبيقات.\n\nما في سيرفر VPN، وما بيمرّ أي إنترنت من خلالنا، وما بنشوف أي إشي من تصفحك. بيوقف لحاله أول ما يخلص الامتحان.",
+  "permAccessibilityDisclosure": "نزاهة بتستخدم خدمة «إمكانية الوصول» عشان تعرف بس إذا طلعت من التطبيق لتطبيق ثاني، فبترجّعك لنزاهة وبتبلّغ المراقب.\n\nما بتقرأ محتوى شاشتك ولا رسائلك ولا صورك، وما بتجمع أي بيانات شخصية، وما بتشتغل إلا من مسح رمزك عند المراقب لحد نهاية الامتحان.",
+  "permNotificationsHint": "مطلوبة لتشغيل المراقبة في الخلفية",
+  "permNotifications": "الإشعارات",
+  "permBluetoothHint": "للتواصل مع جهاز المراقب بدون إنترنت",
+  "permBluetooth": "البلوتوث",
+  "permBatteryHint": "حتى لا يوقف النظام المراقبة",
+  "permBattery": "العمل بالخلفية",
+  "permDeviceAdminHint": "يمنع حذف التطبيق أثناء الامتحان",
+  "permDeviceAdmin": "منع الحذف",
+  "permVpnHint": "يقطع الإنترنت عن باقي التطبيقات أثناء الامتحان",
+  "permVpn": "قطع الإنترنت",
+  "permCallsHint": "يرفض أي مكالمة جاية أثناء الامتحان فقط",
+  "permCalls": "رفض المكالمات",
+  "permDndHint": "لإيقاف المكالمات والرسائل أثناء الامتحان",
+  "permDnd": "عدم الإزعاج",
+  "permOverlayHint": "لإعادة شاشة الامتحان فوراً",
+  "permOverlay": "العرض فوق التطبيقات",
+  "permAccessibilityHint": "تفعيل «نزاهة» في إمكانية الوصول",
+  "permAccessibility": "قفل التطبيقات",
+  "notAvailable": "غير متوفر",
+  "offline": "بلا إنترنت",
+  "online": "متصل",
+  "lockFinishedEarly": "أنهيت قبل الوقت؟ سلّم ورقتك واطلب من المراقب إخراجك من الامتحان، ثم افتح جوالك. فتحه قبل ذلك يظهر تنبيهاً عند المراقب.",
+  "lockTimeLeft": "الوقت المتبقي",
+  "lockTimerStarts": "يبدأ العدّاد عندما يبدأ المراقب الامتحان",
+  "lockWaitingToStart": "بانتظار البدء",
+  "lockTimeLeftSpoken": "الوقت المتبقي {duration}",
+  "@lockTimeLeftSpoken": {
+    "placeholders": {
+      "duration": {}
+    }
+  },
+  "studentWaitingStart": "بانتظار بدء الامتحان",
+  "powerRequest": "طلب إطفاء الجوال",
+  "powerRequestCancel": "إلغاء طلب الإطفاء",
+  "powerWaiting": "بانتظار موافقة المراقب…",
+  "powerApproved": "وافق المراقب. يمكنك إطفاء جوالك الآن",
+  "lockExitSeen": "خروجك من نزاهة ظهر عند المراقب. ابقَ هنا وأطفئ الشاشة.",
+  "lockScreenOffNow": "أطفئ الشاشة الآن من الزر الجانبي، وأبقِها مطفأة حتى نهاية الامتحان.\nأي فتح للجوال يظهر فوراً عند المراقب.",
+  "lockExamLength": "مدة الامتحان {duration}",
+  "@lockExamLength": {
+    "placeholders": {
+      "duration": {}
+    }
+  },
+  "lockEndsAt": "ينتهي الساعة {time}",
+  "@lockEndsAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "powerRequestSend": "إرسال الطلب",
+  "powerRequestBody": "يصل طلبك إلى المراقب. لا تطفئ الجوال قبل موافقته، وإلا ظهر عنده أنه انطفأ دون طلب.\nإذا شغّلته قبل نهاية الامتحان فافتح نزاهة فوراً.",
+  "recordedProctorNote": "ملاحظة المراقب: {note}",
+  "@recordedProctorNote": {
+    "placeholders": {
+      "note": {}
+    }
+  },
+  "recordedAt": "الساعة {time}",
+  "@recordedAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "recordedAgainstYou": "ما سُجّل عليك",
+  "appealSent": "أُرسل اعتراضك إلى الجامعة",
+  "appealTooShort": "اكتب ما حدث بوضوح أكثر (10 أحرف على الأقل)",
+  "appealSend": "إرسال الاعتراض",
+  "appealExample": "مثال: أضاءت الشاشة من إشعار ولم ألمس الجوال",
+  "appealLabel": "اعتراضك",
+  "appealIntro": "اكتب ما حدث بالضبط. يصل اعتراضك إلى الجامعة مع سجل الامتحان، ويصلك القرار هنا.",
+  "appealViolation": "اعتراض على المخالفة",
+  "appealUniversityReply": "رد الجامعة: {note}",
+  "@appealUniversityReply": {
+    "placeholders": {
+      "note": {}
+    }
+  },
+  "appealPending": "اعتراضك عند الجامعة، بانتظار القرار",
+  "appealRejected": "رُفض اعتراضك",
+  "appealAccepted": "قُبل اعتراضك وأُلغيت المخالفة",
+  "appealAfterExam": "يمكنك الاعتراض بعد انتهاء الامتحان.",
+  "appealWindow": "يمكنك الاعتراض خلال 14 يوماً من الامتحان، ومرة واحدة فقط.",
+  "recordRunning": "الامتحان جارٍ",
+  "recordNotStarted": "لم يبدأ بعد",
+  "recordClean": "بدون مخالفة",
+  "recordExcused": "عذر مقبول",
+  "recordEmpty": "لا توجد امتحانات في سجلك حتى الآن",
+  "tryAgain": "حاول مرة أخرى",
+  "recordLoadFailed": "تعذّر فتح السجل",
+  "recordTitle": "سجل امتحاناتي",
+  "permissionOpenSettings": "{why}. اضغط هنا لفتح الإعدادات",
+  "@permissionOpenSettings": {
+    "placeholders": {
+      "why": {}
+    }
+  },
+  "passcodeNeededBody": "بدونه لا يعرف نزاهة أنك أطفأت الشاشة، وقد يظهر عليك تنبيه بالخطأ.\nمن الإعدادات: Face ID & Passcode ثم Turn Passcode On، وارجع إلى نزاهة.\nإن لم تستطع الآن فاطلب من المراقب أن يسجّلك بلا جوال.",
+  "passcodeNeededTitle": "ضع رمز قفل لجوالك أولاً",
+  "manualCodeGive": "أعطِ المراقب هذا الرمز مع رقمك الجامعي",
+  "qrRenews": "الرمز يتجدّد تلقائياً",
+  "qrRenewSemantics": "الوقت حتى تجدّد الرمز",
+  "qrSemantics": "رمز الدخول. اعرضه للمراقب عند باب القاعة",
+  "manualCodeShow": "الكاميرا لم تقرأ الرمز؟ أظهر الرمز اليدوي",
+  "manualCodeHide": "إخفاء الرمز اليدوي",
+  "menu": "القائمة",
+  "studentBluetoothOff": "البلوتوث مطفأ. شغّله قبل دخول القاعة",
+  "studentLowBattery": "بطاريتك {percent}%. اشحن جوالك قبل الامتحان",
+  "@studentLowBattery": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "studentShowCode": "حط جوالك صامت، واعرض الرمز للمراقب عند الباب",
+  "studentSettingClock": "لحظة، نضبط الوقت…",
+  "studentNoInternet": "لا يوجد إنترنت. الرمز يعمل، لكن شغّل الإنترنت قبل بدء الامتحان",
+  "studentEnded": "انتهى الامتحان. يمكنك استخدام جوالك الآن",
+  "studentEndedGuided": "انتهى الامتحان. اضغط الزر الجانبي 3 مرات ثم «إنهاء»",
+  "studentReleased": "أخرجك المراقب من الامتحان. يمكنك استخدام جوالك الآن",
+  "reasonByProctor": "سجّلها المراقب من القاعة، دون تنبيه من الجوال",
+  "reasonAppCovered": "شيء غطّى نزاهة على الشاشة",
+  "reasonMonitorGap": "انقطعت المراقبة لبعض الوقت",
+  "reasonCallConnected": "مكالمة أثناء الامتحان",
+  "reasonScreenLit": "بقيت الشاشة مضاءة",
+  "reasonCameraOpened": "اشتغلت الكاميرا",
+  "reasonPhoneMoved": "تحرّك الجوال من مكانه",
+  "reasonUnseen": "لم يظهر الجوال قرب المراقب",
+  "reasonDeviceDetected": "إشارة جهاز قريب منك",
+  "reasonOffline": "انقطع اتصال الجوال",
+  "reasonUnexpectedShutdown": "انطفأ الجوال دون طلب",
+  "reasonUnlockedBoot": "أُعيد تشغيل الجوال خارج وضع الامتحان",
+  "reasonNotLocked": "الجوال لم يكن في وضع الامتحان",
+  "reasonExitAttempt": "خرج الجوال من نزاهة أثناء الامتحان",
+  "reasonScreenOpened": "فُتح قفل الجوال أثناء الامتحان",
+  "save": "حفظ",
+  "passwordNew": "كلمة المرور الجديدة",
+  "passwordCurrent": "كلمة المرور الحالية",
+  "passwordChangeNote": "لمن بيدخل بالرقم الجامعي. إذا بتدخل بحساب مايكروسوفت، كلمة مرورك بتتغيّر من الجامعة.",
+  "passwordChangeTitle": "تغيير كلمة مرور نزاهة",
+  "university": "الجامعة",
+  "faculty": "الكلية",
+  "name": "الاسم",
+  "account": "الحساب",
+  "passwordChanged": "تم تغيير كلمة المرور",
+  "deleteAccountConfirm": "حذف الحساب نهائياً",
+  "deleteAccountStaffBody": "تُحذف بيانات دخولك وربط هاتفك نهائياً. يبقى اسمك وبريدك الوظيفي في قائمة موظفي الجامعة، ولا يمكن الدخول بهما حتى يضيفك مدير النظام من جديد.",
+  "deleteAccountDone": "حُذف حسابك. سجل امتحاناتك السابقة، إن وُجد، يبقى لدى جامعتك.",
+  "deleteAccountInExam": "لا يمكن حذف الحساب أثناء الامتحان. أعد المحاولة بعد انتهائه.",
+  "deleteAccountOffline": "تعذّر الحذف. تحقق من الإنترنت ثم أعد المحاولة.",
+  "deleteAccountBody": "يُحذف حسابك نهائياً: بريدك، وكلمة المرور، وربط هاتفك، وجلسات الدخول، والملاحظة الطبية. إذا دخلت امتحاناً تحتفظ جامعتك باسمك ورقمك وسجل امتحاناتك، وعليه علامة «حساب محذوف». لا يمكن التراجع.",
+  "deleteAccount": "حذف الحساب",
+  "signOutShort": "خروج",
+  "signOutBody": "ستحتاج لتسجيل الدخول مرة أخرى قبل الامتحان.",
+  "signOut": "تسجيل الخروج",
+  "supportBody": "الدعم الفني لنزاهة عن طريق جامعتك. إذا واجهتك مشكلة بالدخول أو بالتطبيق، راسل الدعم الفني في جامعتك واذكر رقمك الجامعي ونوع جوالك.",
+  "support": "الدعم الفني",
+  "menuFooter": "نزاهة · {university}",
+  "@menuFooter": {
+    "placeholders": {
+      "university": {}
+    }
+  },
+  "help": "المساعدة",
+  "termsOfUse": "شروط الاستخدام",
+  "privacyPolicy": "سياسة الخصوصية",
+  "visibilityTitle": "شو بينشاف وشو لا",
+  "menuRecord": "سجل امتحاناتي والاعتراض",
+  "ownerPanel": "لوحة المالك",
+  "helpNewPhoneBody": "سجّل الدخول من الهاتف الجديد قبل الامتحان. لا يمكن تبديل الجهاز أثناء امتحان جارٍ.",
+  "helpNewPhoneTitle": "تغيير الهاتف",
+  "helpOfflineBody": "لا مشكلة. الرمز يعمل بلا إنترنت، وأثناء الامتحان يتواصل التطبيق مع جهاز المراقب بالبلوتوث، فأبقه شغّالاً.",
+  "helpOfflineTitle": "بلا إنترنت",
+  "helpDuringBody": "اطفِ الشاشة من زر الجنب ونزاهة مفتوح، وخلّيها مطفية لنهاية الامتحان. لا تفتح الجوال ولا الإشعارات، لأن أي فتح أو خروج يظهر عند المراقب.",
+  "legalDuringExam": "أثناء الامتحان",
+  "helpBatteryBody": "أخبر المراقب. يُسجّل جهازك «بلا جهاز» ويوضع على طاولة المراقب.",
+  "helpBatteryTitle": "البطارية ضعيفة",
+  "helpCameraBody": "اضغط مطولاً على الرمز ليظهر الرمز اليدوي من 6 أرقام، وأعطه للمراقب مع رقمك الجامعي.",
+  "helpCameraTitle": "الكاميرا لا تقرأ الرمز",
+  "helpBeforeBody": "افتح التطبيق قبل دخول القاعة، وتأكد أن البطارية أكثر من 15٪ وأن البلوتوث شغّال. على آيفون لازم يكون لجوالك رمز قفل (Passcode). اعرض رمز QR على المراقب.",
+  "helpBeforeTitle": "قبل الامتحان",
+  "termsDecisionBody": "التطبيق يرصد ويوثّق فقط. القرار في أي حالة يعود للمراقب ولجان الجامعة.",
+  "termsDecisionTitle": "القرار النهائي",
+  "termsPowerBody": "إطفاء الجهاز أثناء الامتحان دون موافقة المراقب يُسجّل كحالة تستدعي المراجعة. لإطفائه اطلب ذلك من داخل التطبيق.",
+  "termsPowerTitle": "إطفاء الجهاز",
+  "termsDuringBody": "من مسح رمزك حتى نهاية الامتحان أبقِ نزاهة مفتوحاً والشاشة مطفأة، ولا تفتح الجوال. أي فتح للجوال أو خروج من التطبيق يُسجَّل ويظهر عند المراقب فوراً، وإذا خرجت بعد بدء الامتحان يرن جوالك. مكالمات الطوارئ تبقى متاحة دائماً.",
+  "termsUseBody": "نزاهة نظام رسمي لضبط الامتحانات داخل القاعات، ويُستخدم بقرار من الجامعة وحسب تعليماتها.",
+  "termsUseTitle": "الاستخدام",
+  "legalContactBody": "لأي استفسار عن بياناتك راجع عمادة القبول والتسجيل في جامعتك.",
+  "legalContactTitle": "التواصل",
+  "legalRetentionBody": "الجامعة هي التي تحدد مدة حفظ سجلات الامتحانات، ولا يحذفها النظام تلقائياً حالياً. حذف الحساب من القائمة يحذفه نهائياً: بريدك، وكلمة المرور، وربط هاتفك، وجلسات الدخول، والملاحظة الطبية. إذا دخلت امتحاناً تحتفظ جامعتك باسمك ورقمك وسجل امتحاناتك. لحذف السجل نفسه قدّم طلباً إلى جامعتك.",
+  "legalRetentionTitle": "مدة الاحتفاظ",
+  "legalWhoBody": "مراقبو امتحانك، ومدير النظام في جامعتك، ومسؤول كليتك إن عيّنته الجامعة، لأغراض نزاهة الامتحانات فقط. مشغّل نزاهة يدير الخوادم ويستطيع تقنياً الوصول إلى البيانات، ولا يفتحها إلا بطلب من الجامعة أو لإصلاح عطل. لا تُباع البيانات ولا تُشارك مع أي جهة إعلانية أو تجارية.",
+  "legalWhoTitle": "من يطّلع على البيانات",
+  "legalFullLockBody": "إذا فعّلته: إذن إمكانية الوصول يُستخدم فقط لمعرفة إن خرجت من التطبيق أثناء الامتحان وإعادتك إليه. ويُنشئ التطبيق أثناء الامتحان اتصال VPN محلياً على جهازك لا يمر عبر أي خادم، وظيفته فقط منع باقي التطبيقات من الوصول للإنترنت حتى انتهاء الامتحان.",
+  "legalWhenBody": "من لحظة مسح رمزك عند المراقب حتى نهاية امتحانك. خارج الامتحان لا نحفظ أي بيانات عن استخدامك للجهاز.",
+  "legalWhenTitle": "متى تعمل المراقبة",
+  "legalMedicalBody": "إذا سجّلت لك الجامعة ملاحظة طبية، يرى نصّها مدير النظام في جامعتك ومراقبو امتحانك، ويرى مسؤول كليتك أن لك استثناءً دون نصّه. وجوال المراقب يلتقط إشارات البلوتوث القريبة في القاعة ليجد الأجهزة المخبّأة. البيانات محفوظة في فرانكفورت، ألمانيا.",
+  "legalMedicalTitle": "الاستثناء الطبي والبلوتوث",
+  "legalSignalsBody": "وقت الامتحان بس نزاهة بيعرف إذا انرفع الجوال عن الطاولة، أو اشتغلت الكاميرا (أندرويد)، أو صار في مكالمة. بيعرف إنها صارت بس: لا بيشوف صورة، ولا بيسمع صوت، ولا بيعرف مين اتصل.",
+  "legalSignalsTitle": "إشارات الجوال",
+  "legalNotCollectBody": "لا نقرأ رسائلك أو صورك أو جهات اتصالك أو سجل التصفح، ولا نسجّل الصوت أو الصورة، ولا نتتبع موقعك. إذا دخلت بحساب مايكروسوفت الجامعي نستلم بريدك واسمك فقط، بلا كلمة المرور.",
+  "legalNotCollectTitle": "ما الذي لا نجمعه",
+  "legalCollectBody": "اسمك ورقمك الجامعي وكليتك وبريدك كما زوّدتنا بها الجامعة، ونوع جهازك. وأثناء الامتحان: القاعة ورقم المقعد، ونسبة البطارية، وهل الشاشة مضاءة والتطبيق مفتوح أمامك، وأوقات الأحداث مثل محاولة الخروج من التطبيق أو إطفاء الجهاز.",
+  "legalCollectTitle": "ما الذي نجمعه",
+  "visibilityPermissions": "بعد هذه الصفحة يسألك جوالك عن الإشعارات والبلوتوث. اسمح بهما: الإشعارات تخبرك أن الامتحان انتهى، والبلوتوث يُظهر جوالك للمراقب داخل القاعة.",
+  "visibilityAlertNote": "التنبيه مش مخالفة. المراقب هو اللي بيقرر، وإلك حق الاعتراض من سجل امتحاناتك.",
+  "visibilityUnseen": "ما حدا بيشوف",
+  "visibilitySeen": "المراقب بيشوف",
+  "visibilityWhen": "من مسح رمزك عند باب القاعة لحد نهاية الامتحان، وبس.",
+  "unseenLocation": "موقعك",
+  "unseenCalls": "مع مين بتحكي",
+  "unseenRecording": "صوتك أو أي تسجيل من الكاميرا والمايك",
+  "unseenScreen": "اللي على شاشتك",
+  "unseenPhotos": "صورك ورسائلك ومحادثاتك",
+  "seenOffline": "إذا انقطع الاتصال أو انطفى الجوال",
+  "seenBluetooth": "إشارة البلوتوث من الأجهزة القريبة منك، زي سماعة أو ساعة",
+  "seenCamera": "إنه الكاميرا اشتغلت، بدون أي صورة",
+  "seenCall": "إنه في مكالمة شغّالة، بدون رقم ولا اسم",
+  "seenMoved": "إذا الجوال تحرّك عن مكانه",
+  "seenBattery": "نسبة البطارية",
+  "seenScreen": "إذا انفتح قفل الشاشة، وإذا الشاشة شغّالة أو مطفية",
+  "seenExit": "إذا طلعت من نزاهة أو رجعت عليه",
+  "ownerAddAdmin": "إضافة مدير",
+  "ownerNoAdmin": "ما في مدير لهلأ",
+  "ownerAdmins": "مدراء الجامعة",
+  "ownerStatProctors": "مراقبين",
+  "ownerStatViolations": "مخالفات",
+  "ownerStatSessions": "جلسات",
+  "ownerStatActive": "استخدموه بالفترة",
+  "ownerStatStudents": "طلاب مسجّلين",
+  "securityTestOffHint": "مطفي: النظام صارم",
+  "securityTestOnHint": "شغّال: لازم ينطفي قبل أي امتحان حقيقي",
+  "securityTestMode": "وضع الاختبار الأمني",
+  "ownerDemoBadge": "تجريبية",
+  "ownerLastExam": "آخر امتحان: {date}",
+  "@ownerLastExam": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "ownerNoExamsYet": "ولا امتحان لهلأ",
+  "ownerAdminNote": "بيدخل لوحة الجامعة بحساب Microsoft بنفس الإيميل، وأول مرة بيفعّل التحقق بخطوتين.",
+  "ownerAdminEmail": "الإيميل الجامعي",
+  "ownerAdminNameHint": "د. فلان",
+  "ownerAdminFor": "مدير لـ {university}",
+  "@ownerAdminFor": {
+    "placeholders": {
+      "university": {}
+    }
+  },
+  "ownerTenant": "معرّف Microsoft للجامعة (اختياري)",
+  "ownerEmailDomain": "نطاق إيميل الجامعة",
+  "ownerShortCode": "رمز قصير بالإنجليزي",
+  "ownerUniversityNameHint": "جامعة اليرموك",
+  "ownerUniversityName": "اسم الجامعة",
+  "ownerNewUniversity": "جامعة جديدة",
+  "ownerAdminAdded": "انضاف المدير",
+  "ownerUniversityAdded": "انضافت الجامعة",
+  "ownerDeactivated": "تم الإيقاف",
+  "ownerActivated": "تم التفعيل",
+  "ownerStrictFor": "النظام صارم على {university}",
+  "@ownerStrictFor": {
+    "placeholders": {
+      "university": {}
+    }
+  },
+  "ownerSecurityTestOnFor": "وضع الاختبار الأمني شغّال على {university}",
+  "@ownerSecurityTestOnFor": {
+    "placeholders": {
+      "university": {}
+    }
+  },
+  "periodYear": "سنة",
+  "periodSemester": "فصل",
+  "periodMonth": "شهر",
+  "tryAgainAlt": "حاول مرة ثانية",
+  "ownerSessionEnded": "انتهت جلسة المالك. اطلع من التطبيق وادخل من جديد بحساب Microsoft.",
+  "ownerError": "صار خطأ",
+  "ownerKpiNote": "«طالب استخدمه» = طلاب دخلوا امتحان واحد على الأقل بالفترة. هاد الرقم اللي بتبني عليه فاتورة التأجير.",
+  "ownerKpiSessions": "جلسة امتحان",
+  "ownerKpiActive": "طالب استخدمه",
+  "ownerKpiUniversities": "جامعة",
+  "refresh": "تحديث",
+  "ownerDemoSwitchNote": "شغّله وقت مراجعة Apple أو عرض، وطفّيه بعدها. بيتطبّق فوراً على كل الأجهزة.",
+  "ownerDemoSwitch": "زر التجربة بشاشة الدخول",
+  "ownerAsProctorWithBots": "كمراقب مع البوتات",
+  "ownerDemoNote": "جامعة تجريبية فيها بوتات، للعرض. ما بتلمس بيانات أي جامعة حقيقية.",
+  "ownerDemo": "تجربة",
+  "ownerDemoButtonHidden": "زر التجربة مخفي عن الكل",
+  "ownerDemoButtonShown": "زر التجربة ظاهر هلأ بشاشة الدخول",
+  "ownerOpenDemo": "افتح التجربة",
+  "ownerTryBody": "رح تفوت على الجامعة التجريبية (بيانات وهمية وبوتات)، وبتطلع من حسابك الحالي. لما تخلص اطلع من القائمة وادخل من جديد بحساب Microsoft.",
+  "ownerTryAsStudent": "التجربة كطالب",
+  "ownerTryAsProctor": "التجربة كمراقب",
+  "roleFacultyOfficer": "مسؤول كلية",
+  "clockAm": "ص",
+  "clockPm": "م",
+  "minutesLessThanOne": "أقل من دقيقة",
+  "minutesCount": "{count, plural, =1{دقيقة واحدة} =2{دقيقتان} few{{count} دقائق} other{{count} دقيقة}}",
+  "@minutesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "language": "اللغة",
+  "backToList": "رجوع للقائمة",
+  "finderClosest": "أقرب نقطة وصلتها: {distance}",
+  "@finderClosest": {
+    "placeholders": {
+      "distance": {}
+    }
+  },
+  "finderPause": "وقّف شوي",
+  "finderAway": "عم تبعد عنه",
+  "finderCloser": "عم تقرّب منه",
+  "finderLostHint": "ممكن انطفأ أو ابتعدت عنه كثيراً. ارجع للقائمة واختره من جديد.",
+  "finderSignalLost": "اختفت الإشارة",
+  "finderMetresApprox": "متر تقريباً",
+  "finderWalk": "امشِ ببطء بين المقاعد ووقّف شوي عند كل صف. الرقم بيحتاج ثانيتين ليلحقك.",
+  "calibrateClear": "إلغاء المعايرة",
+  "calibrateAtMetre": "عاير المسافة على بعد متر",
+  "finderTitle": "تتبّع جهاز",
+  "finderCold": "بارد… بعيد",
+  "finderWarm": "دافي",
+  "finderHot": "سخن… قرّبت",
+  "finderVeryHot": "سخن كثير! الجهاز جنبك",
+  "calibrateDone": "تمت المعايرة، والمسافات صارت مضبوطة على جوالك",
+  "calibrateFailed": "ما زبطت المعايرة. تأكد إن الجهاز على بعد متر وإشارته ظاهرة، وجرّب مرة ثانية.",
+  "calibrate": "عاير",
+  "calibrateBody": "حط الجهاز على بعد متر واحد منك بالضبط، بدون إشي بينكم، واستنى 6 ثواني. بعدها اضغط «عاير».",
+  "calibrateTitle": "معايرة المسافة",
+  "hallIphoneTip": "على الآيفون بعض أجهزة آبل ما بتظهر للتطبيقات. للنتيجة الأدق افحص بجوال أندرويد.",
+  "hallTip": "المسافة تقريبية. اختار جهاز وامشِ بين المقاعد: كل ما تقرّب منه بتقوى الإشارة. القائمة دليل للتفتيش مش حكم: جوال الطالب اللي على نزاهة نفسه ممكن يطلع فيها، وفي جوالات وسماعات بتكون شغّالة وما بتطلع.",
+  "hallSuspiciousClose": "{suspicious} منها جوال أو سماعة أو ساعة · {close} قريب منك",
+  "@hallSuspiciousClose": {
+    "placeholders": {
+      "suspicious": {},
+      "close": {}
+    }
+  },
+  "hallNotProof": "هاد مش دليل إن القاعة نظيفة، كمّل تفتيش بالعين",
+  "hallDevicesFound": "{count, plural, other{{count} جهاز غير جوالات نزاهة}}",
+  "@hallDevicesFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hallNoneFound": "ما ظهر أي جهاز",
+  "hallRestoreSaved": "رجّع الأجهزة المحفوظة ({count})",
+  "@hallRestoreSaved": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "hallEmptySave": "القاعة فاضية: احفظ أجهزتها",
+  "deviceFinder": "كاشف الأجهزة",
+  "hallSavedCount": "{count, plural, other{انحفظ {count} جهاز وما رح يطلعوا}}",
+  "@hallSavedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hallNoDevicesNow": "ما في أجهزة ظاهرة هسا",
+  "saveNow": "احفظ",
+  "hallSaveBody": "اعملها والقاعة فاضية قبل ما يدخل الطلاب. كل جهاز ظاهر هسا (جوالك، ساعتك، البروجكتر) ما رح يطلع بالقائمة بعدين.",
+  "hallSaveTitle": "حفظ أجهزة القاعة",
+  "ignoreDevice": "تجاهل (جهازي أو جهاز القاعة)",
+  "trackDevice": "تتبّع الجهاز",
+  "hallStudentsAround": "طلاب نزاهة حواليك: {count}",
+  "@hallStudentsAround": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "scanStopped": "الفحص واقف",
+  "scanFailed": "صار خلل بالفحص، وبنحاول نشغّله من جديد.",
+  "scanUnsupported": "هالجوال ما بيدعم الفحص. استعمل جوال ثاني.",
+  "scanLocationOff": "خدمة الموقع مطفية بجوالك. شغّلها وبيرجع الفحص لحاله.",
+  "scanNoPermission": "في إذن ناقص. افتح إعدادات الجوال، ادخل على نزاهة، وفعّل كل الأذونات.",
+  "scanRadioOff": "الاتصال بالأجهزة القريبة مطفي بجوالك. شغّله وبيرجع الفحص لحاله.",
+  "handedIn": "سلّم ورقته",
+  "saving": "جارٍ الحفظ…",
+  "searchNameOrNumber": "ابحث بالاسم أو الرقم",
+  "extendTimeAction": "مدّد الوقت",
+  "underFiveMinutes": "باقي أقل من 5 دقائق. بعد انتهاء الوقت لا يمكن التمديد.",
+  "listStaleOffline": "جوالك بدون اتصال. القائمة قديمة منذ {seconds} ثانية. راقب القاعة بنفسك وتأكد من الإنترنت.",
+  "@listStaleOffline": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "listStaleServer": "السيرفر لا يرد. القائمة قديمة منذ {seconds} ثانية. راقب القاعة بنفسك.",
+  "@listStaleServer": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "countViolations": "{count, plural, other{{count} مخالفة}}",
+  "@countViolations": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countToCheck": "{count} للمتابعة",
+  "@countToCheck": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "countAlerts": "{count, plural, other{{count} تنبيه}}",
+  "@countAlerts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countStudents": "{count, plural, other{{count} طالب}}",
+  "@countStudents": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesLeftSpoken": "{count, plural, other{باقي {count} دقيقة}}",
+  "@minutesLeftSpoken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seatNumberTitle": "رقم المقعد",
+  "handedInConfirm": "سلّم",
+  "handedInBody": "يتوقف وضع الامتحان على جوال {name} الآن ويطلع من الامتحان.",
+  "@handedInBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "statusChanged": "تغيّرت حالة {name}. افتح اسمه مرة ثانية وقرّر.",
+  "@statusChanged": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "recordAction": "تسجيل",
+  "violationNoteHint": "ملاحظة للعمادة (اختياري)",
+  "violationBody": "المخالفة تروح للعمادة باسم {name}. شو شفت؟",
+  "@violationBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "recordViolation": "تسجيل مخالفة",
+  "sweepWithPhone": "افحصه بجوالك",
+  "handedInAndLeft": "سلّم ورقته وطلع",
+  "cancelViolation": "إلغاء المخالفة",
+  "reactivatePhone": "رجّع جواله لوضع الامتحان",
+  "acceptExcuse": "قبول العذر",
+  "powerRefuse": "رفض",
+  "powerApprove": "موافق، يطفي جواله",
+  "checkedAllFine": "مرّيت عليه، كله تمام",
+  "excuseAlreadyAccepted": "انقبل له عذر قبل هيك بهالامتحان",
+  "listSeparator": "، ",
+  "sinceOverHour": "من أكثر من ساعة",
+  "sinceMinutes": "من {minutes} دقيقة",
+  "@sinceMinutes": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "sinceUnderMinute": "من أقل من دقيقة",
+  "violationPaper": "ورقة أو كتابة",
+  "violationDevice": "معه جهاز ثاني",
+  "violationOpened": "فتح جواله",
+  "violationHolding": "ماسك جواله",
+  "registerAction": "تسجيل",
+  "noPhoneStaysOff": "إذا معه جوال، يبقى مطفأ على طاولتك.",
+  "noPhoneScannedNotice": "هذا الطالب ممسوح بجواله بهذه القاعة.",
+  "reason": "السبب",
+  "search": "ابحث",
+  "studentNoPhone": "طالب بدون جوال",
+  "registered": "تم التسجيل",
+  "noPhoneSwitch": "حوّله لبدون جوال",
+  "noPhoneScannedBody": "إذا سجّلته بدون جوال يتوقف وضع الامتحان على جواله. أي تنبيه عليه يبقى بالمحضر لتقرّر فيه.",
+  "noPhoneScannedTitle": "جواله ممسوح بهذه القاعة",
+  "noPhoneNotFound": "ما في طالب بهالرقم. تأكد من الرقم الجامعي.",
+  "noPhoneNoAccount": "ما قدر يدخل على حسابه",
+  "noPhoneBattery": "بطاريته ضعيفة",
+  "noPhoneBroken": "جواله معطّل",
+  "noPhoneNone": "ما معه جوال",
+  "hallOpen": "القاعة مفتوحة",
+  "runningNow": "شغّال الآن",
+  "ended": "انتهى",
+  "durationMinutesShort": "{minutes} دقيقة",
+  "@durationMinutesShort": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "homeOpenAnytime": "تقدر تفتح جلسة جديدة بأي وقت",
+  "homeNoExamsToday": "ما في امتحانات مجدولة لك اليوم",
+  "homeYourExams": "امتحاناتك",
+  "homeSummaryAndCode": "الملخص ورمز المحضر",
+  "homeUndecided": "{count, plural, other{{count} تنبيه بدون قرار · قرّر قبل {time}}}",
+  "@homeUndecided": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {}
+    }
+  },
+  "homeEndedToday": "انتهت اليوم",
+  "notStarted": "قبل البدء",
+  "homeOtherSessions": "جلسات مفتوحة ثانية",
+  "retry": "جرّب مرة ثانية",
+  "homeLoadFailed": "ما قدرنا نجيب جلساتك وامتحاناتك",
+  "joinWithCodeHint": "شارك زميلك المراقبة",
+  "joinWithCode": "انضمام برمز",
+  "newSessionHint": "لامتحان مش بالجدول",
+  "newSession": "جلسة جديدة",
+  "openHall": "افتح القاعة",
+  "homeExamNow": "امتحانك الآن",
+  "homeContinueScanning": "كمّل مسح الطلاب",
+  "homeBackToExam": "ارجع للامتحان",
+  "homeHallOpen": "قاعتك مفتوحة",
+  "homeExamRunning": "امتحانك شغّال الآن",
+  "helloName": "أهلاً {name}",
+  "@helloName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "dateWeekdayPattern": "EEEE، d/M",
+  "joinNotFound": "ما في جلسة مفتوحة بهالرمز. تأكد من الأرقام.",
+  "join": "انضمام",
+  "sessionCode": "رمز الجلسة (6 أرقام)",
+  "joinSession": "انضمام لجلسة",
+  "openSession": "فتح الجلسة",
+  "botsCount": "{count} بوت",
+  "@botsCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "botsNone": "بدون",
+  "botsDemo": "بوتات (تجريبي): طلاب وهميين بالقاعة",
+  "durationMinShort": "{minutes} د",
+  "@durationMinShort": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "examLength": "مدة الامتحان",
+  "hallOptional": "القاعة (اختياري)",
+  "courseOptional": "المادة (اختياري)",
+  "newSessionOptional": "اسم المادة والقاعة اختياريان",
+  "notDueBody": "موعد «{title}» {time}. تفتح قاعته الآن؟",
+  "@notDueBody": {
+    "placeholders": {
+      "title": {},
+      "time": {}
+    }
+  },
+  "notDueTitle": "مش موعده الآن",
+  "openNewHall": "افتح قاعة جديدة",
+  "examEndedBody": "قاعة هذا الامتحان انفتحت وانتهت. فتح قاعة جديدة يعمل محضراً ثانياً (تعويضي أو تكملة).",
+  "examEndedTitle": "هذا الامتحان انتهى",
+  "settings": "الإعدادات",
+  "readyTestSound": "جرّب صوت التنبيه",
+  "readyBluetoothUnsupported": "البلوتوث لا يعمل على هذا الجوال",
+  "readyLocationOff": "شغّل خدمة الموقع ليعمل البلوتوث",
+  "readyBluetoothDenied": "نزاهة ليس مسموحاً له باستخدام البلوتوث",
+  "readyBluetoothOff": "البلوتوث مطفأ. شغّله من إعدادات الجوال",
+  "readyCheckingBluetooth": "جارٍ فحص البلوتوث…",
+  "readyBluetoothOn": "البلوتوث يعمل",
+  "readyNotificationsOn": "الإشعارات تعمل",
+  "readyNotificationsOff": "الإشعارات مطفأة. لن تصلك التنبيهات والشاشة مقفلة",
+  "readyConnected": "الاتصال يعمل",
+  "readySlow": "الاتصال بطيء. ابحث عن مكان إشارته أقوى",
+  "readyNoServer": "لا يوجد اتصال بالسيرفر. بدون اتصال لا يمكن مسح الطلاب",
+  "readyCheckingConnection": "جارٍ فحص الاتصال…",
+  "readyCheckAgain": "افحص من جديد",
+  "readyTitle": "جاهزية جوالك",
+  "readyYes": "جوالك جاهز للمراقبة",
+  "scanNewPhone": "جوال جديد: دخل حسابه منه قبل أقل من 3 أيام",
+  "scanWaitingPhone": "بانتظار جواله…",
+  "scanPhoneInNazaha": "جواله داخل نزاهة",
+  "scanCount": "تم المسح: {count}",
+  "@scanCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "scanPointCamera": "وجّه الكاميرا على كود الطالب",
+  "scanNotScanned": "ما انمسح",
+  "scanCheckingIn": "جارٍ التسجيل… خلّيه واقف",
+  "openSettings": "افتح الإعدادات",
+  "scanCameraFailed": "ما قدرنا نفتح الكاميرا",
+  "scanCameraDenied": "نزاهة ما معه إذن الكاميرا. فعّله من إعدادات الجوال، وبعدها اضغط «جرّب مرة ثانية».",
+  "scanDidNotWork": "ما زبط المسح، جرّب مرة ثانية",
+  "endExam": "إنهاء الامتحان",
+  "phoneOffline": "جوالك بدون اتصال",
+  "releaseAll": "طوارئ: فكّ كل الجوالات",
+  "colleagueJoinCode": "رمز انضمام زميلك: {code}",
+  "@colleagueJoinCode": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "vibrateOnly": "تنبيه بالاهتزاز بس",
+  "extendTime": "تمديد الوقت",
+  "manualCheckInMenu": "الكود ما انمسح؟ سجّله بالأرقام",
+  "addBotsDemo": "إضافة بوت (تجريبي)",
+  "scanLateStudent": "مسح طالب متأخر",
+  "alertsSoundBack": "التنبيه رجع بالصوت والاهتزاز",
+  "alertsVibrateOnly": "التنبيه صار اهتزاز بس، بدون صوت",
+  "releasedCount": "{count, plural, other{انفكّ وضع الامتحان عن {count} جوال. الجلسة لسا مفتوحة.}}",
+  "@releasedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "releasePhones": "فكّ الجوالات",
+  "releaseReasonWrongHall": "خطأ بالقاعة أو المادة",
+  "releaseReasonMedical": "حالة صحية",
+  "releaseReasonFire": "إنذار حريق أو إخلاء",
+  "releaseAllBody": "كل جوالات القاعة بتطلع من وضع الامتحان هلأ. الجلسة بتضل مفتوحة، وإذا كمّل الامتحان بتمسح الطلاب من جديد. السبب بينكتب بالمحضر.",
+  "endForGood": "إنهاء نهائي",
+  "endEarlyBody": "لسا في وقت. الطلاب كلهم بينفك عنهم وضع الامتحان هلأ.",
+  "areYouSure": "متأكد؟",
+  "endForAll": "إنهاء للكل",
+  "endNoUndo": "الإنهاء ما بيرجع، وما بتقدر تمدّد بعده.",
+  "endUndecided": "{count, plural, other{في {count} طالب عليهم تنبيه بدون قرار. بتقدر تقرّر فيهم خلال نص ساعة بعد النهاية، وبعدها بينكتب بالمحضر «تنبيه بلا قرار».}}",
+  "@endUndecided": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "endNow": "بينتهي الامتحان لكل الطلاب هلأ وبتوقف المراقبة.",
+  "endMinutesLeft": "{count, plural, other{ضايل {count} دقيقة من الوقت.}}",
+  "@endMinutesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "endForAllTitle": "إنهاء الامتحان لكل الطلاب",
+  "checkInAction": "تسجيل",
+  "manualCode": "الرمز (6 أرقام)",
+  "manualCheckInHint": "خلّي الطالب يضغط ضغطة طويلة على الكود بجواله، فيظهر له رمز من 6 أرقام.",
+  "manualCheckInTitle": "تسجيل بالأرقام",
+  "botsNowInHall": "صار في {count} بوت بالقاعة",
+  "@botsNowInHall": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "botsFill": "كمّل لـ 40 بوت",
+  "botsTen": "10 بوتات",
+  "botsFive": "5 بوتات",
+  "botsOne": "بوت واحد",
+  "addBots": "إضافة بوت",
+  "start": "ابدأ",
+  "startExamNotReady": "{count, plural, other{في {count} طالب جوالاتهم لسا مش جاهزة. شوفهم من «قائمة الطلاب» قبل ما تبدأ.}}",
+  "@startExamNotReady": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startExamBody": "{count, plural, other{يبدأ الوقت الآن لـ {count} طالب. أي طالب يفتح جواله يظهر عندك.}}",
+  "@startExamBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startExamTitle": "بدء الامتحان",
+  "leave": "اطلع",
+  "leaveExamScreenBody": "الامتحان بيضل شغّال، بس التنبيهات بتوقف على جوالك لحد ما ترجع تفتح الجلسة.",
+  "leaveExamScreenTitle": "الخروج من شاشة الامتحان",
+  "backToHome": "رجوع للرئيسية",
+  "decideBefore": "قرّر بالتنبيهات الباقية قبل {time}. بعدها تُكتب بالمحضر «بلا قرار».",
+  "@decideBefore": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "decideWithinHalfHour": "قرّر بالتنبيهات الباقية خلال نصف ساعة من النهاية.",
+  "decideOver": "انتهت مهلة القرار. التنبيهات الباقية تُكتب بالمحضر «بلا قرار»، وتعديلها بعد الآن من إدارة الجامعة.",
+  "reportPrinted": "المحضر الكامل يُطبع من لوحة الجامعة",
+  "verifyCode": "رمز التحقق من المحضر",
+  "verifyCodeSpoken": "رمز التحقق من المحضر {code}",
+  "@verifyCodeSpoken": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "summaryExtended": "تمديد (دقيقة)",
+  "summaryHallReleases": "فكّ طوارئ لكل القاعة",
+  "summaryUndecided": "تنبيهات بدون قرار",
+  "summaryExcuses": "أعذار مقبولة",
+  "summaryViolations": "مخالفات مسجّلة",
+  "summaryLeftEarly": "سلّموا قبل النهاية",
+  "summaryNoPhone": "منهم بدون جوال",
+  "summaryAttended": "حضروا",
+  "endedAllReleased": "كل الجوالات طلعت من وضع الامتحان وانحفظ المحضر",
+  "removeFromHall": "إخراج",
+  "stageRedHint": "الطالب اللي بالأحمر: خلّه يفتح نزاهة على جواله ويكمل الخطوات.",
+  "studentList": "قائمة الطلاب",
+  "removeFromHallBody": "بيطلع {name} من هالقاعة، وبتقدر قاعته تمسح جواله.",
+  "@removeFromHallBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "removeFromHallTitle": "إخراج من القاعة",
+  "startExam": "ابدأ الامتحان",
+  "scanStudent": "مسح طالب",
+  "stageColleague": "زميلك معك؟ رمز الانضمام {code}",
+  "@stageColleague": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "stageNotReady": "{count, plural, other{{count} طالب جوالاتهم مش جاهزة. اضغط لتشوفهم}}",
+  "@stageNotReady": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stageNoServer": "لا يوجد اتصال بالسيرفر. بدون اتصال لا يمكن مسح الطلاب ولا بدء الامتحان.",
+  "sweepNothing": "ما لقيت شيء",
+  "sweepFound": "لقيت معه جهاز",
+  "sweepCaution": "ممكن يكون جهازك أنت أو جوال الطالب نفسه. فتّش بعينك قبل ما تسجّل.",
+  "sweepNearDevice": "قريب من جهاز",
+  "percent": "{percent}٪",
+  "@percent": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "sweepDeviceNear": "في جهاز قريب",
+  "sweepOnlyOn": "الفحص على جوالك يلقط الأجهزة الشغّالة فقط.",
+  "sweepPass": "مرّر جوالك من كتف الطالب إلى ركبته",
+  "sweepHoldStill": "خلّي جوالك ثابتاً وبعيداً عن الطالب ثانيتين"
+}

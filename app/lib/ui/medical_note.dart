@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import 'theme.dart';
 
 /// The proctor sees that an exemption exists; the details appear on tap. In a running session
@@ -51,9 +52,9 @@ class _MedicalNoteState extends State<MedicalNote> {
   }
 
   String get _label {
-    if (!_open) return 'عنده استثناء طبي · اكبس لعرض التفاصيل';
-    if (_failed) return 'ما قدرنا نجيب التفاصيل · اكبس وجرّب كمان مرة';
-    return 'استثناء طبي: ${widget.note ?? _loaded ?? 'غير متوفر'}';
+    if (!_open) return tr.medicalClosed;
+    if (_failed) return tr.medicalFailed;
+    return tr.medicalNote(widget.note ?? _loaded ?? tr.notAvailable);
   }
 
   @override

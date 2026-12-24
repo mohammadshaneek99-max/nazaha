@@ -1,18 +1,24 @@
 import 'package:flutter/foundation.dart';
 
+import '../l10n/l10n.dart';
 import 'device_kind.dart';
 import 'signal.dart';
 
 /// How far the hall scan reaches, as the weakest signal it lists. A wall or floor costs as much signal
 /// as many metres of open air, which is what keeps other rooms and storeys out.
 enum RadarRange {
-  near('قريب مني', -70),
-  hall('القاعة', -80),
-  wide('أبعد إشي', -92);
+  near(-70),
+  hall(-80),
+  wide(-92);
 
-  const RadarRange(this.label, this.minRssi);
-  final String label;
+  const RadarRange(this.minRssi);
   final int minRssi;
+
+  String get label => switch (this) {
+        near => tr.radarNear,
+        hall => tr.radarHall,
+        wide => tr.radarWide,
+      };
 }
 
 class RadarDevice {
@@ -20,6 +26,7 @@ class RadarDevice {
   String name;
   String kind;
   bool suspicious; // phones, earbuds, watches
+  DeviceShape shape;
   final SignalTrack signal = SignalTrack();
   bool inRange = false;
 
@@ -28,6 +35,7 @@ class RadarDevice {
     required this.name,
     required this.kind,
     required this.suspicious,
+    required this.shape,
   });
 
   /// The name the device broadcasts, or its type when it sends none.
@@ -97,7 +105,7 @@ class DeviceRadar extends ChangeNotifier {
     var d = _all[id];
     if (d == null) {
       final c = DeviceKind.of(name, manufacturerData, services);
-      d = RadarDevice(id: id, name: name, kind: c.$1, suspicious: c.$2)..signal.add(rssi, now);
+      d = RadarDevice(id: id, name: name, kind: c.$1, suspicious: c.$2, shape: c.$3)..signal.add(rssi, now);
       _all[id] = d;
     } else {
       d.signal.add(rssi, now);
@@ -109,7 +117,8 @@ class DeviceRadar extends ChangeNotifier {
         final c = DeviceKind.of(d.name, manufacturerData, services);
         d
           ..kind = c.$1
-          ..suspicious = c.$2;
+          ..suspicious = c.$2
+          ..shape = c.$3;
       }
     }
     _updateRange(d);

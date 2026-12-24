@@ -7,6 +7,7 @@ import '../../core/api.dart';
 import '../../core/app_flow.dart';
 import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
+import '../../l10n/l10n.dart';
 import '../shared/app_menu.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -108,13 +109,13 @@ class _ProctorHomeState extends State<ProctorHome> {
     if (e.session == 'ended') {
       final ok = await confirm(
         context,
-        'هذا الامتحان انتهى',
-        'قاعة هذا الامتحان انفتحت وانتهت. فتح قاعة جديدة يعمل محضراً ثانياً (تعويضي أو تكملة).',
-        ok: 'افتح قاعة جديدة',
+        tr.examEndedTitle,
+        tr.examEndedBody,
+        ok: tr.openNewHall,
       );
       if (!ok) return;
     } else if (e.session == null && !e.isNow(ServerClock.now())) {
-      final ok = await confirm(context, 'مش موعده الآن', 'موعد «${e.title}» ${_when(e)}. تفتح قاعته الآن؟', ok: 'افتح القاعة');
+      final ok = await confirm(context, tr.notDueTitle, tr.notDueBody(e.title, _when(e)), ok: tr.openHall);
       if (!ok) return;
     }
     if (mounted) await _open(examId: e.id);
@@ -126,8 +127,8 @@ class _ProctorHomeState extends State<ProctorHome> {
     final now = DateTime.now();
     final today = start != null && start.year == now.year && start.month == now.month && start.day == now.day;
     return [
-      if (start != null && !today) DateFormat('EEEE d/M', 'ar').format(start),
-      if (start != null) DateFormat('h:mm a', 'ar').format(start),
+      if (start != null && !today) DateFormat('EEEE d/M', tr.localeName).format(start),
+      if (start != null) DateFormat('h:mm a', tr.localeName).format(start),
     ].join(' ');
   }
 
@@ -147,20 +148,20 @@ class _ProctorHomeState extends State<ProctorHome> {
         builder: (c, set) => SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.of(c).viewInsets.bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('جلسة جديدة', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            Text(tr.newSession, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            const Text('اسم المادة والقاعة اختياريان', style: TextStyle(color: Nz.muted)),
+            Text(tr.newSessionOptional, style: const TextStyle(color: Nz.muted)),
             const SizedBox(height: 16),
-            TextField(onChanged: (v) => course = v, decoration: const InputDecoration(labelText: 'المادة (اختياري)')),
+            TextField(onChanged: (v) => course = v, decoration: InputDecoration(labelText: tr.courseOptional)),
             const SizedBox(height: 12),
-            TextField(onChanged: (v) => hall = v, decoration: const InputDecoration(labelText: 'القاعة (اختياري)')),
+            TextField(onChanged: (v) => hall = v, decoration: InputDecoration(labelText: tr.hallOptional)),
             const SizedBox(height: 16),
-            const Text('مدة الامتحان', style: TextStyle(fontWeight: FontWeight.w600)),
+            Text(tr.examLength, style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
               for (final d in [30, 45, 60, 90, 120, 180])
                 ChoiceChip(
-                  label: Text('$d د'),
+                  label: Text(tr.durationMinShort(d)),
                   selected: duration == d,
                   onSelected: (_) => set(() => duration = d),
                   selectedColor: Nz.navy,
@@ -171,12 +172,12 @@ class _ProctorHomeState extends State<ProctorHome> {
             ]),
             if (_isDemo) ...[
               const SizedBox(height: 16),
-              const Text('بوتات (تجريبي): طلاب وهميين بالقاعة', style: TextStyle(fontWeight: FontWeight.w600)),
+              Text(tr.botsDemo, style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               Wrap(spacing: 8, children: [
                 for (final b in [0, 10, 20, 40])
                   ChoiceChip(
-                    label: Text(b == 0 ? 'بدون' : '$b بوت'),
+                    label: Text(b == 0 ? tr.botsNone : tr.botsCount(b)),
                     selected: bots == b,
                     onSelected: (_) => set(() => bots = b),
                     selectedColor: Nz.navy,
@@ -187,7 +188,7 @@ class _ProctorHomeState extends State<ProctorHome> {
               ]),
             ],
             const SizedBox(height: 24),
-            PrimaryButton('فتح الجلسة', onPressed: () => Navigator.pop(c, true)),
+            PrimaryButton(tr.openSession, onPressed: () => Navigator.pop(c, true)),
           ]),
         ),
       ),
@@ -200,22 +201,22 @@ class _ProctorHomeState extends State<ProctorHome> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('انضمام لجلسة'),
+        title: Text(tr.joinSession),
         content: TextField(
           onChanged: (v) => code = v,
           autofocus: true,
           keyboardType: TextInputType.number,
           maxLength: 6,
-          decoration: const InputDecoration(labelText: 'رمز الجلسة (6 أرقام)'),
+          decoration: InputDecoration(labelText: tr.sessionCode),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('انضمام')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr.join)),
         ],
       ),
     );
     if (ok != true || !mounted) return;
-    await _enter(notFound: 'ما في جلسة مفتوحة بهالرمز. تأكد من الأرقام.', () async {
+    await _enter(notFound: tr.joinNotFound, () async {
       final r = await Api.instance.rpc('nz_session_join', {'p_token': _token, 'p_join_code': latinDigits(code.trim())});
       return (r as Map)['id'] as String;
     });
@@ -224,7 +225,7 @@ class _ProctorHomeState extends State<ProctorHome> {
   @override
   Widget build(BuildContext context) {
     final now = ServerClock.now();
-    final today = DateFormat('EEEE، d/M', 'ar').format(DateTime.now());
+    final today = DateFormat(tr.dateWeekdayPattern, tr.localeName).format(DateTime.now());
     final current = _home.sessions.firstOrNull;
     final next = current == null ? _home.nextExam(now) : null;
     final ended = _ended;
@@ -232,7 +233,7 @@ class _ProctorHomeState extends State<ProctorHome> {
       appBar: AppBar(title: const NzBrand(), automaticallyImplyLeading: false, actions: [
         Builder(
           builder: (c) => IconButton(
-            tooltip: 'القائمة',
+            tooltip: tr.menu,
             icon: const Icon(Icons.menu_rounded),
             onPressed: () => Scaffold.of(c).openEndDrawer(),
           ),
@@ -251,25 +252,25 @@ class _ProctorHomeState extends State<ProctorHome> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(today, style: const TextStyle(color: Nz.muted, fontSize: 13.5)),
                     const SizedBox(height: 2),
-                    Text('أهلاً ${_account.fullName}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                    Text(tr.helloName(_account.fullName), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                   ]),
                 ),
                 const SizedBox(height: 18),
                 // What he came for goes first: the hall he left open, or the exam that is due.
                 if (current != null) ...[
                   _Now(
-                    label: current.running ? 'امتحانك شغّال الآن' : 'قاعتك مفتوحة',
+                    label: current.running ? tr.homeExamRunning : tr.homeHallOpen,
                     title: current.title,
-                    action: current.running ? 'ارجع للامتحان' : 'كمّل مسح الطلاب',
+                    action: current.running ? tr.homeBackToExam : tr.homeContinueScanning,
                     onTap: () => _show(current.id),
                   ),
                   const SizedBox(height: 12),
                 ] else if (next != null) ...[
                   _Now(
-                    label: 'امتحانك الآن',
+                    label: tr.homeExamNow,
                     title: [next.title, if (next.hallName != null) next.hallName!].join(' · '),
                     detail: _when(next),
-                    action: 'افتح القاعة',
+                    action: tr.openHall,
                     onTap: _busy ? null : () => _openExam(next),
                   ),
                   const SizedBox(height: 12),
@@ -280,8 +281,8 @@ class _ProctorHomeState extends State<ProctorHome> {
                     Expanded(
                       child: _Action(
                         icon: Icons.add_rounded,
-                        title: 'جلسة جديدة',
-                        subtitle: 'لامتحان مش بالجدول',
+                        title: tr.newSession,
+                        subtitle: tr.newSessionHint,
                         dark: current == null && next == null,
                         onTap: _busy ? null : _newSession,
                       ),
@@ -290,8 +291,8 @@ class _ProctorHomeState extends State<ProctorHome> {
                     Expanded(
                       child: _Action(
                         icon: Icons.group_add_outlined,
-                        title: 'انضمام برمز',
-                        subtitle: 'شارك زميلك المراقبة',
+                        title: tr.joinWithCode,
+                        subtitle: tr.joinWithCodeHint,
                         onTap: _busy ? null : _join,
                       ),
                     ),
@@ -303,23 +304,23 @@ class _ProctorHomeState extends State<ProctorHome> {
                 else if (_failed && _home.sessions.isEmpty && _home.exams.isEmpty)
                   NzCard(
                     child: Column(children: [
-                      const Text('ما قدرنا نجيب جلساتك وامتحاناتك', textAlign: TextAlign.center, style: TextStyle(color: Nz.muted)),
+                      Text(tr.homeLoadFailed, textAlign: TextAlign.center, style: const TextStyle(color: Nz.muted)),
                       TextButton(
                         onPressed: () {
                           setState(() => _loading = true);
                           _load();
                         },
-                        child: const Text('جرّب مرة ثانية'),
+                        child: Text(tr.retry),
                       ),
                     ]),
                   )
                 else ...[
                   if (_home.sessions.length > 1) ...[
-                    const _Section('جلسات مفتوحة ثانية'),
+                    _Section(tr.homeOtherSessions),
                     for (final s in _home.sessions.skip(1))
                       _Tile(
                         title: s.title,
-                        subtitle: s.running ? 'شغّال الآن' : 'قبل البدء',
+                        subtitle: s.running ? tr.runningNow : tr.notStarted,
                         accent: s.running ? Nz.green : Nz.navy,
                         icon: s.running ? Icons.timer_outlined : Icons.how_to_reg_outlined,
                         onTap: () => _show(s.id),
@@ -327,29 +328,29 @@ class _ProctorHomeState extends State<ProctorHome> {
                     const SizedBox(height: 18),
                   ],
                   if (ended.isNotEmpty) ...[
-                    const _Section('انتهت اليوم'),
+                    _Section(tr.homeEndedToday),
                     for (final s in ended)
                       _Tile(
                         title: s.title,
                         subtitle: s.canDecide(now)
-                            ? '${s.openAlerts} تنبيه بدون قرار · قرّر قبل ${DateFormat('h:mm a', 'ar').format(ServerClock.toDevice(s.decideUntil!))}'
-                            : 'الملخص ورمز المحضر',
+                            ? tr.homeUndecided(s.openAlerts, DateFormat('h:mm a', tr.localeName).format(ServerClock.toDevice(s.decideUntil!)))
+                            : tr.homeSummaryAndCode,
                         accent: s.canDecide(now) ? Nz.red : Nz.muted,
                         icon: s.canDecide(now) ? Icons.error_outline_rounded : Icons.task_alt,
                         onTap: () => _show(s.id),
                       ),
                     const SizedBox(height: 18),
                   ],
-                  const _Section('امتحاناتك'),
+                  _Section(tr.homeYourExams),
                   if (_home.exams.isEmpty)
-                    const NzCard(
-                      padding: EdgeInsets.symmetric(vertical: 28, horizontal: 18),
+                    NzCard(
+                      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
                       child: Column(children: [
-                        Icon(Icons.event_available_outlined, size: 36, color: Nz.gray),
-                        SizedBox(height: 10),
-                        Text('ما في امتحانات مجدولة لك اليوم', style: TextStyle(color: Nz.muted)),
-                        SizedBox(height: 2),
-                        Text('تقدر تفتح جلسة جديدة بأي وقت', style: TextStyle(color: Nz.muted, fontSize: 13)),
+                        const Icon(Icons.event_available_outlined, size: 36, color: Nz.gray),
+                        const SizedBox(height: 10),
+                        Text(tr.homeNoExamsToday, style: const TextStyle(color: Nz.muted)),
+                        const SizedBox(height: 2),
+                        Text(tr.homeOpenAnytime, style: const TextStyle(color: Nz.muted, fontSize: 13)),
                       ]),
                     ),
                   for (final e in _home.exams)
@@ -358,12 +359,12 @@ class _ProctorHomeState extends State<ProctorHome> {
                       subtitle: [
                         if (e.hallName != null) e.hallName!,
                         if (_when(e).isNotEmpty) _when(e),
-                        '${e.durationMin} دقيقة',
+                        tr.durationMinutesShort(e.durationMin),
                       ].join(' · '),
                       mark: switch (e.session) {
-                        'ended' => 'انتهى',
-                        'running' => 'شغّال الآن',
-                        'preparing' => 'القاعة مفتوحة',
+                        'ended' => tr.ended,
+                        'running' => tr.runningNow,
+                        'preparing' => tr.hallOpen,
                         _ => null,
                       },
                       icon: Icons.menu_book_outlined,
@@ -405,7 +406,7 @@ class _Now extends StatelessWidget {
             Row(children: [
               Text(action, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
               const SizedBox(width: 6),
-              const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 22),
+              Icon(forwardChevron(context), color: Colors.white, size: 22),
             ]),
           ]),
         ),
@@ -417,7 +418,7 @@ class _Section extends StatelessWidget {
   const _Section(this.text);
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10, right: 4),
+        padding: const EdgeInsetsDirectional.only(bottom: 10, start: 4),
         child: Text(text, style: const TextStyle(color: Nz.muted, fontWeight: FontWeight.w700, fontSize: 14)),
       );
 }
@@ -501,7 +502,7 @@ class _Tile extends StatelessWidget {
             const SizedBox(width: 8),
             Text(mark!, style: const TextStyle(color: Nz.muted, fontSize: 13, fontWeight: FontWeight.w600)),
           ],
-          const ExcludeSemantics(child: Icon(Icons.chevron_left_rounded, color: Nz.gray)),
+          ExcludeSemantics(child: Icon(forwardChevron(context), color: Nz.gray)),
         ]),
       ),
     );

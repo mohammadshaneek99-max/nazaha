@@ -9,6 +9,7 @@ on:
       - 'app/test/**'
       - 'app/assets/**'
       - 'app/pubspec.yaml'
+      - 'app/l10n.yaml'
       - 'app/analysis_options.yaml'
       - '.github/workflows/screenshots.yml'
   workflow_dispatch:
@@ -41,6 +42,9 @@ jobs:
 
       - name: Install packages
         run: flutter pub get
+
+      - name: Generate the translations
+        run: flutter gen-l10n
 
       - name: Analyze
         run: flutter analyze lib test

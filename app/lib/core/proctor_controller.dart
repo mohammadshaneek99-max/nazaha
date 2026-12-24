@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../l10n/l10n.dart';
 import 'api.dart';
 import 'ble.dart';
 import 'distance_calibration.dart';
@@ -77,7 +78,7 @@ class HallSession {
 
   String get title {
     final parts = [courseName, hallName].whereType<String>().where((e) => e.isNotEmpty).toList();
-    return parts.isEmpty ? 'امتحان - $durationMin دقيقة' : parts.join(' - ');
+    return parts.isEmpty ? tr.sessionUntitled(durationMin) : parts.join(' - ');
   }
 }
 
@@ -117,7 +118,7 @@ class ProctorController extends ChangeNotifier {
   bool canReleaseHall = false;
 
   /// Alerts waiting for the proctor. A recorded violation is red too, but it was decided.
-  int get alertCount => students.where((s) => s.status != 'violation' && _alarms.containsKey(s.status)).length;
+  int get alertCount => students.where((s) => s.status != 'violation' && _alarms.contains(s.status)).length;
 
   /// Students worth a walk past: no accusation, no alarm.
   int get checkCount => students.where((s) => isCheck(s.status) || s.status == 'unseen').length;
@@ -135,33 +136,42 @@ class ProctorController extends ChangeNotifier {
   /// Set when the token is rejected; the screen returns to sign-in.
   bool authLost = false;
 
-  /// Statuses that ring the proctor's alarm, with their notification text.
+  /// Statuses that ring the proctor's alarm.
   static const _alarms = {
-    'exit_attempt': 'طلع من نزاهة',
-    'screen_opened': 'فتح جواله',
-    'not_locked': 'جواله ليس بوضع الامتحان',
-    'offline': 'انقطع اتصال جواله',
-    'unexpected_shutdown': 'أطفأ جواله بدون إذن',
-    'unlocked_boot': 'أعاد تشغيل جواله خارج وضع الامتحان',
-    'device_detected': 'معه جهاز ثاني',
-    'power_requested': 'يطلب إطفاء جواله',
+    'exit_attempt', 'screen_opened', 'not_locked', 'offline', 'unexpected_shutdown', 'unlocked_boot',
+    'device_detected', 'power_requested',
   };
 
   /// Worth a look but no accusation: a notification without the alarm.
   static const _checks = {
-    'phone_moved': 'جواله تحرّك',
-    'camera_opened': 'الكاميرا اشتغلت بجواله',
-    'screen_lit': 'شاشته مضاءة من فترة',
-    'call_connected': 'في مكالمة على جواله',
-    'monitor_gap': 'جواله توقف عن الإرسال قليلاً',
-    'app_covered': 'شيء ظهر فوق نزاهة بجواله',
-    'asleep_check': 'جواله ساكت من فترة',
+    'phone_moved', 'camera_opened', 'screen_lit', 'call_connected', 'monitor_gap', 'app_covered',
+    'asleep_check',
   };
+
+  /// What a notification says about a student in [status].
+  static String _alertText(String status) => switch (status) {
+        'exit_attempt' => tr.alertExitAttempt,
+        'screen_opened' => tr.alertScreenOpened,
+        'not_locked' => tr.alertNotLocked,
+        'offline' => tr.alertOffline,
+        'unexpected_shutdown' => tr.alertUnexpectedShutdown,
+        'unlocked_boot' => tr.alertUnlockedBoot,
+        'device_detected' => tr.alertDeviceDetected,
+        'power_requested' => tr.alertPowerRequested,
+        'phone_moved' => tr.alertPhoneMoved,
+        'camera_opened' => tr.alertCameraOpened,
+        'screen_lit' => tr.alertScreenLit,
+        'call_connected' => tr.alertCallConnected,
+        'monitor_gap' => tr.alertMonitorGap,
+        'app_covered' => tr.alertAppCovered,
+        'asleep_check' => tr.alertAsleepCheck,
+        _ => '',
+      };
 
   /// These flip back and forth on a bad connection or at the student's will: announced at most every 2 min.
   static const _flips = {'offline', 'not_locked', 'asleep_check', 'power_requested'};
 
-  static bool isCheck(String status) => _checks.containsKey(status);
+  static bool isCheck(String status) => _checks.contains(status);
 
   Set<String>? _alarmed; // null until first load: existing alerts do not ring
   final Map<String, DateTime> _lastAlarmAt = {}; // by "account:status"
@@ -178,7 +188,7 @@ class ProctorController extends ChangeNotifier {
     final t = DateTime.now();
     final recent = <String, int>{}; // status -> students announced in the last 15 s
     for (final st in students) {
-      if (!_alarms.containsKey(st.status) && !_checks.containsKey(st.status)) continue;
+      if (!_alarms.contains(st.status) && !_checks.contains(st.status)) continue;
       final k = '${st.accountId}:${st.status}';
       final last = _lastAlarmAt[k];
       if (_alarmed != null && !_alarmed!.contains(k)) {
@@ -203,24 +213,24 @@ class ProctorController extends ChangeNotifier {
     }
     if (networkDown) {
       _lastNetworkNotice = t;
-      LockBridge.instance.notify('أكثر من جوال انقطع اتصاله سوا', 'ممكن المشكلة من نت القاعة. راقب الطلاب بنفسك لحد ما يرجع.');
+      LockBridge.instance.notify(tr.notifyNetworkDownTitle, tr.notifyNetworkDownBody);
     }
     // Before the start students still handle their phones; the list shows it, the alarm waits.
-    final ring = session?.status == 'running' && (networkDown || fresh.any((s) => _alarms.containsKey(s.status)));
+    final ring = session?.status == 'running' && (networkDown || fresh.any((s) => _alarms.contains(s.status)));
     if (ring && t.difference(_lastRing) > const Duration(seconds: 5)) {
       _lastRing = t;
       // A lost connection alone gets its own pattern; with a student's alert the alert wins.
-      final onlyNetwork = networkDown && !fresh.any((s) => _alarms.containsKey(s.status) && s.status != 'offline');
+      final onlyNetwork = networkDown && !fresh.any((s) => _alarms.contains(s.status) && s.status != 'offline');
       LockBridge.instance.ring(quiet: SessionStore.instance.quietAlerts, network: onlyNetwork);
     }
     for (final st in fresh.take(3)) {
       LockBridge.instance.notify(
-        _alarms.containsKey(st.status) ? '${st.fullName} ${_alarms[st.status]}' : 'مرّ على ${st.fullName}: ${_checks[st.status]}',
-        [if (st.seat != null) 'المقعد ${st.seat}', session?.title ?? ''].where((e) => e.isNotEmpty).join(' · '),
+        _alarms.contains(st.status) ? tr.notifyAlarm(st.fullName, _alertText(st.status)) : tr.notifyCheck(st.fullName, _alertText(st.status)),
+        [if (st.seat != null) tr.seatNumber(st.seat!), session?.title ?? ''].where((e) => e.isNotEmpty).join(' · '),
       );
     }
     if (fresh.length > 3) {
-      LockBridge.instance.notify('وكمان ${fresh.length - 3} من الطلاب عندهم تنبيه', 'افتح نزاهة وشوف القائمة');
+      LockBridge.instance.notify(tr.notifyMoreAlerts(fresh.length - 3), tr.notifyOpenList);
     }
   }
 
@@ -228,7 +238,7 @@ class ProctorController extends ChangeNotifier {
   /// [left] is the time that remained on the clock known before the end arrived.
   static String? endNotice({required Duration left, required bool endedHere}) {
     if (endedHere) return null;
-    return left > const Duration(seconds: 30) ? 'أنهى زميلك الامتحان' : 'انتهى وقت الامتحان';
+    return left > const Duration(seconds: 30) ? tr.notifyColleagueEnded : tr.notifyTimeUp;
   }
 
   /// Five-minute and time-up reminders: notification only, no alarm. Time-up arrives as "ended", and
@@ -242,17 +252,17 @@ class ProctorController extends ChangeNotifier {
     if (s.status == 'ended' && _endedFor != end) {
       _endedFor = end;
       final title = endNotice(left: left, endedHere: _endedHere);
-      if (title != null) LockBridge.instance.notify(title, '${s.title} · جوالات الطلاب بتنفتح لحالها');
+      if (title != null) LockBridge.instance.notify(title, tr.notifyPhonesUnlock(s.title));
       return;
     }
     if (left <= const Duration(minutes: 5) && left > const Duration(minutes: 4) && _remindedFor != end) {
       _remindedFor = end;
-      LockBridge.instance.notify('باقي 5 دقايق على نهاية الامتحان', '${s.title} · إذا بدك وقت زيادة مدّد هلأ');
+      LockBridge.instance.notify(tr.notifyFiveMinutes, tr.notifyExtendNow(s.title));
     }
     // Without a connection the end never arrives from the server; the clock still says so.
     if (left <= Duration.zero && _endedFor != end) {
       _endedFor = end;
-      LockBridge.instance.notify('انتهى وقت الامتحان', '${s.title} · جوالات الطلاب بتنفتح لحالها');
+      LockBridge.instance.notify(tr.notifyTimeUp, tr.notifyPhonesUnlock(s.title));
     }
   }
 

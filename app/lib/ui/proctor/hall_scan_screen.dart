@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/ble.dart';
 import '../../core/device_radar.dart';
 import '../../core/proctor_controller.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'device_finder_screen.dart';
@@ -75,13 +76,13 @@ class _HallScanScreenState extends State<HallScanScreen> {
   Future<void> _ignoreNow() async {
     final ok = await confirm(
       context,
-      'حفظ أجهزة القاعة',
-      'اعملها والقاعة فاضية قبل ما يدخل الطلاب. كل جهاز ظاهر هسا (جوالك، ساعتك، البروجكتر) ما رح يطلع بالقائمة بعدين.',
-      ok: 'احفظ',
+      tr.hallSaveTitle,
+      tr.hallSaveBody,
+      ok: tr.saveNow,
     );
     if (!ok) return;
     final n = _radar.ignoreCurrent();
-    if (mounted) showInfo(context, n == 0 ? 'ما في أجهزة ظاهرة هسا' : 'انحفظ $n جهاز وما رح يطلعوا');
+    if (mounted) showInfo(context, n == 0 ? tr.hallNoDevicesNow : tr.hallSavedCount(n));
   }
 
   @override
@@ -91,7 +92,7 @@ class _HallScanScreenState extends State<HallScanScreen> {
     final close = list.where((d) => d.isClose).length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('كاشف الأجهزة'), actions: [
+      appBar: AppBar(title: Text(tr.deviceFinder), actions: [
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert),
           color: Colors.white,
@@ -100,9 +101,9 @@ class _HallScanScreenState extends State<HallScanScreen> {
             if (v == 'reset') _radar.clearIgnored();
           },
           itemBuilder: (_) => [
-            const PopupMenuItem(value: 'ignore', child: Text('القاعة فاضية: احفظ أجهزتها')),
+            PopupMenuItem(value: 'ignore', child: Text(tr.hallEmptySave)),
             if (_radar.ignoredCount > 0)
-              PopupMenuItem(value: 'reset', child: Text('رجّع الأجهزة المحفوظة (${_radar.ignoredCount})')),
+              PopupMenuItem(value: 'reset', child: Text(tr.hallRestoreSaved(_radar.ignoredCount))),
           ],
         ),
       ]),
@@ -124,14 +125,14 @@ class _HallScanScreenState extends State<HallScanScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(
-                      list.isEmpty ? 'ما ظهر أي جهاز' : '${list.length} جهاز غير جوالات نزاهة',
+                      list.isEmpty ? tr.hallNoneFound : tr.hallDevicesFound(list.length),
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       list.isEmpty
-                          ? 'هاد مش دليل إن القاعة نظيفة، كمّل تفتيش بالعين'
-                          : '$suspicious منها جوال أو سماعة أو ساعة · $close قريب منك',
+                          ? tr.hallNotProof
+                          : tr.hallSuspiciousClose(suspicious, close),
                       style: const TextStyle(color: Nz.muted, fontSize: 13.5),
                     ),
                   ]),
@@ -146,14 +147,12 @@ class _HallScanScreenState extends State<HallScanScreen> {
               onSelectionChanged: (s) => setState(() => _radar.range = s.first),
             ),
             const SizedBox(height: 12),
-            const ScanTip(
-              'المسافة تقريبية. '
-              'اختار جهاز وامشِ بين المقاعد: كل ما تقرّب منه بتقوى الإشارة. '
-              'القائمة دليل للتفتيش مش حكم: جوال الطالب اللي على نزاهة نفسه ممكن يطلع فيها، وفي جوالات وسماعات بتكون شغّالة وما بتطلع.',
+            ScanTip(
+              tr.hallTip,
             ),
             if (Platform.isIOS) ...[
               const SizedBox(height: 8),
-              const ScanTip('على الآيفون بعض أجهزة آبل ما بتظهر للتطبيقات. للنتيجة الأدق افحص بجوال أندرويد.'),
+              ScanTip(tr.hallIphoneTip),
             ],
             const SizedBox(height: 14),
             KnownStudents(widget.controller),

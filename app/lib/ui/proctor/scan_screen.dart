@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/api.dart';
 import '../../core/proctor_controller.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'proctor_notices.dart';
@@ -62,7 +63,7 @@ class _ScanScreenState extends State<ScanScreen> {
       unawaited(HapticFeedback.vibrate());
       if (mounted) {
         setState(() {
-          _error = e is ApiError ? e.message : 'ما زبط المسح، جرّب مرة ثانية';
+          _error = e is ApiError ? e.message : tr.scanDidNotWork;
           _sending = false;
         });
       }
@@ -101,12 +102,12 @@ class _CameraError extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(
-                denied ? 'نزاهة ما معه إذن الكاميرا. فعّله من إعدادات الجوال، وبعدها اضغط «جرّب مرة ثانية».' : 'ما قدرنا نفتح الكاميرا',
+                denied ? tr.scanCameraDenied : tr.scanCameraFailed,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white),
               ),
-              if (denied) const TextButton(onPressed: openAppSettings, child: Text('افتح الإعدادات', style: TextStyle(color: Colors.white))),
-              TextButton(onPressed: onRetry, child: const Text('جرّب مرة ثانية', style: TextStyle(color: Colors.white))),
+              if (denied) TextButton(onPressed: openAppSettings, child: Text(tr.openSettings, style: const TextStyle(color: Colors.white))),
+              TextButton(onPressed: onRetry, child: Text(tr.retry, style: const TextStyle(color: Colors.white))),
             ]),
           ),
         ),
@@ -159,8 +160,8 @@ class ScanLayout extends StatelessWidget {
 
   Widget _status() {
     if (sending) {
-      return const Text('جارٍ التسجيل… خلّيه واقف',
-          textAlign: TextAlign.center, style: TextStyle(color: Nz.muted, fontWeight: FontWeight.w600));
+      return Text(tr.scanCheckingIn,
+          textAlign: TextAlign.center, style: const TextStyle(color: Nz.muted, fontWeight: FontWeight.w600));
     }
     if (error != null) {
       return Row(children: [
@@ -168,14 +169,14 @@ class ScanLayout extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('ما انمسح', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Nz.red)),
+            Text(tr.scanNotScanned, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Nz.red)),
             Text(error!, style: const TextStyle(color: Nz.muted, fontSize: 13.5)),
           ]),
         ),
       ]);
     }
     if (last == null) {
-      return const Text('وجّه الكاميرا على كود الطالب', textAlign: TextAlign.center, style: TextStyle(color: Nz.muted));
+      return Text(tr.scanPointCamera, textAlign: TextAlign.center, style: const TextStyle(color: Nz.muted));
     }
     return ScanResult(key: ValueKey(last!['account_id']), controller: controller, student: last!);
   }
@@ -184,7 +185,7 @@ class ScanLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: AnimatedBuilder(animation: controller, builder: (_, __) => Text('تم المسح: ${controller.students.length}')),
+        title: AnimatedBuilder(animation: controller, builder: (_, __) => Text(tr.scanCount(controller.students.length))),
       ),
       body: Column(children: [
         if (controller.securityTest) const SecurityTestStrip(),
@@ -227,10 +228,10 @@ class ScanResult extends StatelessWidget {
   /// Whether the phone itself entered exam mode, taken from the polled hall list.
   (String, Color) _phone() {
     final s = controller.students.where((s) => s.accountId == student['account_id']).firstOrNull;
-    if (s == null) return ('بانتظار جواله…', Nz.muted);
-    if (s.lockedNow) return ('جواله داخل نزاهة', Nz.green);
+    if (s == null) return (tr.scanWaitingPhone, Nz.muted);
+    if (s.lockedNow) return (tr.scanPhoneInNazaha, Nz.green);
     final info = StatusInfo.of(s.status);
-    return info.red ? (info.label, Nz.red) : ('بانتظار جواله…', Nz.muted);
+    return info.red ? (info.label, Nz.red) : (tr.scanWaitingPhone, Nz.muted);
   }
 
   @override
@@ -267,13 +268,13 @@ class NewPhoneNotice extends StatelessWidget {
   const NewPhoneNotice({super.key});
 
   @override
-  Widget build(BuildContext context) => const Row(children: [
-        Icon(Icons.phonelink_setup_rounded, size: 20, color: Nz.amber),
-        SizedBox(width: 8),
+  Widget build(BuildContext context) => Row(children: [
+        const Icon(Icons.phonelink_setup_rounded, size: 20, color: Nz.amber),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
-            'جوال جديد: دخل حسابه منه قبل أقل من 3 أيام',
-            style: TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600),
+            tr.scanNewPhone,
+            style: const TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600),
           ),
         ),
       ]);

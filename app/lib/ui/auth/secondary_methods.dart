@@ -21,7 +21,7 @@ class SecondaryMethod {
   /// The university `login` value in nz_app_config that switches this method on.
   final String id;
 
-  /// Names the action on its button, in Arabic.
+  /// Names the action on its button.
   final String label;
 
   /// The step's own fields and buttons; the screen adds the heading and the way back.
@@ -29,7 +29,7 @@ class SecondaryMethod {
 }
 
 /// Extension point: one entry per sign-in method beyond Microsoft and the Nazaha password.
-final List<SecondaryMethod> secondaryMethods = [
+List<SecondaryMethod> get secondaryMethods => [
   SecondaryMethod(
     id: EmailCodeStep.methodId,
     label: EmailCodeStep.label,
