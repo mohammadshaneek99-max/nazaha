@@ -82,7 +82,7 @@ create function public.nz_admin_find_sessions(p_token text, p_from date, p_to da
   p_violations boolean default false, p_limit int default 50, p_offset int default 0) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare c nazaha.ctx; v_fac text; v_words text[] := nazaha.search_words(p_query);
-  v_from date := coalesce(p_from, current_date - 30); v_to date := coalesce(p_to, current_date);
+  v_from date := coalesce(p_from, (now() at time zone 'Asia/Amman')::date - 30); v_to date := coalesce(p_to, (now() at time zone 'Asia/Amman')::date);
   v_lim int := least(greatest(coalesce(p_limit, 50), 1), 200); v_off int := greatest(coalesce(p_offset, 0), 0); v_out jsonb;
 begin
   c := nazaha.auth(p_token, array['admin','dean']);
