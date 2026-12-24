@@ -138,3 +138,11 @@
 - App Store Connect: صفحة النسخة 1.0 انعبّت بالعربي وانحفظت كمسودة (وصف، كلمات بحث، روابط، ملاحظات المراجع، تواصل)، والنسخة 35 مربوطة عشان الأيقونة بس. ممنوع ينكبس Add for Review قبل ما تتبدل بنسخة من `integration`.
 - باقي قبل التقديم لأبل: تنزيل السيرفر والموقع، بناء TestFlight من `integration` (بعد تفعيل Push و Time Sensitive لمعرّف التطبيق)، تجربة جوالين، حسابين مراجعة بجامعة التجربة، شيل كود القفل النايم من نسخة المتجر، موافقة صريحة محفوظة بشاشة أول مرة، رفع الصور، صفحة English (U.K.).
 - جوجل بلاي: سياسة تطبيقات المراقبة بتسمح للأهل والشركات بس، فالرفض وارد حتى مع العلامة.
+
+## Release of 25-12-2026
+- Production database: 040 to 056 applied, listed in `nazaha.applied_migrations`. Rollback: put `nz-microsoft-login` v5 back first, then `supabase/rollback/` in reverse order. `pg_net` was enabled briefly and removed.
+- `nz-microsoft-login` v6 live. A real Microsoft sign-in with it is not tested yet.
+- Live: panel, verify page and privacy pages on GitHub Pages; public site on `nazaha.unimate.my` (fonts and images come from GitHub Pages).
+- iPhone: TestFlight run 51687290225 from `integration`.
+- Google Play (organisation account, app 4973054241798932974, `jo.nazaha`): draft with the Arabic and English listing, images, category, contact, privacy link, no ads. Bundle built by run 51687348148 (unsigned). Remaining: signed bundle, sign-in details, content rating, audience, data safety, other declarations. Nothing sent for review.
+- Not set up: push notifications (APNs key, `nz-push`), Google and email-code sign-in.
