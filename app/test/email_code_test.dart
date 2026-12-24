@@ -86,6 +86,15 @@ void main() {
     await close(t);
   });
 
+  testWidgets('an empty address from the screen opens on the address field', (t) async {
+    final asked = <String>[];
+    await open(t, email: '', request: (e) async => asked.add(e));
+    expect(asked, isEmpty);
+    expect(find.text('أرسل الرمز'), findsOneWidget);
+    expect(EmailCodeStep.methodId, 'email_code');
+    await close(t);
+  });
+
   testWidgets('without one, the student types it and nothing is sent for a broken address', (t) async {
     final asked = <String>[];
     var otherWay = 0;

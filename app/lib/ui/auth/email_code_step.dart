@@ -13,7 +13,13 @@ import '../widgets.dart';
 /// at the university address and types it. Holds its own state; the screen supplies what happens
 /// after sign-in.
 class EmailCodeStep extends StatefulWidget {
-  /// The address typed on the step before. With one, the code is requested as the step opens.
+  /// The university `login` value in nz_app_config that offers this step.
+  static const methodId = 'email_code';
+
+  /// Names the step on the button that opens it.
+  static const label = 'الدخول برمز على البريد';
+
+  /// The address typed on the step before. With a complete one, the code is requested as the step opens.
   final String? email;
 
   /// Receives the server's sign-in result, the same map every other sign-in hands over.
