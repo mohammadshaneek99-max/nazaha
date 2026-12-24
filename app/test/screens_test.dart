@@ -22,8 +22,10 @@ import 'package:nazaha/ui/proctor/scan_screen.dart';
 import 'package:nazaha/ui/proctor/session_stages.dart';
 import 'package:nazaha/ui/shared/visibility_screen.dart';
 import 'package:nazaha/ui/student/locked_screen.dart';
+import 'package:nazaha/ui/student/record_screen.dart';
 import 'package:nazaha/ui/student/student_home.dart';
 import 'package:nazaha/ui/theme.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _loadFont(String family, List<String> files) async {
@@ -63,9 +65,13 @@ SessionData _session(String role) => SessionData(
       ),
     );
 
-Future<void> _shot(WidgetTester tester, Widget home, String name, {Size size = const Size(1179, 2556)}) async {
+/// [act] runs on the open screen before the picture is taken, for a state that needs a tap to reach.
+Future<void> _shot(WidgetTester tester, Widget home, String name,
+    {Size size = const Size(1179, 2556), double textScale = 1, Future<void> Function()? act}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 3;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await tester.runAsync(() async {
     await tester.pumpWidget(_app(home));
     for (final e in find.byType(Image).evaluate()) {
@@ -74,6 +80,10 @@ Future<void> _shot(WidgetTester tester, Widget home, String name, {Size size = c
     await Future<void>.delayed(const Duration(milliseconds: 200));
   });
   await tester.pump(const Duration(milliseconds: 900));
+  if (act != null) {
+    await act();
+    await tester.pump(const Duration(milliseconds: 900));
+  }
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/$name.png'));
   await tester.pumpWidget(const SizedBox());
 }
@@ -309,5 +319,69 @@ void main() {
     SessionStore.instance.current = _session('proctor');
     await _shot(t, DeviceFinderScreen(radar: demoRadar(), deviceId: 'buds'), '10_device_finder');
   });
-}
 
+  // Let go by the proctor while the exam still runs for the others.
+  testWidgets('student released early', (t) async {
+    SessionStore.instance.current = _session('student');
+    final c = StudentController(onSignedOut: () {})
+      ..session = StudentSession.fromJson({
+        'id': 's1', 'status': 'running', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+        'ends_at': DateTime.now().add(const Duration(minutes: 50)).toUtc().toIso8601String(), 'ble_code': 1, 'duration_min': 120,
+      }, {'seat': 'B12', 'ble_id': 3, 'state': 'finished'})
+      ..phase = StudentPhase.ended;
+    await _shot(t, StudentHome(controller: c), '16_student_released');
+  });
+
+  // Past the first run, with a low battery and both permissions refused.
+  testWidgets('student warnings before the exam', (t) async {
+    SessionStore.instance.current = _session('student');
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    const permissions = MethodChannel('flutter.baseflutter.com/permissions/methods');
+    m.setMockMethodCallHandler(storage, (call) async => call.method == 'read' ? '1' : null);
+    m.setMockMethodCallHandler(permissions, (call) async => PermissionStatus.denied.index);
+    try {
+      await _shot(t, StudentHome(controller: StudentController(onSignedOut: () {})..battery = 12), '17_student_warnings');
+      await _shot(t, StudentHome(controller: StudentController(onSignedOut: () {})..battery = 12), '17b_student_warnings_large_text',
+          textScale: 1.3);
+    } finally {
+      m.setMockMethodCallHandler(storage, (call) async => null);
+      m.setMockMethodCallHandler(permissions, null);
+    }
+  });
+
+  testWidgets('locked, large text', (t) async {
+    SessionStore.instance.current = _session('student');
+    final ends = DateTime.now().add(const Duration(minutes: 84, seconds: 37));
+    final c = StudentController(onSignedOut: () {})
+      ..session = StudentSession.fromJson({
+        'id': 's1', 'status': 'running', 'course_name': 'مختبر فحص المواد', 'hall_name': 'قاعة 104',
+        'ends_at': ends.toUtc().toIso8601String(), 'ble_code': 1, 'duration_min': 120,
+      }, {'seat': 'B12', 'ble_id': 3, 'state': 'checked_in', 'status': 'locked'})
+      ..native = NativeLockState(locked: true, endsAt: ends, title: 'مختبر فحص المواد')
+      ..phase = StudentPhase.locked;
+    await _shot(t, LockedScreen(controller: c), '4c_locked_large_text', textScale: 1.3);
+  });
+
+  testWidgets('student record', (t) async {
+    SessionStore.instance.current = _session('student');
+    Map<String, dynamic> exam(String id, String course, String day,
+            {bool violation = false, Map<String, dynamic>? appeal, Map<String, dynamic>? recorded}) =>
+        {
+          'session_id': id, 'course_name': course, 'hall_name': 'قاعة 104', 'started_at': '2026-12-${day}T08:00:00Z', 'status': 'ended',
+          'violation': violation, 'excused': false, 'can_appeal': violation && appeal == null, 'appeal': appeal, 'recorded': recorded,
+        };
+    Future<List<Map<String, dynamic>>> load() async => [
+          exam('s3', 'فيزياء 101', '20', violation: true, recorded: {
+            'reason': 'screen_opened', 'at': '2026-12-20T08:42:00Z', 'decided_at': '2026-12-20T08:44:00Z', 'note': 'فتح جواله والمراقب بجانبه',
+          }),
+          exam('s2', 'رياضيات هندسية', '14', violation: true,
+              appeal: {'status': 'pending', 'text': 'أضاءت الشاشة من إشعار ولم ألمس الجوال'},
+              recorded: {'reason': 'exit_attempt', 'at': '2026-12-14T08:15:00Z', 'decided_at': '2026-12-14T08:16:00Z', 'note': null}),
+          exam('s1', 'مختبر فحص المواد', '09'),
+        ];
+    await _shot(t, RecordScreen(load: load), '18_record');
+    await _shot(t, RecordScreen(load: load), '18b_record_large_text', textScale: 1.3);
+    await _shot(t, RecordScreen(load: load), '19_record_appeal', act: () => t.tap(find.text('اعتراض على المخالفة')));
+  });
+}

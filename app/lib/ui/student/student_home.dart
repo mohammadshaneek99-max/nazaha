@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/app_flow.dart';
@@ -15,15 +17,19 @@ import '../shared/visibility_screen.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'locked_screen.dart';
+import 'student_permissions.dart';
+import 'student_words.dart';
 
 class StudentHome extends StatefulWidget {
-  const StudentHome({super.key});
+  /// Tests hand in a controller that already holds an exam; the app lets the screen make its own.
+  final StudentController? controller;
+  const StudentHome({super.key, this.controller});
   @override
   State<StudentHome> createState() => _StudentHomeState();
 }
 
 class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
-  late final StudentController _c = StudentController(onSignedOut: signOutToLogin);
+  late final StudentController _c = widget.controller ?? StudentController(onSignedOut: signOutToLogin);
   late final QrToken _qr;
 
   /// Kept here because the store is emptied while this screen is still on its way out.
@@ -41,21 +47,33 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   bool _wasLocked = false;
   bool _bluetoothOff = false;
   StreamSubscription<bool>? _radio;
+  bool _promptsDone = false;
+  List<StudentPermission> _missing = const [];
 
-  /// First launch only: plain system prompts, no custom permissions screen.
+  /// Plain system prompts after the first-run explanation, long before any exam.
   Future<void> _askSystemPermissions() async {
     try {
-      if (await SessionStore.instance.permissionsDone) return;
+      final firstRun = !await SessionStore.instance.permissionsDone;
       // Say what is seen before the system asks for anything.
-      if (mounted) {
+      if (firstRun && mounted) {
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VisibilityScreen(firstRun: true)));
       }
-      await SessionStore.instance.setPermissionsDone();
-      await LockBridge.instance.request('bluetooth');
-      await LockBridge.instance.request('notifications');
+      if (firstRun) await SessionStore.instance.setPermissionsDone();
+      await StudentPermission.ask(firstRun: firstRun);
     } catch (e) {
-      // The scan must not wait for a prompt; the status line names a permission that is still missing.
+      // The scan must not wait for a prompt; the notice under the code names a permission that is still missing.
       ClientLog.once('student_first_run_prompt', e);
+    }
+  }
+
+  /// Not before the prompts: until then every permission reads as refused.
+  Future<void> _checkPermissions() async {
+    if (!_promptsDone) return;
+    try {
+      final missing = await StudentPermission.missing();
+      if (mounted && !listEquals(missing, _missing)) setState(() => _missing = missing);
+    } catch (e) {
+      ClientLog.once('student_permission_check', e);
     }
   }
 
@@ -88,6 +106,8 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     // Only after the first-run prompts: touching Bluetooth earlier would ask for it before the explanation.
     _askSystemPermissions().whenComplete(() {
       if (!mounted) return;
+      _promptsDone = true;
+      _checkPermissions();
       _radio = BleService.instance.radioOff.listen((off) {
         if (mounted) setState(() => _bluetoothOff = off);
       }, onError: (_) {});
@@ -113,6 +133,8 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _c.start();
+      // Back from the settings app, where a permission may have been granted.
+      _checkPermissions();
     } else if (state == AppLifecycleState.paused) {
       _c.pauseLight();
     }
@@ -134,26 +156,35 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     }
     final sess = _c.session;
     final checked = _c.phase == StudentPhase.checkedIn;
+    final released = _c.phase == StudentPhase.ended && sess?.released == true;
 
     Widget status;
     if (checked && sess != null) {
-      status = StatusPill('تم المسح${sess.seat != null ? ' · المقعد ${sess.seat}' : ''} — بانتظار بدء الامتحان',
-          color: Nz.green, icon: Icons.check_circle_rounded);
+      status = StatusPill('تم المسح${sess.seat != null ? ' · المقعد ${sess.seat}' : ''} · بانتظار بدء الامتحان',
+          color: StudentInk.green, icon: Icons.check_circle_rounded);
+    } else if (released) {
+      status = const StatusPill('أخرجك المراقب من الامتحان. يمكنك استخدام جوالك الآن',
+          color: StudentInk.green, icon: Icons.task_alt_rounded);
     } else if (_c.phase == StudentPhase.ended) {
       status = _guided && Theme.of(context).platform == TargetPlatform.iOS
-          ? const StatusPill('خلص الامتحان. للخروج: اكبس الزر الجانبي 3 مرات ثم «إنهاء»', color: Nz.green, icon: Icons.task_alt_rounded)
-          : const StatusPill('خلص الامتحان، بالتوفيق', color: Nz.muted, icon: Icons.task_alt_rounded);
+          ? const StatusPill('انتهى الامتحان. اضغط الزر الجانبي 3 مرات ثم «إنهاء»', color: StudentInk.green, icon: Icons.task_alt_rounded)
+          : const StatusPill('انتهى الامتحان. يمكنك استخدام جوالك الآن', color: StudentInk.green, icon: Icons.task_alt_rounded);
     } else if (!_passcode) {
       status = const SizedBox.shrink();
     } else if (!_c.online) {
-      status = const StatusPill('بلا إنترنت، والرمز بيشتغل عادي', color: Nz.amber, icon: Icons.wifi_off_rounded);
+      // The code is read without internet, but the phone only learns of the scan once it is back.
+      status = const StatusPill('لا يوجد إنترنت. الرمز يعمل، لكن شغّل الإنترنت قبل بدء الامتحان',
+          color: StudentInk.amber, icon: Icons.wifi_off_rounded);
     } else if (!ServerClock.synced) {
-      status = const StatusPill('جارٍ مزامنة الوقت…', color: Nz.muted, icon: Icons.schedule_rounded);
+      status = const StatusPill('لحظة، نضبط الوقت…', color: Nz.navy, icon: Icons.schedule_rounded);
     } else {
       status = const StatusPill('حط جوالك صامت، واعرض الرمز للمراقب عند الباب', color: Nz.navy, icon: Icons.qr_code_2_rounded);
     }
+    if (_c.battery <= 15 && _passcode && !checked && _c.phase != StudentPhase.ended) {
+      status = StatusPill('بطاريتك ${_c.battery}%. اشحن جوالك قبل الامتحان', color: Nz.amber, icon: Icons.battery_alert_rounded);
+    }
     if (_bluetoothOff && _passcode && !checked && _c.phase != StudentPhase.ended) {
-      status = const StatusPill('البلوتوث مطفي. شغّله قبل ما تدخل القاعة', color: Nz.amber, icon: Icons.bluetooth_disabled_rounded);
+      status = const StatusPill('البلوتوث مطفأ. شغّله قبل دخول القاعة', color: StudentInk.amber, icon: Icons.bluetooth_disabled_rounded);
     }
 
     return Scaffold(
@@ -175,7 +206,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
             FadeSlideIn(
               child: NzCard(
                 padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-                borderColor: checked ? Nz.green : null,
+                borderColor: checked || released ? Nz.green : null,
                 child: Column(children: [
                   Text(_account.fullName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
@@ -187,11 +218,27 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(height: 18),
-            FadeSlideIn(delayMs: 80, child: Center(child: AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: status))),
-            if (_passcode) ...const [
-              SizedBox(height: 14),
-              Text('اضغط مطوّلاً على الرمز لإظهار الرمز اليدوي',
-                  textAlign: TextAlign.center, style: TextStyle(color: Nz.muted, fontSize: 12.5)),
+            FadeSlideIn(
+              delayMs: 80,
+              // A scan or the end of the exam changes this line while a screen reader is elsewhere.
+              child: Semantics(
+                liveRegion: true,
+                child: Center(child: AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: status)),
+              ),
+            ),
+            if (_passcode && !checked)
+              for (final p in _missing) ...[
+                const SizedBox(height: 10),
+                _PermissionNotice(p),
+              ],
+            if (_passcode) ...[
+              const SizedBox(height: 6),
+              Center(
+                child: TextButton(
+                  onPressed: () => setState(() => _showManual = !_showManual),
+                  child: Text(_showManual ? 'إخفاء الرمز اليدوي' : 'الكاميرا لم تقرأ الرمز؟ أظهر الرمز اليدوي'),
+                ),
+              ),
             ],
           ]),
         ),
@@ -210,7 +257,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
               size: 236,
               gapless: true,
               padding: EdgeInsets.zero,
-              semanticsLabel: 'رمز QR للمراقب',
+              semanticsLabel: 'رمز الدخول. اعرضه للمراقب عند باب القاعة',
               errorCorrectionLevel: QrErrorCorrectLevel.M,
               eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Nz.navy),
               dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Nz.navy),
@@ -223,6 +270,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
             width: 16,
             height: 16,
             child: CircularProgressIndicator(
+              semanticsLabel: 'الوقت حتى تجدّد الرمز',
               value: _qr.secondsLeft / QrToken.stepSeconds,
               strokeWidth: 2.4,
               color: Nz.green,
@@ -231,7 +279,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
             ),
           ),
           const SizedBox(width: 8),
-          const Text('الرمز بيتجدد تلقائياً', style: TextStyle(color: Nz.muted, fontSize: 13)),
+          const Text('الرمز يتجدّد تلقائياً', style: TextStyle(color: Nz.muted, fontSize: 13)),
         ]),
         AnimatedSize(
           duration: const Duration(milliseconds: 220),
@@ -240,9 +288,15 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
               ? Padding(
                   padding: const EdgeInsets.only(top: 18),
                   child: Column(children: [
-                    const Text('الرمز اليدوي', style: TextStyle(color: Nz.muted, fontSize: 13)),
-                    Text(_qr.manualCode(),
-                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 8, color: Nz.navy)),
+                    const Text('أعطِ المراقب هذا الرمز مع رقمك الجامعي', style: TextStyle(color: Nz.muted, fontSize: 13)),
+                    Semantics(
+                      // Read digit by digit, not as one number in the hundreds of thousands.
+                      label: _qr.manualCode().split('').join(' '),
+                      excludeSemantics: true,
+                      child: Text(_qr.manualCode(),
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 8, color: Nz.navy)),
+                    ),
                   ]),
                 )
               : const SizedBox(width: double.infinity),
@@ -254,18 +308,56 @@ class _PasscodeNeeded extends StatelessWidget {
   const _PasscodeNeeded();
 
   @override
-  Widget build(BuildContext context) => const SizedBox(
-        height: 236,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+  Widget build(BuildContext context) => ConstrainedBox(
+        // As tall as the code it stands in for; taller when the system text size needs it.
+        constraints: const BoxConstraints(minHeight: 236),
+        child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.lock_open_rounded, size: 52, color: Nz.amber),
           SizedBox(height: 14),
-          Text('حط رمز قفل لجوالك أول', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          Text('ضع رمز قفل لجوالك أولاً', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           SizedBox(height: 8),
           Text(
-            'بدونه نزاهة ما بيعرف إنك طفيت الشاشة، وممكن يطلع عليك تنبيه بالغلط.\nمن الإعدادات: Face ID & Passcode',
+            'بدونه لا يعرف نزاهة أنك أطفأت الشاشة، وقد يظهر عليك تنبيه بالخطأ.\n'
+            'من الإعدادات: Face ID & Passcode ثم Turn Passcode On، وارجع إلى نزاهة.\n'
+            'إن لم تستطع الآن فاطلب من المراقب أن يسجّلك بلا جوال.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Nz.muted, fontSize: 13.5, height: 1.6),
           ),
         ]),
+      );
+}
+
+/// A permission the student refused, with the one tap that fixes it.
+class _PermissionNotice extends StatelessWidget {
+  final StudentPermission permission;
+  const _PermissionNotice(this.permission);
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: Material(
+          color: Nz.amberSoft,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: openAppSettings,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(children: [
+                Icon(
+                  permission == StudentPermission.bluetooth ? Icons.bluetooth_disabled_rounded : Icons.notifications_off_outlined,
+                  color: Nz.amber,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(permission.problem, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                    Text('${permission.why}. اضغط هنا لفتح الإعدادات', style: const TextStyle(color: Nz.muted, fontSize: 13, height: 1.5)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
       );
 }
