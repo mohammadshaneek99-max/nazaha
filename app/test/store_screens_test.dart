@@ -1,6 +1,7 @@
 // App Store screenshots: real screens under a caption, written to screenshots/store/<locale>/<size>/.
 // Sizes follow store/app-store.md. Run with `flutter test test/store_screens_test.dart`.
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -285,7 +286,7 @@ Widget _ended() {
 }
 
 /// In the order they are uploaded: the app in use comes first, as guideline 2.3.3 asks.
-final _shots = [
+const _shots = [
   _Shot('1_live', 'المراقب يرى حالة كل طالب لحظة بلحظة', 'The proctor sees every student as it happens', _live),
   _Shot('2_exam', 'شاشة واحدة للطالب: المادة والوقت المتبقي', 'One screen for the student: course and time left', _exam,
       role: 'student'),
@@ -293,7 +294,7 @@ final _shots = [
       role: 'student'),
   _Shot('4_nearby_devices', 'كاشف الأجهزة القريبة داخل القاعة', 'Finds active devices near the seats', _nearbyDevices),
   _Shot('5_what_is_seen', 'الطالب يعرف ما يُرى وما لا يُرى', 'Students are told what is seen and what is not',
-      () => const VisibilityScreen()),
+      VisibilityScreen.new),
   _Shot('6_decisions', 'التطبيق ينبّه والقرار للمراقب', 'The app alerts. The proctor decides', _ended),
 ];
 
