@@ -82,10 +82,11 @@ begin
     if jsonb_array_length(r->'codes') <> 1 then raise exception 'C7b FAIL'; end if;
     begin perform nazaha.auth(ts, array['student']); raise exception 'C7c FAIL';
     exception when others then if sqlerrm <> 'NZ_AUTH' then raise exception 'C7c FAIL %', sqlerrm; end if; end;
-    -- C8: a deleted student who is still on the list comes back; a suspended one does not
+    -- C8: a deleted student who is still on the list gets a new row (053), the old one stays deleted; a suspended one stays suspended
     update nazaha.accounts set active = false, deleted_at = now() where institution_id = i and university_number = '3';
     perform public.nz_admin_import_students(ta, '[{"number":"3","name":"ج"},{"number":"2","name":"ب"}]');
-    if (select string_agg(active::text, ',' order by university_number) from nazaha.accounts where institution_id = i and university_number in ('2','3')) <> 'false,true' then raise exception 'C8 FAIL'; end if;
+    if (select string_agg(active::text, ',' order by university_number) from nazaha.accounts where institution_id = i and university_number in ('2','3') and deleted_at is null) <> 'false,true'
+       or (select count(*) from nazaha.accounts where institution_id = i and university_number = '3' and deleted_at is not null and not active) <> 1 then raise exception 'C8 FAIL'; end if;
     -- A1: picker lists real universities only
     if not (public.nz_app_config()->'universities' @> '[{"code":"zz38"}]') or public.nz_app_config()->'universities' @> '[{"code":"demo"}]' then raise exception 'A1 FAIL'; end if;
     raise exception 'CHECK_OK';

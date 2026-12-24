@@ -167,11 +167,11 @@ begin
     if exists (select 1 from nazaha.accounts where institution_id = ib and email = 'nobody@zz46b.test') then raise exception 'B enrolled a stranger'; end if;
     if public.nz_email_code_verify('known@zz46b.test', r->>'code')->'account'->>'university_number' <> '777' then raise exception 'known student of B refused'; end if;
 
-    -- 9. Students only; a disabled or removed account stays out; A lets a student who left come back.
+    -- 9. Students only; a disabled or removed account stays out; in A a student who deleted the account enrols as a new one (053).
     insert into nazaha.accounts(institution_id, role, full_name, email) values (ia, 'proctor', 'مراقب', 'staff@zz46a.test'), (ia, 'admin', 'مدير', '40000001@zz46a.test');
     insert into nazaha.accounts(institution_id, role, university_number, full_name, email, active) values (ia, 'student', '40000002', 'موقوف', '40000002@zz46a.test', false);
-    insert into nazaha.accounts(institution_id, role, university_number, full_name, email, deleted_at) values
-      (ia, 'student', '40000003', 'راجع', '40000003@zz46a.test', now()), (ib, 'student', '778', 'محذوف', 'gone@zz46b.test', now());
+    insert into nazaha.accounts(institution_id, role, university_number, full_name, active, deleted_at) values
+      (ia, 'student', '40000003', 'راجع', false, now()), (ib, 'student', '778', 'محذوف', false, now());
     if public.nz_email_code_request('staff@zz46a.test', '203.0.113.21') <> '{"send": false}'::jsonb
        or public.nz_email_code_request('40000001@zz46a.test', '203.0.113.21') <> '{"send": false}'::jsonb then raise exception 'staff got a code'; end if;
     if public.nz_email_code_request('40000002@zz46a.test', '203.0.113.21') <> '{"send": false}'::jsonb then raise exception 'disabled student got a code'; end if;
@@ -179,7 +179,9 @@ begin
     if public.nz_email_code_request('dr.ali@zz46a.test', '203.0.113.21') <> '{"send": false}'::jsonb then raise exception 'a staff-looking address enrolled itself'; end if;
     c1 := public.nz_email_code_request('40000003@zz46a.test', '203.0.113.21')->>'code';
     v := public.nz_email_code_verify('40000003@zz46a.test', c1);
-    if v->>'token' is null or exists (select 1 from nazaha.accounts where email = '40000003@zz46a.test' and (deleted_at is not null or not active)) then raise exception 'returning student: %', v; end if;
+    if v->>'token' is null
+       or (select count(*) from nazaha.accounts where institution_id = ia and university_number = '40000003' and deleted_at is not null and email is null) <> 1
+       or (select count(*) from nazaha.accounts where institution_id = ia and email = '40000003@zz46a.test' and deleted_at is null and active) <> 1 then raise exception 'returning student: %', v; end if;
 
     -- A roster row without an address is claimed by its number; a number held by staff is not.
     insert into nazaha.accounts(institution_id, role, university_number, full_name) values (ia, 'student', '40000004', 'من الكشف') returning id into acc;

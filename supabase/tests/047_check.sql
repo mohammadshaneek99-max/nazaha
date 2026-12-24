@@ -114,9 +114,10 @@ begin
     if public.nz_login_google('Dr.Name47@zz47a.edu.sa', 'zz47a.edu.sa')->'account'->>'role' <> 'proctor' then raise exception 'listed staff'; end if;
 
     -- 7. Deleted and stopped accounts.
-    update nazaha.accounts set deleted_at = now(), active = false where id = acc;
+    perform nazaha.erase_identity(acc);
     r := public.nz_login_google('4470001@std.zz47a.edu.sa', 'zz47a.edu.sa');
-    if r->>'token' is null or (select deleted_at is not null or not active from nazaha.accounts where id = acc) then raise exception 'deleted student not restored'; end if;
+    if r->>'token' is null or (r->'account'->>'id')::uuid = acc then raise exception 'deleted student: %', r; end if;
+    acc := (r->'account'->>'id')::uuid;
     update nazaha.accounts set active = false where id = acc;
     x := pg_temp.refusal(format('select public.nz_login_google(%L, %L)', '4470001@std.zz47a.edu.sa', 'zz47a.edu.sa'));
     if x <> 'NZ_NOT_ENROLLED' then raise exception 'stopped student: %', x; end if;
