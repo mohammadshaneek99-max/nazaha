@@ -57,21 +57,20 @@ Defaults are in `app/lib/config.dart` and can be overridden with `--dart-define`
 The Edge Function reads `NZ_MS_CLIENT_ID` from its environment. The CI secrets are `SHOREBIRD_TOKEN`, `ASC_KEY_P8` and the
 optional `IOS_*` signing secrets listed in `ios-ipa.yml`. No secret belongs in this repository.
 
-## Test
+## Tests
 
 ```bash
-cd app
-flutter analyze lib test
-flutter test $(ls test/*_test.dart | grep -v screens_test)
-flutter test --update-goldens test/screens_test.dart   # writes app/screenshots
+(cd app && flutter analyze lib test && flutter test $(ls test/*_test.dart | grep -v screens_test))
+(cd app && flutter test --update-goldens test/screens_test.dart)    # writes app/screenshots
+tool/test-db.sh                                                     # migrations, SQL checks, rollbacks
+node --experimental-strip-types --test 'supabase/functions/**/*.test.ts'
+python3 tool/panel-e2e/run.py --shots /tmp/panel                    # the panel in headless Chromium
 ```
 
-The database checks need a scratch database with the current schema and the `demo` institution. Each one rolls back its
-own data, prints nothing when it passes and fails with the name of the broken step:
-
-```bash
-for f in supabase/tests/*.sql; do psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"; done
-```
+The last three need Node 22; the database and panel runs also need Postgres 16 or newer (`PGHOST`, `PGPORT`, `PGUSER`),
+and the panel run `pip install -r tool/panel-e2e/requirements.txt`. Both build a scratch database from the migration
+files and drop it; `supabase/tests/bootstrap.sql` lists what the files alone do not create. GitHub runs the three on
+every change to `supabase/`, `docs/admin/` or the tools.
 
 ## Release
 
