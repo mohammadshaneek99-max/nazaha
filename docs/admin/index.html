@@ -431,6 +431,16 @@ async function setup2fa(){
     } catch(e) { if (v === view) { $('#tErr').textContent = errMsg(e); $('#tBtn').disabled = false; } }
   };
 }
+// Filters the rows of the table that follows, among what the page already loaded.
+const plainText = t => String(t ?? '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[\u064B-\u0652\u0640]/g, '')
+  .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const filterBox = hint => `<input class="filter" type="search" placeholder="${hint}" style="max-width:320px;margin-bottom:12px" oninput="filterRows(this)">`;
+function filterRows(box){
+  const words = plainText(box.value).split(/\s+/).filter(Boolean);
+  let table = box.nextElementSibling; while (table && table.tagName !== 'TABLE') table = table.nextElementSibling;
+  if (!table) return;
+  for (const tr of table.tBodies[0].rows) { const t = plainText(tr.textContent); tr.hidden = !words.every(w => t.includes(w)); }
+}
 const header = (t, sub, action='') => `<div class="head"><div><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div style="display:flex;gap:8px">${action}</div></div>`;
 
 // ===================== Overview =====================
@@ -578,6 +588,12 @@ const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locke
   :['power_requested','unseen','asleep_check','screen_lit','phone_moved','camera_opened','call_connected','monitor_gap','app_covered'].includes(s)?1:['no_device','powered_off','battery_dead'].includes(s)?2:3);
 
 // ===================== Student profile =====================
+async function setStudentActive(id, on, fromSession){
+  if (!on && !confirm('إيقاف هذا الطالب؟ بيطلع من التطبيق وما بيقدر يدخل لحد ما ترجّعه. سجلاته بتضل.')) return;
+  try { await api('nz_admin_set_student', {p_account_id:id, p_active:on, p_reset_password:false}); toast(on ? 'رجع الطالب فعّال' : 'توقف الطالب'); }
+  catch(e) { toast(errMsg(e)); }
+  studentProfile(id, fromSession);
+}
 async function studentProfile(id, fromSession=null){
   const v = enter();
   let r; try { r = await api('nz_admin_student_profile', {p_account_id:id}); } catch(e) { return toast(errMsg(e)); }
@@ -598,7 +614,7 @@ async function studentProfile(id, fromSession=null){
     return `<div class="appeal"><div style="display:flex;gap:8px;align-items:center"><b>${esc(x.course_name||'')}</b><span class="chip ${stt[1]}" style="margin-inline-start:auto">${stt[0]}</span></div>
       <div class="txt">${esc(x.text)}</div>${x.decision_note?`<div class="ev">قرار: ${esc(x.decision_note)}</div>`:''}<div class="ev">${fmtTime(x.created_at)}</div></div>`; }).join('');
   const back = fromSession ? `<button class="btn ghost" onclick="sessionDetail('${fromSession}')">رجوع للجلسة</button>` : page==='students' ? `<button class="btn ghost" onclick="students(lastStudentQuery)">رجوع للطلاب</button>` : `<button class="btn ghost" onclick="go(page)">رجوع</button>`;
-  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}`, back) + `
+  paint(v, header(esc(a.full_name), `<span class="num">${esc(a.university_number||'')}</span>${a.faculty?` · ${esc(a.faculty)}`:''}`, (me?.account?.role === 'admin' ? `<button class="btn ghost" onclick="setStudentActive('${a.id}', ${!a.active}, ${fromSession ? `'${fromSession}'` : 'null'})">${a.active ? 'إيقاف الطالب' : 'إعادة تفعيل الطالب'}</button>` : '') + back) + `
     <div class="grid2" style="align-items:start">
       <div class="card"><h2>الحساب</h2><dl class="kv">
         <dt>الرقم الجامعي</dt><dd class="num">${esc(a.university_number||'—')}</dd>
@@ -634,6 +650,7 @@ async function proctors(){
       <td><label class="switch"><input type="checkbox" ${p.active?'checked':''} onchange='toggleStaff(${esc(JSON.stringify(p))}, this.checked)'><span></span></label></td>
       <td><button class="btn ghost sm" onclick='staffDialog(${esc(JSON.stringify(p))})'>تعديل</button></td></tr>`).join('');
     paint(v, header('المراقبون والصلاحيات', 'المراقب بيفتح جلسات الامتحان، ومسؤول الكلية (عميد أو رئيس قسم) بيشوف تقارير ومحاضر كليته بس', `<button class="btn" onclick="staffDialog()">+ إضافة مراقب</button>`) +
+      filterBox('ابحث بالاسم أو البريد') +
       `<table><thead><tr><th>الاسم</th><th>البريد الجامعي</th><th>الرقم</th><th>مصرّح</th><th></th></tr></thead><tbody>${rows}</tbody></table>`);
   } catch(e) { paint(v, `<div class="empty">${errMsg(e)}</div>`); }
 }
@@ -826,7 +843,27 @@ function parseCsv(text){
 }
 // Arabic Excel often saves Windows-1256; read as UTF-8 it would replace every name with question marks.
 function decodeCsv(buf){
+  // Excel's "Unicode Text" export is UTF-16 with a byte-order mark.
+  const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(buf);
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(buf);
   try { return new TextDecoder('utf-8', {fatal:true}).decode(buf); } catch { return new TextDecoder('windows-1256').decode(buf); }
+}
+// Column names a registrar's export uses, matched after stripping spaces, hamza forms and punctuation.
+const STUDENT_COLS = {
+  number: ['الرقم الجامعي','رقم الطالب','الرقم','رقم','number','id','studentid','studentnumber','universitynumber'],
+  name: ['الاسم','اسم الطالب','الاسم الكامل','الاسم الرباعي','name','fullname','studentname'],
+  faculty: ['الكلية','كلية','faculty','college'],
+  email: ['البريد','البريد الالكتروني','البريد الجامعي','الايميل','ايميل','email','mail'],
+};
+const colKey = v => String(v ?? '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/[\s_\-.:#]/g, '');
+function studentColumns(head){
+  const keys = head.map(colKey), map = {};
+  for (const [field, names] of Object.entries(STUDENT_COLS)) {
+    const at = keys.findIndex(k => names.some(n => colKey(n) === k));
+    if (at >= 0) map[field] = at;
+  }
+  return map.number != null && map.name != null ? map : null;
 }
 // Nothing is imported unless every row makes sense: one stray quote or comma shifts names into the wrong students.
 function readStudents(buf){
@@ -834,20 +871,26 @@ function readStudents(buf){
   if ((text.match(/"/g) || []).length % 2) return {data:[], bad:['في علامة تنصيص " مش مسكّرة بالملف']};
   const latin = v => String(v ?? '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
   const bad = [], data = [], seen = new Set();
-  parseCsv(text).forEach((r, i) => {
-    const number = latin(r[0]);
-    if (i === 0 && !/\d/.test(number)) return; // header row
-    const s = {number, name:r[1]?.trim(), faculty:r[2]?.trim(), email:latin(r[3]).toLowerCase()};
-    const why = r.length > 5 ? 'أعمدة زيادة' : !/^[0-9A-Za-z-]{2,20}$/.test(number) ? 'رقم غلط' : !s.name ? 'بدون اسم'
+  // Excel pads rows with empty cells when the sheet has formatted empty columns.
+  const rows = parseCsv(text).map(r => { const c = r.slice(); while (c.length && !String(c[c.length-1] ?? '').trim()) c.pop(); return c; });
+  const named = rows.length ? studentColumns(rows[0]) : null;
+  const col = named || {number:0, name:1, faculty:2, email:3};
+  rows.forEach((r, i) => {
+    if (!r.length) return;
+    const number = latin(r[col.number]);
+    if (i === 0 && (named || !/\d/.test(number))) return; // header row
+    const s = {number, name:r[col.name]?.trim(), faculty:col.faculty != null ? r[col.faculty]?.trim() : undefined,
+               email:col.email != null ? latin(r[col.email]).toLowerCase() : ''};
+    const why = !named && r.length > 5 ? 'أعمدة زيادة' : !/^[0-9A-Za-z-]{2,20}$/.test(number) ? 'رقم غلط' : !s.name ? 'بدون اسم'
       : s.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email) ? 'بريد غلط' : seen.has(number) ? 'رقم مكرر' : '';
     if (why) bad.push(`سطر ${i + 1}: ${why}`); else { seen.add(number); data.push(s); }
   });
-  return {data, bad};
+  return {data, bad, named: !!named};
 }
 function importDialog(){
   const d = $('#dlg'), b = $('#dlgBody');
   b.innerHTML = `<h3>استيراد الطلاب</h3>
-    <p class="muted" style="margin:0 0 8px;line-height:1.7">ملف CSV بالأعمدة بالترتيب:<br><span class="num">number, name, faculty, email</span><br>
+    <p class="muted" style="margin:0 0 8px;line-height:1.7">ملف CSV (من Excel: حفظ باسم، ثم CSV). إذا أول سطر فيه أسماء الأعمدة («الرقم الجامعي»، «الاسم»، «الكلية»، «البريد») بنقراها بأي ترتيب وبنتجاهل الباقي. وبدون عناوين، الترتيب: الرقم، الاسم، الكلية، البريد.<br>
     البريد يلزم للدخول بحساب الجامعة. أكواد التفعيل بيطلّعها نزاهة لحاله من زر «أكواد التفعيل».</p>
     <input id="iFile" type="file" accept=".csv,text/csv" style="padding-top:8px">
     <div class="err" id="iErr"></div>
@@ -1277,6 +1320,7 @@ async function sessions(){
       <td style="white-space:nowrap"><button class="btn ghost sm" onclick="sessionDetail('${s.id}')">عرض</button>
       <button class="btn ghost sm" onclick="printRecord('${s.id}')">المحضر</button></td></tr>`; }).join('');
     paint(v, header('الجلسات والمحاضر', 'كل جلسة امتحان لها محضر رسمي جاهز للطباعة والتوقيع') + rangeBar() +
+      (rows ? filterBox('ابحث بالمادة أو القاعة أو المراقب') : '') +
       (rows ? `<table><thead><tr><th>المادة</th><th>القاعة</th><th>الوقت</th><th>المراقب</th><th>الطلاب</th><th>مخالفات</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
             : '<div class="empty">لا توجد جلسات في هذه الفترة</div>'));
   } catch(e) { paint(v, header('الجلسات والمحاضر') + rangeBar() + `<div class="empty">${errMsg(e)}</div>`); }
