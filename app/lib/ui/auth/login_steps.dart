@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import '../../config.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'secondary_methods.dart';
 
-/// The three steps of the sign-in panel. Each is a plain column: the screen owns the state.
+/// The built-in steps of the sign-in panel. Each is a plain column: the screen owns the state.
+
+const _link = TextStyle(color: Nz.navy, fontWeight: FontWeight.w600);
 
 Widget _column(List<Widget> children) =>
     Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
@@ -65,7 +68,7 @@ class PasswordStep extends StatelessWidget {
         const SizedBox(height: 4),
         TextButton(
           onPressed: busy ? null : onActivate,
-          child: const Text('أول مرة؟ فعّل حسابك', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
+          child: const Text('أول مرة؟ فعّل حسابك', style: _link),
         ),
         demo,
         TextButton(
@@ -75,7 +78,7 @@ class PasswordStep extends StatelessWidget {
       ]);
 }
 
-/// One tap for universities that sign in with Microsoft.
+/// One tap for every university that signs in with Microsoft; no address is typed first.
 class MicrosoftStep extends StatelessWidget {
   final bool busy;
   final VoidCallback onSignIn;
@@ -86,7 +89,7 @@ class MicrosoftStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _column([
-        PrimaryButton('الدخول بحساب مايكروسوفت', icon: Icons.window_outlined, busy: busy, onPressed: onSignIn),
+        PrimaryButton('الدخول بحساب الجامعة', busy: busy, onPressed: onSignIn),
         const SizedBox(height: 4),
         TextButton(
           onPressed: busy ? null : onOtherWay,
@@ -103,6 +106,10 @@ class EmailStep extends StatelessWidget {
   final VoidCallback onContinue;
   final VoidCallback onByNumber;
 
+  /// Further ways in, already narrowed to the ones in use.
+  final List<SecondaryMethod> methods;
+  final ValueChanged<SecondaryMethod> onMethod;
+
   /// Null when the Microsoft button is not offered.
   final VoidCallback? onBackToMicrosoft;
   final Widget demo;
@@ -113,6 +120,8 @@ class EmailStep extends StatelessWidget {
     required this.busy,
     required this.onContinue,
     required this.onByNumber,
+    required this.methods,
+    required this.onMethod,
     required this.onBackToMicrosoft,
     required this.demo,
   });
@@ -137,14 +146,32 @@ class EmailStep extends StatelessWidget {
         const SizedBox(height: 4),
         TextButton(
           onPressed: busy ? null : onByNumber,
-          child: const Text('الدخول بالرقم الجامعي', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
+          child: const Text('الدخول بالرقم الجامعي', style: _link),
         ),
+        for (final m in methods)
+          TextButton(onPressed: busy ? null : () => onMethod(m), child: Text(m.label, style: _link)),
         if (onBackToMicrosoft != null)
           TextButton(
             onPressed: busy ? null : onBackToMicrosoft,
-            child: const Text('رجوع لحساب مايكروسوفت', style: TextStyle(color: Nz.muted)),
+            child: const Text('رجوع للدخول بحساب الجامعة', style: TextStyle(color: Nz.muted)),
           ),
         demo,
+      ]);
+}
+
+/// A step from [secondaryMethods], with the way back the screen owns.
+class SecondaryStep extends StatelessWidget {
+  final SecondaryMethod method;
+  final SecondaryHost host;
+  final VoidCallback onBack;
+
+  const SecondaryStep({super.key, required this.method, required this.host, required this.onBack});
+
+  @override
+  Widget build(BuildContext context) => _column([
+        method.build(context, host),
+        const SizedBox(height: 4),
+        TextButton(onPressed: onBack, child: const Text('رجوع', style: TextStyle(color: Nz.muted))),
       ]);
 }
 
@@ -187,10 +214,10 @@ String clipAddresses(Object? v) {
 Future<void> showMicrosoftFailure(BuildContext context, String code, String message) => showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('ما زبط الدخول بحساب الجامعة'),
+        title: const Text('لم يكتمل الدخول بحساب الجامعة'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('صوّر هاي الشاشة وابعثها للدعم الفني في جامعتك.'),
+            const Text('حاول مرة ثانية. إذا تكرر، صوّر هذه الشاشة وأرسلها للدعم الفني في جامعتك.'),
             const SizedBox(height: 12),
             Text('$code\n${clipAddresses(message)}', textDirection: TextDirection.ltr, style: const TextStyle(color: Nz.muted, fontSize: 13)),
           ]),

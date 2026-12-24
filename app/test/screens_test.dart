@@ -67,7 +67,12 @@ SessionData _session(String role) => SessionData(
       ),
     );
 
-Future<void> _shot(WidgetTester tester, Widget home, String name, {Size size = const Size(1179, 2556)}) async {
+/// 390 points wide, the narrowest current iPhone.
+const _iphone390 = Size(1170, 2532);
+
+/// [before] acts on the screen once it is up, to reach a later step.
+Future<void> _shot(WidgetTester tester, Widget home, String name,
+    {Size size = const Size(1179, 2556), Future<void> Function(WidgetTester t)? before}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 3;
   await tester.runAsync(() async {
@@ -78,6 +83,10 @@ Future<void> _shot(WidgetTester tester, Widget home, String name, {Size size = c
     await Future<void>.delayed(const Duration(milliseconds: 200));
   });
   await tester.pump(const Duration(milliseconds: 900));
+  if (before != null) {
+    await before(tester);
+    await tester.pump(const Duration(milliseconds: 900));
+  }
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/$name.png'));
   await tester.pumpWidget(const SizedBox());
 }
@@ -124,7 +133,23 @@ void main() {
   testWidgets('login', (t) async {
     AppConfig.microsoftEnabled = true;
     addTearDown(() => AppConfig.microsoftEnabled = false);
-    await _shot(t, const LoginScreen(), '1_login');
+    await _shot(t, const LoginScreen(), '1_login', size: _iphone390);
+  });
+
+  testWidgets('login with the demo buttons', (t) async {
+    AppConfig.microsoftEnabled = true;
+    AppConfig.demoButton = true;
+    addTearDown(() => AppConfig.microsoftEnabled = AppConfig.demoButton = false);
+    await _shot(t, const LoginScreen(), '1d_login_demo', size: _iphone390);
+  });
+
+  testWidgets('login another way', (t) async {
+    AppConfig.microsoftEnabled = true;
+    addTearDown(() => AppConfig.microsoftEnabled = false);
+    await _shot(t, const LoginScreen(), '1e_login_other_way', size: _iphone390, before: (t) async {
+      await t.tap(find.text('طريقة ثانية للدخول'));
+      await t.pump();
+    });
   });
 
   testWidgets('login by address', (t) async {

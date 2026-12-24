@@ -22,15 +22,15 @@ class ApiError implements Exception {
 String errorText(String code, [String? detail]) {
   switch (code) {
     case 'NZ_BAD_LOGIN':
-      return 'الرقم الجامعي أو كلمة المرور غير صحيحة';
+      return 'الرقم الجامعي أو كلمة المرور غير صحيحة. تأكد منهما وحاول من جديد';
     case 'NZ_NEEDS_ACTIVATION':
-      return 'حسابك يحتاج تفعيلاً أول مرة';
+      return 'حسابك غير مفعّل بعد. فعّله أولاً برمز التفعيل من جامعتك';
     case 'NZ_BAD_ACTIVATION':
-      return 'بيانات التفعيل غير صحيحة';
+      return 'الرقم الجامعي أو رمز التفعيل غير صحيح. تأكد منهما أو اطلب رمزاً جديداً من جامعتك';
     case 'NZ_WEAK_PASSWORD':
       return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
     case 'NZ_RATE':
-      return 'محاولات كثيرة. حاول بعد 15 دقيقة';
+      return 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول من جديد';
     case 'NZ_AUTH':
       return 'انتهت الجلسة، سجّل الدخول من جديد';
     case 'NZ_DEVICE_REVOKED':
@@ -68,17 +68,20 @@ String errorText(String code, [String? detail]) {
     case 'NZ_EMAIL_TAKEN':
       return 'هذا الإيميل مستخدم لحساب طالب دخل امتحانات';
     case 'NZ_STAFF_NOT_ADDED':
-      return 'هذا إيميل موظف. لازم إدارة الجامعة تضيفك كمراقب من لوحة الجامعة أول، وبعدها ادخل بنفس الإيميل';
+      return 'هذا بريد موظف. اطلب من إدارة جامعتك إضافتك كمراقب من لوحة الجامعة، ثم ادخل بنفس البريد';
     case 'NZ_USE_UNIVERSITY_LOGIN':
-      return 'جامعتك بتدخل بالبريد الجامعي. ارجع واكتب بريدك';
+      return 'جامعتك تدخل بحساب الجامعة وليس بكلمة مرور نزاهة. ارجع وادخل ببريدك الجامعي';
     case 'NZ_BAD_EMAIL':
-      return 'تأكد من البريد الجامعي';
+      return 'البريد غير صحيح. اكتب بريدك الجامعي كاملاً';
     case 'NZ_MS_TENANT_UNKNOWN':
-      return 'هذا الحساب مش من جامعة مشتركة بنزاهة. ادخل ببريدك الجامعي';
+    case 'NZ_UNIVERSITY_NOT_JOINED':
+      return 'هذا الحساب ليس من جامعة مشتركة في نزاهة. ادخل ببريدك الجامعي وليس الشخصي، أو راجع جامعتك';
     case 'NZ_MS_NOT_CONFIGURED':
-      return 'الدخول بحساب الجامعة غير مفعّل بعد';
+      return 'الدخول بحساب الجامعة غير مفعّل بعد. جرّب طريقة ثانية للدخول';
     case 'NZ_MS_TOKEN_INVALID':
-      return 'تعذّر التحقق من حساب الجامعة';
+      return 'تعذّر التحقق من حساب الجامعة. حاول من جديد';
+    case 'NZ_LOGIN_FAILED':
+      return 'تعذّر إكمال الدخول الآن. حاول بعد قليل';
     case 'NZ_NETWORK':
       return 'لا يوجد اتصال بالإنترنت';
     case 'NZ_OTP_REQUIRED':

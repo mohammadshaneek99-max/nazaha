@@ -4,7 +4,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_appauth/flutter_appauth.dart';
 
 import '../../config.dart';
 import '../../core/api.dart';
@@ -22,9 +21,13 @@ import '../widgets.dart';
 import 'activate_screen.dart';
 import 'login_header.dart';
 import 'login_steps.dart';
+import 'secondary_methods.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  /// Null takes [secondaryMethods]; tests pass their own.
+  final List<SecondaryMethod>? methods;
+
+  const LoginScreen({super.key, this.methods});
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -38,6 +41,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// The number-and-password form is open for this university.
   LoginRoute? _form;
+
+  /// A step from [secondaryMethods] is open.
+  SecondaryMethod? _method;
 
   /// The address step, for universities the Microsoft button does not cover.
   bool _otherWay = false;
@@ -83,7 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _continue() async {
     final email = _email.text.trim();
     if (!LoginRoute.isEmail(email)) {
-      showInfo(context, 'اكتب بريدك الجامعي كامل');
+      showInfo(context, 'اكتب بريدك الجامعي كاملاً');
       return;
     }
     FocusScope.of(context).unfocus();
@@ -92,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final route = await LoginRoute.of(email);
       if (!mounted) return;
       if (route.method == LoginMethod.microsoft && AppConfig.microsoftEnabled) {
-        await _microsoftLogin(route, email);
+        await _microsoftLogin(email);
       } else {
         setState(() {
           _form = route;
@@ -111,10 +117,15 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Student numbers repeat between universities, so the student says which one first.
   Future<void> _byNumber() async {
     final all = AppConfig.universities;
-    if (all.length < 2) {
-      setState(() => _form = all.isEmpty
-          ? LoginRoute.byNumber()
-          : LoginRoute.byNumber(institution: all.first.code, name: all.first.name));
+    if (all.isEmpty) {
+      showInfo(context, 'لم تصل قائمة الجامعات بعد. تأكد من الإنترنت وحاول من جديد');
+      _retry?.cancel();
+      _tries = 0;
+      unawaited(_loadConfig());
+      return;
+    }
+    if (all.length == 1) {
+      setState(() => _form = LoginRoute.byNumber(institution: all.first.code, name: all.first.name));
       return;
     }
     final picked = await showModalBottomSheet<({String code, String name, bool microsoft})>(
@@ -127,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: ListView(shrinkWrap: true, children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text('اختار جامعتك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              child: Text('اختر جامعتك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             ),
             for (final u in all) ListTile(title: Text(u.name), onTap: () => Navigator.pop(c, u)),
           ]),
@@ -171,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Activation takes the student number only, never an address.
   void _activate(LoginRoute route) {
     if (AppConfig.microsoftEnabled && AppConfig.universities.any((u) => u.code == route.institution && u.microsoft)) {
-      showInfo(context, 'طلاب جامعتك بيدخلوا بحساب مايكروسوفت، بدون تفعيل');
+      showInfo(context, 'جامعتك تدخل بحساب الجامعة، ولا تحتاج تفعيلاً');
       setState(() {
         _form = null;
         _otherWay = false;
@@ -207,29 +218,12 @@ class _LoginScreenState extends State<LoginScreen> {
     if (mounted) await showMicrosoftFailure(context, code, message);
   }
 
-  Future<void> _microsoftLogin(LoginRoute route, [String email = '']) async {
+  Future<void> _microsoftLogin([String email = '']) async {
     if (!_busy) setState(() => _busy = true);
     _log('ms_start', {'via': Platform.isIOS ? 'native' : 'appauth'});
     try {
-      String? idToken;
       final nonce = MsNonce.create();
-      if (Platform.isIOS) {
-        idToken = await MsAuth.signIn(tenant: route.tenant, email: email, nonce: nonce, onStep: _log).timeout(const Duration(minutes: 5));
-      } else {
-        final result = await const FlutterAppAuth().authorizeAndExchangeCode(
-          AuthorizationTokenRequest(
-            AppConfig.msClientId,
-            AppConfig.msRedirect,
-            issuer: 'https://login.microsoftonline.com/${route.tenant}/v2.0',
-            scopes: const ['openid', 'profile', 'email'],
-            nonce: nonce.claim,
-            loginHint: email.isEmpty ? null : email,
-            promptValues: email.isEmpty ? const ['select_account'] : null,
-          ),
-        ).timeout(const Duration(minutes: 5));
-        idToken = result.idToken;
-      }
-      if (idToken == null) throw ApiError('NZ_MS_TOKEN_INVALID');
+      final idToken = await MsAuth.signIn(nonce: nonce, email: email, onStep: _log).timeout(const Duration(minutes: 5));
       _log('ms_token_ok');
       final res = await Api.instance.function('nz-microsoft-login', {
         'id_token': idToken,
@@ -249,11 +243,6 @@ class _LoginScreenState extends State<LoginScreen> {
       } else {
         await _msFailed('ms_auth_error', e.code, e.message);
       }
-    } on FlutterAppAuthUserCancelledException {
-      _log('ms_cancelled');
-    } on FlutterAppAuthPlatformException catch (e) {
-      final d = e.platformErrorDetails;
-      await _msFailed('ms_auth_error', '${e.code} ${d.code ?? ''} ${d.error ?? ''}', '${e.message ?? ''} ${d.errorDescription ?? ''}');
     } on TimeoutException {
       await _msFailed('ms_timeout', 'timeout', 'no reply from the Microsoft page');
     } catch (e) {
@@ -263,19 +252,22 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  List<SecondaryMethod> get _methods => offeredMethods(widget.methods ?? secondaryMethods, AppConfig.loginMethods);
+
   /// The header takes whatever height the form leaves free, so the keyboard shrinks it and the form
   /// never slides over the logo.
   @override
   Widget build(BuildContext context) {
-    final firstStep = _form == null && !(_otherWay && AppConfig.microsoftEnabled);
+    final firstStep = _form == null && _method == null && !(_otherWay && AppConfig.microsoftEnabled);
     return PopScope(
       canPop: firstStep,
       // Android's back button returns to the previous step.
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || _busy) return;
         setState(() {
-          if (_form == null) _otherWay = false;
+          if (_form == null && _method == null) _otherWay = false;
           _form = null;
+          _method = null;
         });
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -324,17 +316,25 @@ class _LoginScreenState extends State<LoginScreen> {
               TextButton(
                 onPressed: () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => const LegalScreen(kind: LegalKind.privacy))),
-                child: const Text('بدخولك بتوافق على سياسة الخصوصية', style: TextStyle(color: Nz.muted, fontSize: 12.5)),
+                child: const Text('بدخولك توافق على سياسة الخصوصية', style: TextStyle(color: Nz.muted, fontSize: 12.5)),
               ),
             ]),
           ),
         ),
       );
 
+  /// One sentence under the heading: what this step asks for.
+  String get _hint {
+    if (_form != null) return _form!.name ?? 'بالرقم الجامعي وكلمة مرور نزاهة';
+    if (_method != null) return _method!.label;
+    if (AppConfig.microsoftEnabled && !_otherWay) return 'ببريدك الجامعي وكلمة مروره، من صفحة مايكروسوفت';
+    return 'اكتب بريدك الجامعي لنعرف جامعتك';
+  }
+
   List<Widget> _fields() => [
         const Text('تسجيل الدخول', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
         const SizedBox(height: 2),
-        Text(_form?.name ?? 'ادخل بحسابك الجامعي', style: const TextStyle(color: Nz.muted, fontSize: 15)),
+        Text(_hint, style: const TextStyle(color: Nz.muted, fontSize: 15)),
         const SizedBox(height: 24),
         if (_form != null)
           PasswordStep(
@@ -348,10 +348,16 @@ class _LoginScreenState extends State<LoginScreen> {
             onUseEmail: () => setState(() => _form = null),
             demo: _demo,
           )
+        else if (_method != null)
+          SecondaryStep(
+            method: _method!,
+            host: SecondaryHost(email: _email.text.trim(), onSignedIn: _done),
+            onBack: () => setState(() => _method = null),
+          )
         else if (AppConfig.microsoftEnabled && !_otherWay)
           MicrosoftStep(
             busy: _busy,
-            onSignIn: () => _microsoftLogin(LoginRoute.microsoft()),
+            onSignIn: _microsoftLogin,
             onOtherWay: () => setState(() => _otherWay = true),
             demo: _demo,
           )
@@ -361,6 +367,8 @@ class _LoginScreenState extends State<LoginScreen> {
             busy: _busy,
             onContinue: _continue,
             onByNumber: _byNumber,
+            methods: _methods,
+            onMethod: (m) => setState(() => _method = m),
             onBackToMicrosoft: AppConfig.microsoftEnabled ? () => setState(() => _otherWay = false) : null,
             demo: _demo,
           ),
