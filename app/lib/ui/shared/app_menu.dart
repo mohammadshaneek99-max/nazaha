@@ -135,10 +135,11 @@ class AppMenu extends StatelessWidget {
   }
 
   Future<void> _delete(BuildContext context) async {
+    final student = SessionStore.instance.current!.account.isStudent;
     final ok = await confirm(
       context,
       tr.deleteAccount,
-      tr.deleteAccountBody,
+      student ? tr.deleteAccountBody : tr.deleteAccountStaffBody,
       ok: tr.deleteAccountConfirm,
       danger: true,
     );
@@ -146,11 +147,19 @@ class AppMenu extends StatelessWidget {
     try {
       await Api.instance.rpc('nz_delete_account', {'p_token': SessionStore.instance.current!.token});
       await signOutToLogin();
+      final login = navKey.currentContext;
+      if (login != null) showInfo(login, tr.deleteAccountDone);
     } catch (e) {
       if (!context.mounted) return;
-      showError(context, e);
+      showInfo(context, _deleteError(e));
       // The open menu would cover the message.
       Navigator.of(context).pop();
     }
+  }
+
+  String _deleteError(Object e) {
+    if (e is! ApiError) return errorText('NZ_UNKNOWN');
+    if (e.network) return tr.deleteAccountOffline;
+    return e.code == 'NZ_IN_EXAM' ? tr.deleteAccountInExam : e.message;
   }
 }
