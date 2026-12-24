@@ -145,9 +145,10 @@ class Panel:
             raise TimeoutError("the page still had a request in flight after 15 seconds")
         self.page.wait_for_timeout(150)
 
-    def filter(self, text):
-        self.page.fill("input.filter", text)
-        self.page.wait_for_timeout(250)
+    def filter(self, text, box="input.filter"):
+        self.page.fill(box, text)
+        self.page.wait_for_timeout(600)
+        self.settle()
 
     def visible_rows(self):
         return self.page.evaluate("[...document.querySelectorAll('#main tbody tr')].filter(r => !r.hidden).length")
