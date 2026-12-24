@@ -120,6 +120,10 @@ void main() {
       }
     });
 
+    test('the step is offered for the sign-in method the server calls google', () {
+      expect(GoogleStep.methodId, 'google');
+    });
+
     test('other codes read as everywhere else in the app', () {
       expect(googleErrorText('NZ_STAFF_NOT_ADDED'), contains('موظف'));
       expect(googleErrorText('NZ_NETWORK'), 'لا يوجد اتصال بالإنترنت');

@@ -27,6 +27,12 @@ String googleErrorText(String code) {
 
 /// One tap for universities that sign in with Google Workspace.
 class GoogleStep extends StatefulWidget {
+  /// The university `login` value in nz_app_config that offers this step.
+  static const methodId = 'google';
+
+  /// Names the step on the button that opens it.
+  static const label = 'الدخول بحساب Google الجامعي';
+
   /// The address the student already typed, or empty.
   final String email;
 
@@ -93,5 +99,5 @@ class _GoogleStepState extends State<GoogleStep> {
 
   @override
   Widget build(BuildContext context) =>
-      PrimaryButton('الدخول بحساب Google الجامعي', icon: Icons.school_outlined, busy: _busy, onPressed: _signIn);
+      PrimaryButton(GoogleStep.label, icon: Icons.school_outlined, busy: _busy, onPressed: _signIn);
 }
