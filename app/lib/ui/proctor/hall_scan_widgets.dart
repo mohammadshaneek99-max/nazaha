@@ -66,7 +66,7 @@ class ScanHealthNotice extends StatelessWidget {
 /// Registered students recognised by their own beacon, nearest first.
 class KnownStudents extends StatelessWidget {
   final ProctorController controller;
-  const KnownStudents(this.controller);
+  const KnownStudents(this.controller, {super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +105,7 @@ class KnownStudents extends StatelessWidget {
 
 class ScanTip extends StatelessWidget {
   final String text;
-  const ScanTip(this.text);
+  const ScanTip(this.text, {super.key});
   @override
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline_rounded, size: 16, color: Nz.muted)),
@@ -118,7 +118,7 @@ class DeviceTile extends StatelessWidget {
   final RadarDevice device;
   final VoidCallback onTrack;
   final VoidCallback onIgnore;
-  const DeviceTile({required this.device, required this.onTrack, required this.onIgnore});
+  const DeviceTile({super.key, required this.device, required this.onTrack, required this.onIgnore});
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +178,7 @@ class DeviceTile extends StatelessWidget {
 class SignalBar extends StatelessWidget {
   final double level;
   final Color color;
-  const SignalBar({required this.level, required this.color});
+  const SignalBar({super.key, required this.level, required this.color});
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(4),
@@ -190,7 +190,7 @@ class SignalBar extends StatelessWidget {
 
 class Radar extends StatefulWidget {
   final Color color;
-  const Radar({required this.color});
+  const Radar({super.key, required this.color});
   @override
   State<Radar> createState() => _RadarState();
 }
