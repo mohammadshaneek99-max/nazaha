@@ -337,7 +337,7 @@ void main() {
     SessionStore.instance.current = _session('student');
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
-    const permissions = MethodChannel('flutter.baseflutter.com/permissions/methods');
+    const permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
     m.setMockMethodCallHandler(storage, (call) async => call.method == 'read' ? '1' : null);
     m.setMockMethodCallHandler(permissions, (call) async => PermissionStatus.denied.index);
     try {

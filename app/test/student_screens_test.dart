@@ -19,7 +19,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
-const _permissions = MethodChannel('flutter.baseflutter.com/permissions/methods');
+const _permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
 
 SessionData _student() => SessionData(
       token: 'x' * 64,
