@@ -1,0 +1,61 @@
+/* Entrance of the hero runs in CSS so it needs no script and never flashes. */
+@media (prefers-reduced-motion:no-preference){
+  .hero h1 .ln{animation:rise 1s var(--ease) both}
+  .hero h1 .ln+.ln{animation-delay:.09s}
+  .lead{animation:rise 1s .2s var(--ease) both}
+  .actions{animation:rise 1s .3s var(--ease) both}
+  .pilot{animation:fade 1.2s .7s both}
+  .shield{animation:settle 1.6s var(--ease) both}
+  .hs{animation:pop .8s var(--ease) both}
+  .hs:nth-child(1){animation-delay:.7s}.hs:nth-child(2){animation-delay:.85s}.hs:nth-child(3){animation-delay:1s}.hs:nth-child(4){animation-delay:1.15s}
+  .hero-floor{animation:fade 2s .2s both}
+}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes settle{from{opacity:0;transform:scale(.9) translateY(24px)}}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.92)}}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+/* The pinned stage. Only applied once the scroll engine is running. */
+.motion .how-track{height:460vh}
+.motion .how-stage{position:sticky;top:var(--top);height:calc(100vh - var(--top));height:calc(100svh - var(--top));grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);grid-template-rows:minmax(0,1fr) auto;gap:0 48px;padding-block:20px 24px;align-items:center}
+.motion .steps{display:grid;grid-area:1/1}
+.motion .step{grid-area:1/1;opacity:0}
+.motion .scene{display:block;position:relative;grid-area:1/2;height:100%;min-height:0}
+.motion .fig{margin:0}
+.motion .fig-hall{position:absolute;inset:0;display:grid;align-items:center}
+.motion .hall{width:100%;max-height:100%}
+.motion .floor{transform:none}
+.motion .fig-scan{position:absolute;inset-inline-end:0;bottom:6%;width:230px}
+.motion .fig-rec{position:absolute;inset:0;display:grid;place-items:center;opacity:0}
+.motion .rec-card{width:min(92%,440px);padding:30px 32px}
+.motion .hall-count{top:4%}
+.motion .hall-tag{position:absolute;top:0;left:0;margin:0;opacity:0;white-space:nowrap;box-shadow:0 14px 30px -14px rgba(0,0,0,.8)}
+.motion .hall-tag::after{content:"";position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;background:var(--night);border:solid;border-color:inherit;border-width:0 1px 1px 0;transform:rotate(45deg)}
+.motion .rail{grid-area:2/1/3/3;display:grid;grid-template-columns:repeat(3,1fr);position:relative;padding-top:14px;font-size:.875rem;color:var(--text-2);border-top:1px solid var(--line-2)}
+.motion .rail::before{content:"";position:absolute;top:-1px;inset-inline-start:0;width:100%;height:2px;background:var(--green);transform-origin:var(--o,100%) 50%;transform:scaleX(var(--p,0))}
+[dir=ltr].motion .rail::before{--o:0%}
+.motion .rail li{transition:color .3s}
+.motion .rail li.on{color:var(--text);font-weight:600}
+@media (max-width:860px){
+  .motion .how-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding-block:16px}
+  .motion .steps{grid-area:1/1;min-height:13.5em;align-items:start}
+  .motion .scene{grid-area:2/1}
+  .motion .rail{grid-area:3/1}
+  .motion .step h3{font-size:1.4rem}
+  .motion .step>p:last-child{font-size:.9375rem;line-height:1.75;margin-top:8px}
+  .motion .fig-scan{width:150px;bottom:0}
+  .motion .mini-phone{padding:14px 14px 10px;border-radius:20px}
+  .motion .mp-name{font-size:.9375rem}.motion .mp-hint{display:none}
+  .motion .scanline{top:66px;animation-name:scan-sm}
+  .motion .hall-tag{font-size:.8125rem;padding:6px 10px}
+  .motion .rail{font-size:.75rem}
+}
+@keyframes scan-sm{to{transform:translateY(118px)}}
+
+.motion .device{will-change:transform}
+.motion .sheet{will-change:clip-path}
