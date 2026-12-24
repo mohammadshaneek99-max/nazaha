@@ -69,7 +69,7 @@ class AppConfig {
   }
 
   /// Public privacy policy, required by both app stores.
-  static const privacyUrl = String.fromEnvironment('NZ_PRIVACY_URL', defaultValue: 'https://mohammadshaneek99-max.github.io/nazaha/privacy.html');
+  static const privacyUrl = String.fromEnvironment('NZ_PRIVACY_URL', defaultValue: 'https://nazaha.unimate.my/privacy.html');
 
   static const appVersion = '1.0.0';
 }

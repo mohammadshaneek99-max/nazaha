@@ -79,7 +79,7 @@ Label answers are in the pack. Mismatches to fix before submitting, each with it
 
 | # | Policy or label says | Code does | Owner |
 |---|---|---|---|
-| 1 | Account can be deleted | Identity kept; Microsoft sign-in revives the account; 043 keeps it visible | server + owner (D1) |
+| 1 | Account can be deleted | Fixed by migration 053 (not deployed yet): the sign-in identity is erased and never revived; the university keeps its exam record marked deleted | deploy 053 |
 | 2 | Magnet check: only the result is kept | Peak and baseline readings are sent with the sweep (`core/proctor_controller.dart:346`) | privacy |
 | 3 | No mention of Shorebird | Patch check at every launch sends IP and app identifiers to Shorebird | privacy |
 | 4 | "With his consent at sign-in" | No recorded consent | student experience |

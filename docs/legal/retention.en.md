@@ -13,7 +13,7 @@ operator applies this schedule by hand at the end of each semester on the univer
 | Inspection readings (magnetic and Bluetooth numbers) | 30 days | the inspection | only needed to check the detector | kept without limit |
 | Medical note | until its end date, erased the next day; never past the end of the academic year | entry | the purpose ends with the exception | kept until cleared by the administrator; expired notes stay |
 | Record that a proctor viewed a medical note | 12 months | the viewing | audit of access to health data | kept without limit |
-| Student account: name, number, faculty, email | 12 months after the student's last exam on Nazaha, or on the university's list of graduates and leavers, whichever is first | last exam | no purpose without exams | kept without limit; "delete account" only disables |
+| Student account: name, number, faculty, email | 12 months after the student's last exam on Nazaha, or on the university's list of graduates and leavers, whichever is first | last exam | no purpose without exams | kept without limit; "delete account" erases the sign-in identity (migration 053) and leaves the exam record |
 | Phone details: model, system and application version; revoked devices | 90 days | the device is replaced or revoked | explains a "new phone" alert | kept without limit |
 | Sign-in sessions | erased 30 days after expiry or sign-out | expiry | security review of recent sign-ins | never erased |
 | Sign-in attempts with IP address | 24 hours | the attempt | rate limiting | 1 day, erased when a later attempt arrives |
