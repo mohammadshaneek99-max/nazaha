@@ -78,6 +78,20 @@ for f in supabase/tests/*.sql; do psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 
 Order: database migrations, Edge Function, web pages, then the app. GitHub Actions builds the app; the workflows are
 listed in [ARCHITECTURE.md](ARCHITECTURE.md#build-and-release). A push to `main` that touches `app/` uploads a TestFlight build; everything else is started by hand.
 
+## Backup and restore
+
+The Supabase free plan keeps no backups. `Actions > Backup > Run workflow` dumps the `nazaha` and `public`
+schemas with `supabase/tool/backup.sh`, encrypts the dump (AES-256) and keeps it for 90 days as a run artifact.
+It needs two repository secrets: `SUPABASE_DB_URL` (the Session pooler connection string) and `BACKUP_PASSPHRASE`.
+The passphrase is the only way to open a backup; keep a copy outside GitHub.
+
+To restore into a database that already has the Supabase roles and the `extensions` schema:
+
+```sh
+gpg --output db.dump --decrypt nazaha-<date>-<label>.dump.gpg
+pg_restore --no-owner --clean --if-exists --dbname "$DB_URL" db.dump
+```
+
 ## Status
 
 Beta on TestFlight; not yet in the App Store or Google Play. See [PROGRESS.md](PROGRESS.md).

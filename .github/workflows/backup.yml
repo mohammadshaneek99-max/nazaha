@@ -1,0 +1,57 @@
+# Encrypted copy of the database, started by hand: Actions > Backup > Run workflow.
+# The copy is kept for 90 days as a run artifact and opens only with BACKUP_PASSPHRASE.
+# Requires the SUPABASE_DB_URL (Session pooler connection string) and BACKUP_PASSPHRASE repository secrets.
+name: Backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        description: 'اسم قصير للنسخة، مثل before-exam أو after-exam'
+        type: string
+        default: manual
+
+permissions: {}
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: supabase/tool
+          persist-credentials: false
+
+      - name: Install the PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump and encrypt
+        id: dump
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          LABEL: ${{ inputs.label }}
+        run: |
+          label="$(printf '%s' "$LABEL" | tr -c 'A-Za-z0-9_-' '-' | cut -c1-40)"
+          name="nazaha-$(date -u +%Y%m%d-%H%M)-${label:-manual}"
+          supabase/tool/backup.sh "$name.dump.gpg"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.dump.outputs.name }}
+          path: ${{ steps.dump.outputs.name }}.dump.gpg
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0
