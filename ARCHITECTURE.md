@@ -15,6 +15,34 @@ anything that needs attention reaches the proctor in the hall within seconds.
 | University and owner panel | One static page, no framework | `docs/admin/index.html` |
 | Public record verification | Static page | `docs/verify.html` |
 
+## The app in layers
+
+Imports point one way: `ui` uses `core`, `core` never imports `ui`, and nothing imports `main.dart`. There are no import cycles.
+
+| Folder | Holds |
+| --- | --- |
+| `app/lib/main.dart`, `config.dart` | Start-up and build-time values. `main.dart` tells `core/app_flow.dart` which screens are "sign-in" and "home". |
+| `core/api.dart`, `client_log.dart`, `remote_config.dart` | The only HTTP client, the table of `NZ_*` error messages, silent failure reports, server-driven settings. |
+| `core/app_flow.dart`, `session_store.dart`, `login_route.dart`, `ms_auth.dart`, `device_meta.dart` | Where a session starts and ends, the keystore, and the two ways to sign in. |
+| `core/student_controller.dart`, `proctor_controller.dart` | One loop per role; screens listen to them and hold no exam logic. |
+| `core/event_queue.dart`, `server_clock.dart`, `qr_token.dart`, `uuid.dart` | Events kept on disk until sent, server-aligned time, the rotating check-in codes. |
+| `core/ble.dart`, `signal.dart`, `hall_presence.dart`, `device_radar.dart`, `device_kind.dart`, `distance_calibration.dart` | Bluetooth: beacons, signal smoothing, who is in the hall, and unknown devices nearby. |
+| `core/lock_bridge.dart` | The one channel (`nazaha/lock`) to Kotlin and Swift. |
+| `ui/auth`, `ui/student`, `ui/proctor`, `ui/owner`, `ui/shared` | Screens by role. `ui/widgets.dart` holds the shared buttons, cards and messages and re-exports `status_info.dart` and `medical_note.dart`; `ui/theme.dart` the palette. |
+
+How the pieces meet:
+
+- **Starting and ending a session.** A session starts in three steps, which `startSession` performs: the answer is saved in the keystore by
+  `SessionStore`, the token is handed to native code through `LockBridge.configure`, and the home screen for the role is
+  returned. `signOutToLogin` is the single way out; it also runs when the server answers `NZ_AUTH` or `NZ_DEVICE_REVOKED`.
+- **Student loop.** `StudentController` sends a heartbeat, follows the session state it gets back, asks `LockBridge` to
+  start or stop exam mode, and empties `EventQueue`. With no internet it follows the proctor's beacon instead.
+- **Proctor loop.** `ProctorController` polls the hall list every three seconds, rings through `LockBridge.ring` when a
+  student turns red, advertises the session beacon and relays the student beacons it hears.
+- **Lock bridge.** Dart decides, native code enforces and keeps reporting while Dart is not running. A platform that
+  lacks a method answers with a default that blocks nothing. `LockBridge.state` is how the app learns whether the lock
+  is really enforced; proctors only see "locked" when it is.
+
 ## Access model
 
 - **Functions only.** Tables live in the `nazaha` schema, which is not exposed; RLS is on with no policies. Clients call
