@@ -8,7 +8,7 @@ anything that needs attention reaches the proctor in the hall within seconds.
 | Part | Stack | Location |
 | --- | --- | --- |
 | Mobile app (student and proctor) | Flutter, Dart | `app/lib` |
-| Android exam mode | Kotlin: foreground service, accessibility guard, on-device VPN, call screening | `app/android/app/src/main/kotlin/jo/nazaha` |
+| Android exam mode | Kotlin: foreground service and phone-use signals in both flavors (`src/main`); accessibility guard, on-device VPN, call screening and device admin only in the `full` flavor (`src/full`) | `app/android/app/src` |
 | iOS exam mode | Swift: monitoring, Automatic Assessment Configuration and Screen Time where granted | `app/ios/Runner/AppDelegate.swift`, `app/ios/NazahaMonitor` |
 | Backend | Postgres on Supabase (Frankfurt), PL/pgSQL | `supabase/migrations` |
 | Microsoft sign-in | Supabase Edge Function (Deno) | `supabase/functions/nz-microsoft-login` |
@@ -79,10 +79,11 @@ fails when its anchor text is missing. Checks live in `supabase/tests` and roll 
 | Workflow | Purpose |
 | --- | --- |
 | `screenshots.yml` | `flutter analyze` (zero issues), unit tests, UI screenshots |
-| `android-check.yml` | Android compile check |
+| `android-check.yml` | Builds the `play` bundle and the `full` APK and checks what each declares |
+| `android-play.yml` | Manual release bundle of the `play` flavor for Google Play, as an artifact; signed when the upload-key secrets are set |
 | `ios-ipa.yml` | Manual iOS build, signed when the secrets are set |
 | `testflight.yml` | Manual TestFlight upload; records the Shorebird release |
-| `android-apk.yml` | Manual APK, published as the `android-latest` prerelease |
+| `android-apk.yml` | Manual APK of the `full` flavor, published as the `android-latest` prerelease |
 | `shorebird-patch.yml` | Manual over-the-air Dart patch, with confirmation |
 
 The shared toolchain steps are in `.github/actions/flutter-project`. Changes to Kotlin, Swift, entitlements or permissions

@@ -31,8 +31,11 @@ flutter create --org jo --project-name nazaha --platforms android,ios .
 flutter pub get
 python3 tool/setup_native.py
 dart run flutter_launcher_icons
-flutter run
+flutter run --flavor full
 ```
+
+Android has two flavors: `play` only monitors, like the iPhone app, and is the build for Google Play; `full` adds the
+optional lock for a build a university distributes itself. iOS takes no `--flavor`.
 
 For iOS, run `pod install` in `app/ios` and then `tool/setup_native.py` again. Bluetooth, the camera and exam mode need a
 real phone.
