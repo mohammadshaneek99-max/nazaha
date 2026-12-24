@@ -1,5 +1,6 @@
 // Golden screenshots, generated in CI and pushed to the `screenshots` branch.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:nazaha/config.dart';
 import 'package:nazaha/core/api.dart';
@@ -18,6 +21,7 @@ import 'package:nazaha/core/session_store.dart';
 import 'package:nazaha/core/student_controller.dart';
 import 'package:nazaha/ui/auth/email_code_step.dart';
 import 'package:nazaha/ui/auth/login_screen.dart';
+import 'package:nazaha/ui/owner/owner_screen.dart';
 import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
 import 'package:nazaha/ui/proctor/home_model.dart';
 import 'package:nazaha/ui/proctor/live_view.dart';
@@ -26,6 +30,8 @@ import 'package:nazaha/ui/proctor/proctor_home.dart';
 import 'package:nazaha/ui/proctor/proctor_notices.dart';
 import 'package:nazaha/ui/proctor/scan_screen.dart';
 import 'package:nazaha/ui/proctor/session_stages.dart';
+import 'package:nazaha/ui/shared/account_screen.dart';
+import 'package:nazaha/ui/shared/app_menu.dart';
 import 'package:nazaha/ui/shared/visibility_screen.dart';
 import 'package:nazaha/ui/student/locked_screen.dart';
 import 'package:nazaha/ui/student/record_screen.dart';
@@ -103,6 +109,18 @@ Future<void> _shot(WidgetTester tester, Widget home, String name,
   await tester.pumpWidget(const SizedBox());
 }
 
+/// What the keystore holds; empty is a phone with nothing saved.
+final Map<String, String> _keystore = {};
+
+/// Server answers by function name. A function without one fails, as every request does under `flutter test`.
+final Map<String, Object> _answers = {};
+
+Future<http.Response> _serve(http.Request request) async {
+  final answer = _answers[request.url.pathSegments.last];
+  if (answer == null) return http.Response('', 400);
+  return http.Response(jsonEncode(answer), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+}
+
 class _FoundStudent extends ProctorController {
   _FoundStudent({this.state}) : super('s1');
   final String? state;
@@ -128,9 +146,15 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    for (final ch in ['plugins.it_nomads.com/flutter_secure_storage', 'dev.fluttercommunity.plus/battery', 'dev.fluttercommunity.plus/device_info']) {
+    for (final ch in ['dev.fluttercommunity.plus/battery', 'dev.fluttercommunity.plus/device_info']) {
       m.setMockMethodCallHandler(MethodChannel(ch), (call) async => null);
     }
+    m.setMockMethodCallHandler(
+      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+      (call) async => call.method == 'read' ? _keystore[(call.arguments as Map)['key']] : null,
+    );
+    // Api keeps the client it was created with, so the fake has to be in place first.
+    http.runWithClient(() => Api.instance, () => MockClient(_serve));
     await initializeDateFormatting('ar');
     await _loadFont('Plex', [
       'assets/fonts/IBMPlexSansArabic-Regular.ttf',
@@ -527,6 +551,44 @@ void main() {
   testWidgets('device finder', (t) async {
     SessionStore.instance.current = _session('proctor');
     await _shot(t, DeviceFinderScreen(radar: demoRadar(), deviceId: 'buds'), '10_device_finder');
+  });
+
+  testWidgets('menu', (t) async {
+    SessionStore.instance.current = _session('student');
+    _keystore['nz_owner_token'] = 'x' * 64;
+    addTearDown(_keystore.clear);
+    await _shot(t, const Scaffold(body: AppMenu()), '25_menu');
+  });
+
+  testWidgets('account', (t) async {
+    SessionStore.instance.current = _session('student');
+    await _shot(t, const AccountScreen(), '26_account');
+  });
+
+  testWidgets('owner console', (t) async {
+    _keystore['nz_owner_token'] = 'x' * 64;
+    _answers['nz_owner_overview'] = {
+      'institutions': [
+        {
+          'id': 'i1', 'code': 'uni', 'name': 'جامعة المثال', 'email_domain': 'uni.example', 'ms_enabled': true,
+          'security_test': false, 'last_session_at': '2026-01-15T09:00:00Z',
+          'students': 1200, 'active_students': 310, 'sessions': 18, 'violations': 4, 'proctors': 22,
+          'admins': [
+            {'id': 'a1', 'full_name': 'د. أحمد المدير', 'email': 'admin@uni.example', 'role': 'admin', 'active': true},
+            {'id': 'a2', 'full_name': 'د. سارة العميدة', 'email': 'dean@uni.example', 'role': 'dean', 'active': false},
+          ],
+        },
+        {
+          'id': 'i2', 'code': 'demo', 'name': 'جامعة تجريبية', 'security_test': true,
+          'students': 40, 'active_students': 12, 'sessions': 3, 'violations': 1, 'proctors': 2,
+        },
+      ],
+    };
+    addTearDown(() {
+      _keystore.clear();
+      _answers.clear();
+    });
+    await _shot(t, const OwnerScreen(), '24_owner', size: const Size(1179, 5400));
   });
 
   // Let go by the proctor while the exam still runs for the others.

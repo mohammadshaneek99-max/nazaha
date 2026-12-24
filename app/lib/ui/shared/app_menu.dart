@@ -8,33 +8,25 @@ import '../owner/owner_screen.dart';
 import '../student/record_screen.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'account_screen.dart';
 import 'legal_screen.dart';
 import 'visibility_screen.dart';
 
+/// The side menu of both home screens. Student-only entries are left out for a proctor.
 class AppMenu extends StatelessWidget {
   const AppMenu({super.key});
 
   @override
   Widget build(BuildContext context) {
     final acc = SessionStore.instance.current?.account;
+    final student = acc?.isStudent == true;
+    void open(Widget screen) => _push(context, screen);
     return Drawer(
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(),
       child: SafeArea(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-            child: Row(children: [
-              const Icon(Icons.person_outline, color: Nz.ink),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(acc?.fullName ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(acc?.number ?? acc?.email ?? '', style: const TextStyle(color: Nz.muted, fontSize: 13)),
-                ]),
-              ),
-            ]),
-          ),
+          _header(acc),
           const Divider(),
           Expanded(
             child: ListView(padding: EdgeInsets.zero, children: [
@@ -42,31 +34,19 @@ class AppMenu extends StatelessWidget {
                 future: SessionStore.instance.ownerToken,
                 builder: (c, snap) => snap.data == null
                     ? const SizedBox.shrink()
-                    : _item(context, Icons.admin_panel_settings_outlined, 'لوحة المالك', () => _push(context, const OwnerScreen())),
+                    : _item(Icons.admin_panel_settings_outlined, 'لوحة المالك', () => open(const OwnerScreen())),
               ),
-              if (acc?.isStudent == true)
-                _item(context, Icons.history_edu_outlined, 'سجل امتحاناتي والاعتراض', () => _push(context, const RecordScreen())),
-              _item(context, Icons.account_circle_outlined, 'الحساب', () => _push(context, const AccountScreen())),
-              if (acc?.isStudent == true && Theme.of(context).platform == TargetPlatform.android)
-                _item(context, Icons.lock_outline, 'القفل الكامل (اختياري)', () => _push(context, const PermissionsScreen())),
-              if (acc?.isStudent == true)
-                _item(context, Icons.visibility_outlined, 'شو بينشاف وشو لا', () => _push(context, const VisibilityScreen())),
-              _item(context, Icons.privacy_tip_outlined, 'سياسة الخصوصية', () => _push(context, const LegalScreen(kind: LegalKind.privacy))),
-              _item(context, Icons.description_outlined, 'شروط الاستخدام', () => _push(context, const LegalScreen(kind: LegalKind.terms))),
-              _item(context, Icons.support_agent_outlined, 'الدعم الفني', () {
-                final navigator = Navigator.of(context)..pop();
-                showDialog<void>(
-                  context: navigator.context,
-                  builder: (c) => AlertDialog(
-                    title: const Text('الدعم الفني'),
-                    content: const Text('الدعم الفني لنزاهة عن طريق جامعتك. إذا واجهتك مشكلة بالدخول أو بالتطبيق، راسل الدعم الفني في جامعتك واذكر رقمك الجامعي ونوع جوالك.'),
-                    actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام'))],
-                  ),
-                );
-              }),
-              _item(context, Icons.help_outline, 'المساعدة', () => _push(context, const LegalScreen(kind: LegalKind.help))),
-              _item(context, Icons.delete_outline, 'حذف الحساب', () => _delete(context), color: Nz.red),
-              _item(context, Icons.logout, 'تسجيل الخروج', () => _logout(context)),
+              if (student) _item(Icons.history_edu_outlined, 'سجل امتحاناتي والاعتراض', () => open(const RecordScreen())),
+              _item(Icons.account_circle_outlined, 'الحساب', () => open(const AccountScreen())),
+              if (student && Theme.of(context).platform == TargetPlatform.android)
+                _item(Icons.lock_outline, 'القفل الكامل (اختياري)', () => open(const PermissionsScreen())),
+              if (student) _item(Icons.visibility_outlined, 'شو بينشاف وشو لا', () => open(const VisibilityScreen())),
+              _item(Icons.privacy_tip_outlined, 'سياسة الخصوصية', () => open(const LegalScreen(kind: LegalKind.privacy))),
+              _item(Icons.description_outlined, 'شروط الاستخدام', () => open(const LegalScreen(kind: LegalKind.terms))),
+              _item(Icons.support_agent_outlined, 'الدعم الفني', () => _support(context)),
+              _item(Icons.help_outline, 'المساعدة', () => open(const LegalScreen(kind: LegalKind.help))),
+              _item(Icons.delete_outline, 'حذف الحساب', () => _delete(context), color: Nz.red),
+              _item(Icons.logout, 'تسجيل الخروج', () => _logout(context)),
             ]),
           ),
           Padding(
@@ -78,37 +58,59 @@ class AppMenu extends StatelessWidget {
     );
   }
 
-  Widget _item(BuildContext c, IconData i, String t, VoidCallback onTap, {Color color = Nz.ink}) => ListTile(
-        leading: Icon(i, color: color, size: 22),
-        title: Text(t, style: TextStyle(color: color, fontSize: 15)),
+  Widget _header(Account? acc) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+        child: Row(children: [
+          const Icon(Icons.person_outline, color: Nz.ink),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(acc?.fullName ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(acc?.number ?? acc?.email ?? '', style: const TextStyle(color: Nz.muted, fontSize: 13)),
+            ]),
+          ),
+        ]),
+      );
+
+  Widget _item(IconData icon, String label, VoidCallback onTap, {Color color = Nz.ink}) => ListTile(
+        leading: Icon(icon, color: color, size: 22),
+        title: Text(label, style: TextStyle(color: color, fontSize: 15)),
         onTap: onTap,
       );
 
-  void _push(BuildContext c, Widget w) {
-    Navigator.of(c).pop();
-    Navigator.of(c).push(MaterialPageRoute(builder: (_) => w));
+  void _push(BuildContext context, Widget screen) {
+    Navigator.of(context).pop();
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  }
+
+  void _support(BuildContext context) {
+    final navigator = Navigator.of(context)..pop();
+    showDialog<void>(
+      context: navigator.context,
+      builder: (c) => AlertDialog(
+        title: const Text('الدعم الفني'),
+        content: const Text('الدعم الفني لنزاهة عن طريق جامعتك. إذا واجهتك مشكلة بالدخول أو بالتطبيق، '
+            'راسل الدعم الفني في جامعتك واذكر رقمك الجامعي ونوع جوالك.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام'))],
+      ),
+    );
   }
 
   Future<void> _logout(BuildContext context) async {
     final ok = await confirm(context, 'تسجيل الخروج', 'ستحتاج لتسجيل الدخول مرة أخرى قبل الامتحان.', ok: 'خروج');
     if (!ok) return;
-    final t = SessionStore.instance.current?.token;
-    if (t != null) {
-      try {
-        await Api.instance.rpc('nz_logout', {'p_token': t});
-      } catch (_) {
-        // Signing out must work offline; the server token expires on its own.
-      }
-    }
-    final ot = await SessionStore.instance.ownerToken;
-    if (ot != null) {
-      try {
-        await Api.instance.rpc('nz_owner_logout', {'p_token': ot});
-      } catch (_) {
-        // Same as above.
-      }
-    }
+    await _revoke('nz_logout', SessionStore.instance.current?.token);
+    await _revoke('nz_owner_logout', await SessionStore.instance.ownerToken);
     await signOutToLogin();
+  }
+
+  Future<void> _revoke(String fn, String? token) async {
+    if (token == null) return;
+    try {
+      await Api.instance.rpc(fn, {'p_token': token});
+    } catch (_) {
+      // Signing out must work offline; the server token expires on its own.
+    }
   }
 
   Future<void> _delete(BuildContext context) async {
@@ -129,77 +131,5 @@ class AppMenu extends StatelessWidget {
       // The open menu would cover the message.
       Navigator.of(context).pop();
     }
-  }
-}
-
-class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key});
-  @override
-  State<AccountScreen> createState() => _AccountScreenState();
-}
-
-class _AccountScreenState extends State<AccountScreen> {
-  final _old = TextEditingController();
-  final _new = TextEditingController();
-  final _account = SessionStore.instance.current!.account;
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _old.dispose();
-    _new.dispose();
-    super.dispose();
-  }
-
-  Future<void> _change() async {
-    setState(() => _busy = true);
-    try {
-      await Api.instance.rpc('nz_change_password', {
-        'p_token': SessionStore.instance.current!.token,
-        'p_old': _old.text,
-        'p_new': _new.text,
-      });
-      _old.clear();
-      _new.clear();
-      if (mounted) showInfo(context, 'تم تغيير كلمة المرور');
-    } catch (e) {
-      if (mounted) showError(context, e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    Widget row(String k, String? v) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(children: [
-            SizedBox(width: 110, child: Text(k, style: const TextStyle(color: Nz.muted))),
-            Expanded(child: Text(v ?? '—', style: const TextStyle(fontWeight: FontWeight.w500))),
-          ]),
-        );
-    return Scaffold(
-      appBar: AppBar(title: const Text('الحساب')),
-      body: ListView(padding: const EdgeInsets.all(24), children: [
-        row('الاسم', _account.fullName),
-        const Divider(),
-        row('الرقم الجامعي', _account.number),
-        const Divider(),
-        row('الكلية', _account.faculty),
-        const Divider(),
-        row('الجامعة', _account.institutionName),
-        const SizedBox(height: 32),
-        const Text('تغيير كلمة مرور نزاهة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-        const SizedBox(height: 4),
-        const Text('لمن بيدخل بالرقم الجامعي. إذا بتدخل بحساب مايكروسوفت، كلمة مرورك بتتغيّر من الجامعة.',
-            style: TextStyle(color: Nz.muted, fontSize: 13, height: 1.5)),
-        const SizedBox(height: 12),
-        TextField(controller: _old, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور الحالية')),
-        const SizedBox(height: 12),
-        TextField(controller: _new, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور الجديدة')),
-        const SizedBox(height: 16),
-        SecondaryButton('حفظ', busy: _busy, onPressed: _change),
-      ]),
-    );
   }
 }

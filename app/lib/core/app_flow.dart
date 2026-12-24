@@ -18,6 +18,14 @@ void registerScreens({required Widget Function() login, required Widget Function
 
 Future<Widget> homeFor(SessionData s) async => _homeScreen(s);
 
+/// Stores the server's answer to a sign-in and returns the screen it leads to.
+/// Native code gets the token first, so it can report from the moment that screen opens.
+Future<Widget> startSession(Map<String, dynamic> login) async {
+  final s = await SessionStore.instance.saveLogin(login);
+  await LockBridge.instance.configure(s.token);
+  return _homeScreen(s);
+}
+
 bool _signingOut = false;
 
 /// Also called when the session expires or the account signs in on another device.

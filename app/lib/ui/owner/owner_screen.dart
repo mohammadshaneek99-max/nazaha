@@ -4,11 +4,12 @@ import '../../config.dart';
 import '../../core/api.dart';
 import '../../core/app_flow.dart';
 import '../../core/device_meta.dart';
-import '../../core/lock_bridge.dart';
 import '../../core/remote_config.dart';
 import '../../core/session_store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'institution_card.dart';
+import 'owner_dialogs.dart';
 
 /// Platform-owner console: usage per institution, the basis for billing.
 /// Uses its own owner token, separate from the signed-in account.
@@ -41,8 +42,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
       if (t == null) throw ApiError('NZ_FORBIDDEN');
       final to = DateTime.now();
       final from = to.subtract(Duration(days: days));
-      String d(DateTime x) => '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
-      final r = await Api.instance.rpc('nz_owner_overview', {'p_token': t, 'p_from': d(from), 'p_to': d(to)});
+      final r = await Api.instance.rpc('nz_owner_overview', {'p_token': t, 'p_from': _isoDay(from), 'p_to': _isoDay(to)});
       await RemoteConfig.refresh();
       // A slower answer for another period must not replace the chosen one.
       if (mounted && days == _days) setState(() => _data = Map<String, dynamic>.from(r as Map));
@@ -53,6 +53,10 @@ class _OwnerScreenState extends State<OwnerScreen> {
     }
   }
 
+  static String _isoDay(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// Runs an owner function, says [ok] and reloads the figures.
   Future<void> _call(String fn, Map<String, dynamic> args, String ok) async {
     try {
       final t = await _token();
@@ -77,9 +81,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
     try {
       final t = await _token();
       final res = await Api.instance.rpc('nz_owner_demo_login', {'p_token': t, 'p_role': role, 'p_device': await deviceMeta()});
-      final s = await SessionStore.instance.saveLogin(Map<String, dynamic>.from(res as Map));
-      await LockBridge.instance.configure(s.token);
-      final next = await homeFor(s);
+      final next = await startSession(Map<String, dynamic>.from(res as Map));
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => next), (_) => false);
     } catch (e) {
@@ -89,10 +91,8 @@ class _OwnerScreenState extends State<OwnerScreen> {
     }
   }
 
-  Future<void> _setDemoButton(bool on) async {
-    await _call('nz_owner_set_demo_button', {'p_enabled': on},
-        on ? 'زر التجربة ظاهر هلأ بشاشة الدخول' : 'زر التجربة مخفي عن الكل');
-  }
+  Future<void> _setDemoButton(bool on) => _call('nz_owner_set_demo_button', {'p_enabled': on},
+      on ? 'زر التجربة ظاهر هلأ بشاشة الدخول' : 'زر التجربة مخفي عن الكل');
 
   Widget _demoCard() => NzCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -113,23 +113,23 @@ class _OwnerScreenState extends State<OwnerScreen> {
             ),
           ]),
           const Divider(height: 24),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: AppConfig.demoButton,
-            onChanged: _setDemoButton,
-            title: const Text('زر التجربة بشاشة الدخول'),
-            subtitle: const Text('شغّله وقت مراجعة Apple أو عرض، وطفّيه بعدها. بيتطبّق فوراً على كل الأجهزة.',
-                style: TextStyle(fontSize: 12)),
+          // A list tile paints on the nearest Material, which the card's own background would cover.
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: AppConfig.demoButton,
+              onChanged: _setDemoButton,
+              title: const Text('زر التجربة بشاشة الدخول'),
+              subtitle: const Text('شغّله وقت مراجعة Apple أو عرض، وطفّيه بعدها. بيتطبّق فوراً على كل الأجهزة.',
+                  style: TextStyle(fontSize: 12)),
+            ),
           ),
         ]),
       );
 
   @override
   Widget build(BuildContext context) {
-    final list = (_data?['institutions'] as List?)?.map((e) => Map<String, dynamic>.from(e as Map)).toList() ?? [];
-    final real = list.where((i) => i['code'] != 'demo').toList();
-    int sum(String k) => real.fold<int>(0, (a, i) => a + ((i[k] as num?)?.toInt() ?? 0));
-
     return Scaffold(
       backgroundColor: Nz.surface,
       appBar: AppBar(
@@ -147,28 +147,46 @@ class _OwnerScreenState extends State<OwnerScreen> {
           ? _errorView()
           : _data == null
               ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
-                    _periodPicker(),
-                    const SizedBox(height: 12),
-                    Row(children: [
-                      _kpi('${real.length}', 'جامعة'),
-                      const SizedBox(width: 8),
-                      _kpi('${sum('active_students')}', 'طالب استخدمه'),
-                      const SizedBox(width: 8),
-                      _kpi('${sum('sessions')}', 'جلسة امتحان'),
-                    ]),
-                    const SizedBox(height: 6),
-                    const Text('«طالب استخدمه» = طلاب دخلوا امتحان واحد على الأقل بالفترة. هاد الرقم اللي بتبني عليه فاتورة التأجير.',
-                        style: TextStyle(color: Nz.muted, fontSize: 12)),
-                    const SizedBox(height: 16),
-                    _demoCard(),
-                    const SizedBox(height: 12),
-                    for (final i in list) _institutionCard(i),
-                  ]),
-                ),
+              : RefreshIndicator(onRefresh: _load, child: _overview(_data!)),
     );
+  }
+
+  Widget _overview(Map<String, dynamic> data) {
+    final list = (data['institutions'] as List?)?.map((e) => Map<String, dynamic>.from(e as Map)).toList() ?? [];
+    // The demo university is listed but never counted or billed.
+    final real = list.where((i) => i['code'] != 'demo').toList();
+    int sum(String k) => real.fold<int>(0, (a, i) => a + ((i[k] as num?)?.toInt() ?? 0));
+
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
+      _periodPicker(),
+      const SizedBox(height: 12),
+      Row(children: [
+        _kpi('${real.length}', 'جامعة'),
+        const SizedBox(width: 8),
+        _kpi('${sum('active_students')}', 'طالب استخدمه'),
+        const SizedBox(width: 8),
+        _kpi('${sum('sessions')}', 'جلسة امتحان'),
+      ]),
+      const SizedBox(height: 6),
+      const Text('«طالب استخدمه» = طلاب دخلوا امتحان واحد على الأقل بالفترة. هاد الرقم اللي بتبني عليه فاتورة التأجير.',
+          style: TextStyle(color: Nz.muted, fontSize: 12)),
+      const SizedBox(height: 16),
+      _demoCard(),
+      const SizedBox(height: 12),
+      for (final i in list)
+        InstitutionCard(
+          institution: i,
+          onSecurityTest: (on) => _setSecurityTest(i, on),
+          onAdminActive: _setAdminActive,
+          onAddAdmin: () => _addAdmin(i),
+        ),
+    ]);
+  }
+
+  String get _errorText {
+    final e = _error;
+    if (e is! ApiError) return 'صار خطأ';
+    return e.code == 'NZ_FORBIDDEN' ? 'انتهت جلسة المالك. اطلع من التطبيق وادخل من جديد بحساب Microsoft.' : e.message;
   }
 
   Widget _errorView() => Center(
@@ -177,12 +195,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.lock_outline, size: 40, color: Nz.muted),
             const SizedBox(height: 12),
-            Text(
-              _error is ApiError && (_error as ApiError).code == 'NZ_FORBIDDEN'
-                  ? 'انتهت جلسة المالك. اطلع من التطبيق وادخل من جديد بحساب Microsoft.'
-                  : (_error is ApiError ? (_error as ApiError).message : 'صار خطأ'),
-              textAlign: TextAlign.center,
-            ),
+            Text(_errorText, textAlign: TextAlign.center),
             const SizedBox(height: 16),
             SecondaryButton('حاول مرة ثانية', onPressed: _load),
           ]),
@@ -211,132 +224,21 @@ class _OwnerScreenState extends State<OwnerScreen> {
         ),
       );
 
-  Widget _institutionCard(Map<String, dynamic> i) {
-    final admins = (i['admins'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-    final last = i['last_session_at'] == null ? 'ولا امتحان لهلأ' : 'آخر امتحان: ${_date(i['last_session_at'] as String)}';
-    final demo = i['code'] == 'demo';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: NzCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(child: Text(i['name'] as String, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
-            if (demo) const StatusPill('تجريبية', color: Nz.amber),
-            if (!demo && i['ms_enabled'] == true) const StatusPill('Microsoft', color: Nz.green),
-          ]),
-          const SizedBox(height: 4),
-          Text('${i['code']}${i['email_domain'] != null ? ' · ${i['email_domain']}' : ''} · $last',
-              style: const TextStyle(color: Nz.muted, fontSize: 12)),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            value: i['security_test'] == true,
-            activeColor: Nz.red,
-            onChanged: (on) => _call('nz_owner_set_security_test', {'p_institution': i['id'], 'p_enabled': on},
-                on ? 'وضع الاختبار الأمني شغّال على ${i['name']}' : 'النظام صارم على ${i['name']}'),
-            title: const Text('وضع الاختبار الأمني'),
-            subtitle: Text(
-                i['security_test'] == true ? 'شغّال: لازم ينطفي قبل أي امتحان حقيقي' : 'مطفي: النظام صارم',
-                style: TextStyle(fontSize: 12, color: i['security_test'] == true ? Nz.red : Nz.muted)),
-          ),
-          const SizedBox(height: 4),
-          Wrap(spacing: 16, runSpacing: 6, children: [
-            _stat('طلاب مسجّلين', i['students']),
-            _stat('استخدموه بالفترة', i['active_students']),
-            _stat('جلسات', i['sessions']),
-            _stat('مخالفات', i['violations']),
-            _stat('مراقبين', i['proctors']),
-          ]),
-          if (!demo) ...[
-            const Divider(height: 24),
-            const Text('مدراء الجامعة', style: TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            if (admins.isEmpty) const Text('ما في مدير لهلأ', style: TextStyle(color: Nz.muted, fontSize: 13)),
-            for (final a in admins)
-              Row(children: [
-                Expanded(
-                  child: Text('${a['full_name']}${a['role'] == 'dean' ? ' (مسؤول كلية)' : ''}\n${a['email'] ?? ''}',
-                      style: const TextStyle(fontSize: 13)),
-                ),
-                Switch(
-                  value: a['active'] == true,
-                  onChanged: (v) => _call('nz_owner_set_admin_active', {'p_account': a['id'], 'p_active': v},
-                      v ? 'تم التفعيل' : 'تم الإيقاف'),
-                ),
-              ]),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: () => _addAdmin(i),
-                icon: const Icon(Icons.person_add_alt, size: 18),
-                label: const Text('إضافة مدير'),
-              ),
-            ),
-          ],
-        ]),
-      ),
-    );
-  }
+  Future<void> _setSecurityTest(Map<String, dynamic> i, bool on) => _call(
+      'nz_owner_set_security_test',
+      {'p_institution': i['id'], 'p_enabled': on},
+      on ? 'وضع الاختبار الأمني شغّال على ${i['name']}' : 'النظام صارم على ${i['name']}');
 
-  Widget _stat(String l, Object? v) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${v ?? 0}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-        Text(l, style: const TextStyle(color: Nz.muted, fontSize: 11)),
-      ]);
-
-  String _date(String iso) {
-    final d = DateTime.tryParse(iso)?.toLocal();
-    return d == null ? '' : '${d.day}/${d.month}/${d.year}';
-  }
+  Future<void> _setAdminActive(Map<String, dynamic> admin, bool on) =>
+      _call('nz_owner_set_admin_active', {'p_account': admin['id'], 'p_active': on}, on ? 'تم التفعيل' : 'تم الإيقاف');
 
   Future<void> _addInstitution() async {
-    final name = TextEditingController(), code = TextEditingController(), dom = TextEditingController(), ten = TextEditingController();
-    final ok = await _form('جامعة جديدة', [
-      _field(name, 'اسم الجامعة', 'جامعة اليرموك'),
-      _field(code, 'رمز قصير بالإنجليزي', 'yu', ltr: true),
-      _field(dom, 'نطاق إيميل الجامعة', 'yu.edu.jo', ltr: true),
-      _field(ten, 'معرّف Microsoft للجامعة (اختياري)', 'xxxxxxxx-xxxx-…', ltr: true),
-    ]);
-    if (ok != true) return;
-    await _call('nz_owner_create_institution', {
-      'p_code': code.text.trim(),
-      'p_name': name.text.trim(),
-      'p_email_domain': dom.text.trim(),
-      'p_ms_tenant': ten.text.trim(),
-      'p_auto_enroll': true,
-    }, 'انضافت الجامعة');
+    final args = await askNewInstitution(context);
+    if (args != null) await _call('nz_owner_create_institution', args, 'انضافت الجامعة');
   }
 
   Future<void> _addAdmin(Map<String, dynamic> i) async {
-    final name = TextEditingController(), mail = TextEditingController();
-    final ok = await _form('مدير لـ ${i['name']}', [
-      _field(name, 'الاسم', 'د. فلان'),
-      _field(mail, 'الإيميل الجامعي', 'name@${i['email_domain'] ?? 'uni.edu.jo'}', ltr: true),
-      const Text('بيدخل لوحة الجامعة بحساب Microsoft بنفس الإيميل، وأول مرة بيفعّل التحقق بخطوتين.',
-          style: TextStyle(color: Nz.muted, fontSize: 12)),
-    ]);
-    if (ok != true) return;
-    await _call('nz_owner_add_admin', {'p_institution': i['id'], 'p_full_name': name.text.trim(), 'p_email': mail.text.trim()},
-        'انضاف المدير');
+    final args = await askNewAdmin(context, i);
+    if (args != null) await _call('nz_owner_add_admin', args, 'انضاف المدير');
   }
-
-  Widget _field(TextEditingController c, String label, String hint, {bool ltr = false}) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: TextField(
-          controller: c,
-          textDirection: ltr ? TextDirection.ltr : null,
-          decoration: InputDecoration(labelText: label, hintText: hint, hintTextDirection: ltr ? TextDirection.ltr : null),
-        ),
-      );
-
-  Future<bool?> _form(String title, List<Widget> fields) => showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(title),
-          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: fields)),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حفظ')),
-          ],
-        ),
-      );
 }
