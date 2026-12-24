@@ -8,6 +8,12 @@
 	<!-- Automatic Assessment Configuration: granted by Apple on request. -->
 	<key>com.apple.developer.automatic-assessment-configuration</key>
 	<true/>
+	<!-- Alert pushes for the proctor. Xcode writes "production" into App Store and TestFlight builds. -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<!-- Lets an alert through a Focus; the proctor can turn it off in Settings. -->
+	<key>com.apple.developer.usernotifications.time-sensitive</key>
+	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.jo.nazaha</string>

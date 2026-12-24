@@ -33,7 +33,39 @@ import UserNotifications
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
+    // A push for the session on screen: its list already shows the alert and rings for it.
+    if notification.request.trigger is UNPushNotificationTrigger {
+      let session = notification.request.content.userInfo["session"] as? String
+      let watched = session != nil && session == NazahaLock.shared.watchedSession
+      completionHandler(watched ? [] : [.banner, .list, .sound])
+      return
+    }
     completionHandler([.banner, .list])
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    if let session = response.notification.request.content.userInfo["session"] as? String {
+      NazahaLock.shared.pushOpened(session)
+    }
+    completionHandler()
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    NazahaLock.shared.answerPushToken(deviceToken)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    NazahaLock.shared.answerPushToken(nil)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -115,6 +147,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
 
     func register(with messenger: FlutterBinaryMessenger) {
         let ch = FlutterMethodChannel(name: "nazaha/lock", binaryMessenger: messenger)
+        channel = ch
         ch.setMethodCallHandler { [weak self] call, result in
             guard let self = self else { return }
             let args = call.arguments as? [String: Any] ?? [:]
@@ -157,9 +190,11 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                 result(nil)
             case "proctorLink":
                 if args["on"] as? Bool == true {
+                    self.watchedSession = args["session"] as? String
                     self.requestNotifications()
                     self.hallLink.start(code: (args["code"] as? NSNumber)?.intValue ?? 0)
                 } else {
+                    self.watchedSession = nil
                     self.hallLink.stop()
                 }
                 result(nil)
@@ -173,8 +208,16 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                           quiet: args["quiet"] as? Bool ?? false, network: args["network"] as? Bool ?? false)
                 result(nil)
             case "notify":
-                self.notify(title: args["title"] as? String ?? "نزاهة", body: args["body"] as? String ?? "")
+                self.notify(title: args["title"] as? String ?? "نزاهة", body: args["body"] as? String ?? "",
+                            id: args["id"] as? String, session: args["session"] as? String)
                 result(nil)
+            case "pushToken":
+                self.requestPushToken(result)
+            case "takePushSession":
+                let opened = self.openedSession
+                self.openedSession = nil
+                // A tap from before a sign-out must not open a session for whoever signs in next.
+                result(opened.flatMap { Date().timeIntervalSince($0.at) < 60 ? $0.id : nil })
             case "setPowerApproved":
                 self.defaults.set(args["value"] as? Bool ?? false, forKey: "powerApproved")
                 result(nil)
@@ -223,7 +266,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
             defaults.removeObject(forKey: "token")
         }
         UIDevice.current.isBatteryMonitoringEnabled = true
-        NazahaLock.installBell()
+        NazahaLock.installSounds()
         studentLink.state = { [weak self] in
             guard let self = self else { return (0, 0) }
             let flags: UInt8 = (self.enforced ? 1 : 0) | (self.screenOn ? 2 : 0)
@@ -403,6 +446,7 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     // MARK: - Bell
 
     private static let studentBell = "student_bell.wav"
+    private static let proctorChime = "doctor_chime.wav"
     private var alarmPlayer: AVAudioPlayer?
 
     private func requestNotifications() {
@@ -410,17 +454,20 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     }
 
     /// iOS plays a notification sound only from the main bundle or Library/Sounds; Flutter keeps its
-    /// assets inside the app framework. Copied on every launch so an updated bell replaces the old one.
-    private static func installBell() {
+    /// assets inside the app framework. Copied on every launch so an updated sound replaces the old one.
+    /// The student's bell is for his own notification, the proctor's chime for the server's push.
+    private static func installSounds() {
         let files = FileManager.default
-        let key = FlutterDartProject.lookupKey(forAsset: "assets/sounds/\(studentBell)")
-        guard let source = Bundle.main.path(forResource: key, ofType: nil),
-              let library = files.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
+        guard let library = files.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
         let folder = library.appendingPathComponent("Sounds", isDirectory: true)
-        let target = folder.appendingPathComponent(studentBell)
         try? files.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? files.removeItem(at: target)
-        try? files.copyItem(at: URL(fileURLWithPath: source), to: target)
+        for name in [studentBell, proctorChime] {
+            let key = FlutterDartProject.lookupKey(forAsset: "assets/sounds/\(name)")
+            guard let source = Bundle.main.path(forResource: key, ofType: nil) else { continue }
+            let target = folder.appendingPathComponent(name)
+            try? files.removeItem(at: target)
+            try? files.copyItem(at: URL(fileURLWithPath: source), to: target)
+        }
     }
 
     /// In-memory WAV.
@@ -481,7 +528,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         alarmPlayer?.play()
     }
 
-    private func notify(title: String, body: String, bell: Bool = false) {
+    /// [id] is the identifier the server's push for the same alert carries, so one replaces the other.
+    private func notify(title: String, body: String, bell: Bool = false, id: String? = nil, session: String? = nil) {
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
@@ -490,8 +538,56 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         // because there the app plays the bell itself.
         c.sound = bell ? UNNotificationSound(named: UNNotificationSoundName(NazahaLock.studentBell)) : .default
         c.interruptionLevel = .timeSensitive
-        UNUserNotificationCenter.current().add(
-            UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil), withCompletionHandler: nil)
+        if let session = session { c.userInfo = ["session": session] }
+        let center = UNUserNotificationCenter.current()
+        guard let id = id else {
+            center.add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil), withCompletionHandler: nil)
+            return
+        }
+        center.getDeliveredNotifications { delivered in
+            // The push for this alert already rang this phone while the app was asleep.
+            let pushed = delivered.contains { $0.request.identifier == id && $0.request.trigger is UNPushNotificationTrigger }
+            if !pushed {
+                center.add(UNNotificationRequest(identifier: id, content: c, trigger: nil), withCompletionHandler: nil)
+            }
+        }
+    }
+
+    // MARK: - Push
+
+    private var channel: FlutterMethodChannel?
+    private var pushTokenWaiters: [FlutterResult] = []
+    private var openedSession: (id: String, at: Date)?
+    /// The session whose live list is open on this phone.
+    private(set) var watchedSession: String?
+
+    /// Apple answers through the app delegate, or not at all without a network.
+    private func requestPushToken(_ result: @escaping FlutterResult) {
+        pushTokenWaiters.append(result)
+        UIApplication.shared.registerForRemoteNotifications()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in self?.answerPushToken(nil) }
+    }
+
+    func answerPushToken(_ token: Data?) {
+        let waiters = pushTokenWaiters
+        pushTokenWaiters = []
+        var answer: [String: String]?
+        if let token = token {
+            // Xcode's debug builds are signed for Apple's sandbox servers; TestFlight and the App Store are not.
+            #if DEBUG
+            let env = "sandbox"
+            #else
+            let env = "production"
+            #endif
+            answer = ["token": token.map { String(format: "%02x", $0) }.joined(), "env": env]
+        }
+        waiters.forEach { $0(answer) }
+    }
+
+    /// A tapped notification. Kept until Dart asks: on a cold start it is not listening yet.
+    func pushOpened(_ session: String) {
+        openedSession = (session, Date())
+        channel?.invokeMethod("pushOpened", arguments: nil)
     }
 
     // MARK: - AEAssessmentSessionDelegate

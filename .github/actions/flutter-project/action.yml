@@ -62,8 +62,16 @@ runs:
       shell: bash
       working-directory: app
       run: |
-        cat > ios/Runner/Runner.entitlements <<'EOF'
-        <?xml version="1.0" encoding="UTF-8"?>
-        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-        <plist version="1.0"><dict/></plist>
+        # The push entitlements stay: Apple grants them to any app id without a request.
+        python3 - <<'EOF'
+        import plistlib
+        path = "ios/Runner/Runner.entitlements"
+        with open(path, "rb") as f:
+            entitlements = plistlib.load(f)
+        for key in ("com.apple.developer.family-controls",
+                    "com.apple.developer.automatic-assessment-configuration",
+                    "com.apple.security.application-groups"):
+            del entitlements[key]
+        with open(path, "wb") as f:
+            plistlib.dump(entitlements, f)
         EOF
