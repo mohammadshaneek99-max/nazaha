@@ -1,7 +1,7 @@
-import '../../l10n/l10n.dart';
-
 /// What `nz_proctor_home` returns, in the shape the home screen needs.
 library;
+
+import '../../l10n/l10n.dart';
 
 String _title(Map<String, dynamic> j, String fallback) {
   final parts = [j['course_name'], j['hall_name']].whereType<String>().where((e) => e.trim().isNotEmpty).toList();

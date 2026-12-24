@@ -19,11 +19,11 @@ class SecurityTestStrip extends StatelessWidget {
             width: double.infinity,
             color: Nz.amberSoft,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: const Row(children: [
-              Icon(Icons.info_outline_rounded, size: 18, color: Nz.amber),
-              SizedBox(width: 8),
+            child: Row(children: [
+              const Icon(Icons.info_outline_rounded, size: 18, color: Nz.amber),
+              const SizedBox(width: 8),
               Expanded(
-                child: Text(text, style: TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.35)),
+                child: Text(text, style: const TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.35)),
               ),
             ]),
           ),
