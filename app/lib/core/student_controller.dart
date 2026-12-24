@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' show Random;
 
 import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -67,15 +68,37 @@ class StudentController extends ChangeNotifier {
   String get lockTitle => session?.title.isNotEmpty == true ? session!.title : (native.title ?? 'امتحان');
 
   void start() {
-    _tick();
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 4), (_) => _tick());
+    _light = false;
+    _schedule(Duration.zero);
   }
 
   /// Android's native service carries the heartbeat in the background, so Dart can slow down.
   void pauseLight() {
+    _light = true;
+    _schedule(_interval);
+  }
+
+  bool _light = false;
+  static final _random = Random();
+
+  /// How long until the next request. Fast at the door, where the student waits to see that the
+  /// scan went through; slower once he is in a session, where the server only needs a sign of life
+  /// every 30 seconds. A server that fails is asked less often, and phones do not ask in step.
+  Duration get _interval {
+    final waiting = phase == StudentPhase.idle || phase == StudentPhase.ended;
+    final base = _light ? 15 : (waiting ? 4 : 8);
+    // One doubling only: a phone back on the network should show up again within seconds.
+    final seconds = base << _netFailures.clamp(0, 1);
+    return Duration(milliseconds: seconds * 1000 + _random.nextInt(1000));
+  }
+
+  void _schedule(Duration after) {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _tick());
+    if (_disposed) return;
+    _timer = Timer(after, () async {
+      await _tick();
+      _schedule(_interval);
+    });
   }
 
   @override

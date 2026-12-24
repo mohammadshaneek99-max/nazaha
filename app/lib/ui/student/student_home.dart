@@ -148,6 +148,9 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
     } else {
       status = const StatusPill('حط جوالك صامت، واعرض الرمز للمراقب عند الباب', color: Nz.navy, icon: Icons.qr_code_2_rounded);
     }
+    if (_c.battery <= 15 && _passcode && !checked && _c.phase != StudentPhase.ended) {
+      status = StatusPill('بطاريتك ${_c.battery}%. اشحن جوالك قبل الامتحان', color: Nz.amber, icon: Icons.battery_alert_rounded);
+    }
     if (_bluetoothOff && _passcode && !checked && _c.phase != StudentPhase.ended) {
       status = const StatusPill('البلوتوث مطفي. شغّله قبل ما تدخل القاعة', color: Nz.amber, icon: Icons.bluetooth_disabled_rounded);
     }
