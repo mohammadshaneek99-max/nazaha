@@ -136,7 +136,13 @@ class Panel:
     def settle(self):
         """Returns once the page has no request in flight and has had time to draw."""
         self.page.wait_for_timeout(150)
-        self.page.wait_for_function("window.__busy === 0")
+        # Polled from here: the page's content security policy refuses Playwright's in-page polling.
+        for _ in range(300):
+            if self.page.evaluate("window.__busy") == 0:
+                break
+            self.page.wait_for_timeout(50)
+        else:
+            raise TimeoutError("the page still had a request in flight after 15 seconds")
         self.page.wait_for_timeout(150)
 
     def filter(self, text):
