@@ -80,6 +80,8 @@ fails when its anchor text is missing. Checks live in `supabase/tests` and roll 
 | --- | --- |
 | `screenshots.yml` | `flutter analyze` (zero issues), unit tests, UI screenshots |
 | `android-check.yml` | Android compile check |
+| `server-tests.yml` | Database rebuilt from the migration files, SQL checks, rollbacks, Edge Function unit tests |
+| `panel-tests.yml` | The panel in headless Chromium against that database |
 | `ios-ipa.yml` | Manual iOS build, signed when the secrets are set |
 | `testflight.yml` | Manual TestFlight upload; records the Shorebird release |
 | `android-apk.yml` | Manual APK, published as the `android-latest` prerelease |
