@@ -12,3 +12,4 @@ android/.gradle/
 android/local.properties
 android/key.properties
 *.jks
+lib/l10n/app_localizations*.dart
