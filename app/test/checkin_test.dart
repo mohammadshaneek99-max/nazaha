@@ -183,6 +183,8 @@ void main() {
     await _open(t, Scaffold(body: LiveView(controller: c)));
     await t.tap(find.text('محمد الطالب'));
     await t.pump(const Duration(seconds: 1));
+    await t.ensureVisible(find.text('تسجيل مخالفة'));
+    await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.text('تسجيل مخالفة'));
     await t.pump(const Duration(seconds: 1));
     await t.tap(find.text('ورقة أو كتابة'));

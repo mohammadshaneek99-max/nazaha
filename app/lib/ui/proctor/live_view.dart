@@ -178,7 +178,7 @@ class _LiveViewState extends State<LiveView> {
             ],
             if (s.status != 'finished') ...[
               const SizedBox(height: 4),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Wrap(alignment: WrapAlignment.center, children: [
                 TextButton(onPressed: () => Navigator.pop(c, 'seat'), child: const Text('رقم المقعد')),
                 TextButton(onPressed: () => Navigator.pop(c, 'sweep'), child: const Text('افحصه بجوالك')),
               ]),
