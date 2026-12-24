@@ -77,4 +77,18 @@ void main() {
     await q.flush('a', 'new');
     expect(sent, ['exit_attempt']);
   });
+
+  test('each event gets a random version-4 id', () async {
+    final sent = <Map<String, dynamic>>[];
+    final q = EventQueue(send: (a) async => sent.add(a));
+    await q.add('a', [
+      {'type': 'screen_off', 'at': 1000},
+      {'type': 'screen_on', 'at': 2000},
+    ]);
+    await q.flush('a', 't');
+    final ids = [for (final e in sent) (e['p_detail'] as Map)['eid'] as String];
+    final v4 = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$');
+    expect(ids, everyElement(matches(v4)));
+    expect(ids.toSet(), hasLength(2));
+  });
 }

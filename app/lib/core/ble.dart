@@ -5,6 +5,7 @@ import 'package:flutter_ble_peripheral/flutter_ble_peripheral.dart';
 import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
 
 import 'client_log.dart';
+import 'uuid.dart';
 
 /// Nazaha beacons are packed into a 128-bit service UUID because iOS does not
 /// allow apps to advertise manufacturer data.
@@ -57,22 +58,16 @@ class NzBeacon {
     return null;
   }
 
-  static String uuidFromBytes(List<int> bytes) {
-    final b = List<int>.filled(16, 0)..setRange(0, bytes.length, bytes);
-    final h = b.map((e) => e.toRadixString(16).padLeft(2, '0')).join();
-    return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
-  }
-
   static String proctorUuid({required int code, required int status, DateTime? endsAt}) {
     final s = (endsAt?.millisecondsSinceEpoch ?? 0) ~/ 1000;
-    return uuidFromBytes([
+    return uuidText([
       0x4E, 0x5A, 0x02, (code >> 8) & 0xFF, code & 0xFF, status & 0xFF,
       (s >> 24) & 0xFF, (s >> 16) & 0xFF, (s >> 8) & 0xFF, s & 0xFF,
     ]);
   }
 
   static String studentUuid({required int code, required int bleId, required int battery, required int flags}) {
-    return uuidFromBytes([
+    return uuidText([
       0x4E, 0x5A, 0x01, (code >> 8) & 0xFF, code & 0xFF,
       (bleId >> 8) & 0xFF, bleId & 0xFF, battery.clamp(0, 100), flags & 0xFF,
     ]);
