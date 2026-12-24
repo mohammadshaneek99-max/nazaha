@@ -20,6 +20,8 @@ import '../shared/legal_screen.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'activate_screen.dart';
+import 'login_header.dart';
+import 'login_steps.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -200,29 +202,9 @@ class _LoginScreenState extends State<LoginScreen> {
     ClientLog.send(kind, detail);
   }
 
-  String _clip(Object? v) {
-    // Microsoft's messages can contain the address that was typed.
-    final t = (v ?? '').toString().replaceAll(RegExp(r'[^\s@<>"\x27]+@[^\s@<>"\x27]+'), '***');
-    return t.length > 400 ? t.substring(0, 400) : t;
-  }
-
   Future<void> _msFailed(String kind, String code, String message) async {
-    _log(kind, {'code': _clip(code), 'message': _clip(message)});
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('ما زبط الدخول بحساب الجامعة'),
-        content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('صوّر هاي الشاشة وابعثها للدعم الفني في جامعتك.'),
-            const SizedBox(height: 12),
-            Text('$code\n${_clip(message)}', textDirection: TextDirection.ltr, style: const TextStyle(color: Nz.muted, fontSize: 13)),
-          ]),
-        ),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام'))],
-      ),
-    );
+    _log(kind, {'code': clipAddresses(code), 'message': clipAddresses(message)});
+    if (mounted) await showMicrosoftFailure(context, code, message);
   }
 
   Future<void> _microsoftLogin(LoginRoute route, [String email = '']) async {
@@ -307,9 +289,9 @@ class _LoginScreenState extends State<LoginScreen> {
               builder: (context, box) {
                 final top = MediaQuery.paddingOf(context).top;
                 return Column(children: [
-                  const Expanded(child: _Header()),
+                  const Expanded(child: LoginHeader()),
                   ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: math.max(0.0, box.maxHeight - top - _Header.minHeight)),
+                    constraints: BoxConstraints(maxHeight: math.max(0.0, box.maxHeight - top - LoginHeader.minHeight)),
                     child: FadeSlideIn(delayMs: 100, child: _panel()),
                   ),
                 ]);
@@ -346,164 +328,40 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
 
-  /// Demo accounts live in a separate institution and never touch real data.
-  List<Widget> _demo() => !AppConfig.showDemo
-      ? const []
-      : [
-          const SizedBox(height: 14),
-          const Row(children: [
-            Expanded(child: Divider()),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 10),
-              child: Text('تجربة سريعة', style: TextStyle(color: Nz.muted, fontSize: 12.5)),
-            ),
-            Expanded(child: Divider()),
-          ]),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(child: SecondaryButton('كدكتور', icon: Icons.badge_outlined, onPressed: _busy ? null : () => _demoLogin('proctor'))),
-            const SizedBox(width: 10),
-            Expanded(child: SecondaryButton('كطالب', icon: Icons.school_outlined, onPressed: _busy ? null : () => _demoLogin('student'))),
-          ]),
-          const SizedBox(height: 8),
-        ];
-
   List<Widget> _fields() => [
         const Text('تسجيل الدخول', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
         const SizedBox(height: 2),
         Text(_form?.name ?? 'ادخل بحسابك الجامعي', style: const TextStyle(color: Nz.muted, fontSize: 15)),
         const SizedBox(height: 24),
-        if (_form != null) ...[
-          TextField(
-            controller: _id,
-            textInputAction: TextInputAction.next,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              labelText: 'الرقم الجامعي أو البريد',
-              prefixIcon: Icon(Icons.person_outline_rounded),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _pw,
-            obscureText: _hidePw,
-            onSubmitted: (_) => _passwordLogin(),
-            decoration: InputDecoration(
-              labelText: 'كلمة مرور نزاهة',
-              prefixIcon: const Icon(Icons.lock_outline_rounded),
-              suffixIcon: IconButton(
-                tooltip: _hidePw ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
-                icon: Icon(_hidePw ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Nz.muted),
-                onPressed: () => setState(() => _hidePw = !_hidePw),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          PrimaryButton('دخول', busy: _busy, onPressed: _passwordLogin),
-          const SizedBox(height: 4),
-          TextButton(
-            onPressed: _busy ? null : () => _activate(_form!),
-            child: const Text('أول مرة؟ فعّل حسابك', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
-          ),
-          ..._demo(),
-          TextButton(
-            onPressed: _busy ? null : () => setState(() => _form = null),
-            child: const Text('الدخول بالبريد الجامعي', style: TextStyle(color: Nz.muted)),
-          ),
-        ] else if (AppConfig.microsoftEnabled && !_otherWay) ...[
-          PrimaryButton(
-            'الدخول بحساب مايكروسوفت',
-            icon: Icons.window_outlined,
+        if (_form != null)
+          PasswordStep(
+            id: _id,
+            password: _pw,
+            hidePassword: _hidePw,
             busy: _busy,
-            onPressed: () => _microsoftLogin(LoginRoute.microsoft()),
+            onTogglePassword: () => setState(() => _hidePw = !_hidePw),
+            onSubmit: _passwordLogin,
+            onActivate: () => _activate(_form!),
+            onUseEmail: () => setState(() => _form = null),
+            demo: _demo,
+          )
+        else if (AppConfig.microsoftEnabled && !_otherWay)
+          MicrosoftStep(
+            busy: _busy,
+            onSignIn: () => _microsoftLogin(LoginRoute.microsoft()),
+            onOtherWay: () => setState(() => _otherWay = true),
+            demo: _demo,
+          )
+        else
+          EmailStep(
+            email: _email,
+            busy: _busy,
+            onContinue: _continue,
+            onByNumber: _byNumber,
+            onBackToMicrosoft: AppConfig.microsoftEnabled ? () => setState(() => _otherWay = false) : null,
+            demo: _demo,
           ),
-          const SizedBox(height: 4),
-          TextButton(
-            onPressed: _busy ? null : () => setState(() => _otherWay = true),
-            child: const Text('طريقة ثانية للدخول', style: TextStyle(color: Nz.muted)),
-          ),
-          ..._demo(),
-        ] else ...[
-          TextField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.go,
-            autofillHints: const [AutofillHints.email],
-            autocorrect: false,
-            textDirection: TextDirection.ltr,
-            onSubmitted: (_) => _busy ? null : _continue(),
-            decoration: const InputDecoration(
-              labelText: 'البريد الجامعي',
-              prefixIcon: Icon(Icons.alternate_email_rounded),
-            ),
-          ),
-          const SizedBox(height: 16),
-          PrimaryButton('متابعة', busy: _busy, onPressed: _continue),
-          const SizedBox(height: 4),
-          TextButton(
-            onPressed: _busy ? null : _byNumber,
-            child: const Text('الدخول بالرقم الجامعي', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
-          ),
-          if (AppConfig.microsoftEnabled)
-            TextButton(
-              onPressed: _busy ? null : () => setState(() => _otherWay = false),
-              child: const Text('رجوع لحساب مايكروسوفت', style: TextStyle(color: Nz.muted)),
-            ),
-          ..._demo(),
-        ],
       ];
-}
 
-/// Logo and name on blue. Beside each other when the keyboard leaves little room.
-class _Header extends StatelessWidget {
-  static const minHeight = 84.0;
-
-  const _Header();
-
-  static const _name = TextStyle(fontWeight: FontWeight.w800, color: Colors.white, height: 1.25);
-
-  @override
-  Widget build(BuildContext context) => ClipRect(
-        child: Stack(fit: StackFit.expand, children: [
-          // The shield from the logo, large and faint.
-          const Positioned(
-            top: -70,
-            left: -110,
-            child: Icon(Icons.shield_outlined, size: 460, color: Color(0xFF16254B)),
-          ),
-          SafeArea(
-            bottom: false,
-            child: LayoutBuilder(
-              builder: (context, box) => FittedBox(
-                // While the keyboard slides in, the outgoing layout shrinks with the space it has.
-                fit: BoxFit.scaleDown,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  child: box.maxHeight < 230
-                      ? Row(
-                          key: const ValueKey('compact'),
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const NzLogo(size: 48),
-                            const SizedBox(width: 14),
-                            Text('نزاهة', style: _name.copyWith(fontSize: 24)),
-                          ],
-                        )
-                      : Column(
-                          key: const ValueKey('full'),
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const NzLogo(size: 112),
-                            const SizedBox(height: 18),
-                            Text('نزاهة', style: _name.copyWith(fontSize: 34)),
-                            const SizedBox(height: 2),
-                            const Text('امتحانات بلا غش', style: TextStyle(color: Color(0xFFB9C3DC), fontSize: 16)),
-                          ],
-                        ),
-                ),
-              ),
-            ),
-          ),
-        ]),
-      );
+  Widget get _demo => DemoButtons(busy: _busy, onPick: _demoLogin);
 }
