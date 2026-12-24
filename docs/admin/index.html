@@ -23,7 +23,7 @@
   .brand svg{width:22px;height:22px}
   /* Layout */
   #app{display:flex;min-height:100vh}
-  aside{width:220px;border-left:1px solid var(--border);padding:20px 12px;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+  aside{width:220px;border-left:1px solid var(--border);padding:20px 12px;display:flex;flex-direction:column;gap:4px;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto}
   aside .brand{padding:0 8px 18px}
   .nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--muted);cursor:pointer;border:0;background:none;text-align:right;width:100%}
   .nav:hover{background:var(--surface)}
@@ -652,7 +652,13 @@ function staffDialog(p){
     <div id="sFacWrap" class="${p?.role==='dean'?'':'hidden'}"><label>الكلية (لازم تطابق كلية الطلاب بالضبط)</label><input id="sFac" value="${esc(p?.faculty)}" placeholder="مثلاً: كلية الهندسة"></div>
     <label>${p?'كلمة مرور جديدة (اتركها فارغة للإبقاء)':'كلمة المرور (8 أحرف على الأقل، ومش لازمة إذا بيدخل بحساب Microsoft)'}</label><input id="sPw" type="password" autocomplete="new-password">
     <div class="err" id="sErr"></div>
-    <div class="actions"><button class="btn" value="ok" id="sSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+    <div class="actions"><button class="btn" value="ok" id="sSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>${
+      p && ['admin','dean'].includes(p.role) && p.id !== me?.account?.id ? '<button class="btn ghost" id="sReset" type="button" style="margin-inline-start:auto">إعادة ضبط التحقق بخطوتين</button>' : ''}</div>`;
+  if ($('#sReset')) $('#sReset').onclick = async () => {
+    if (!confirm(`إعادة ضبط التحقق بخطوتين لـ ${p.full_name}؟ بيطلع من اللوحة، وأول ما يدخل بيربط تطبيق المصادقة من جديد.`)) return;
+    try { await api('nz_admin_2fa_reset', {p_account_id: p.id}); d.close(); toast('انضبط. بيربط تطبيق المصادقة بأول دخول.'); proctors(); }
+    catch(e) { $('#sErr').textContent = errMsg(e); }
+  };
   $('#sRole').onchange = () => $('#sFacWrap').classList.toggle('hidden', $('#sRole').value !== 'dean');
   $('#sSave').onclick = async ev => {
     ev.preventDefault();
@@ -995,6 +1001,10 @@ async function owner(){
   } catch(e) { paint(v, header('لوحة المالك') + `<div class="empty">${errMsg(e)}</div>`); }
 }
 async function ownerSecurityTest(id, on){
+  const ask = on
+    ? 'تشغيل وضع الاختبار الأمني؟ الجوال اللي بيسكت (وضع طيران، إطفاء، تسكير التطبيق) رح يبين طبيعي عند المراقب.'
+    : 'إطفاء وضع الاختبار الأمني؟ أي جوال بيسكت رح يبين عند المراقب إنه انقطع.';
+  if (!confirm(ask)) return owner();
   try { await orpc('nz_owner_set_security_test', {p_institution:id, p_enabled:on}); toast(on?'وضع الاختبار الأمني شغّال':'النظام صارم'); } catch(e) { toast(errMsg(e)); }
   owner();
 }
@@ -1002,6 +1012,7 @@ async function ownerDemoButton(on){
   try { await orpc('nz_owner_set_demo_button', {p_enabled:on}); toast(on?'زر التجربة ظاهر بالتطبيق':'زر التجربة مخفي عن الكل'); } catch(e) { toast(errMsg(e)); owner(); }
 }
 async function ownerAdminActive(id, on){
+  if (!on && !confirm('إيقاف هذا الحساب؟ بيطلع من اللوحة فوراً، وإذا هو المدير الوحيد الجامعة بتضل بدون مدير.')) return owner();
   try { await orpc('nz_owner_set_admin_active', {p_account:id, p_active:on}); toast(on?'تم التفعيل':'تم الإيقاف'); } catch(e) { toast(errMsg(e)); owner(); }
 }
 function ownerForm(title, fields, onSave){
@@ -1206,7 +1217,11 @@ async function appeals(){
   } catch(e) { paint(v, header('اعتراضات الطلاب') + `<div class="empty">${errMsg(e)}</div>`); }
 }
 async function decideAppeal(id, accept){
-  try { await api('nz_admin_decide_appeal', {p_appeal:id, p_accept:accept, p_note:$('#n_'+id)?.value || null});
+  const note = ($('#n_'+id)?.value || '').trim();
+  // The decision is final and the note is what the student reads.
+  if (!accept && !note) return toast('اكتب سبب الرفض، لأنه بيوصل للطالب');
+  if (!confirm(accept ? 'قبول الاعتراض وإلغاء المخالفة؟ القرار نهائي.' : 'رفض الاعتراض؟ القرار نهائي.')) return;
+  try { await api('nz_admin_decide_appeal', {p_appeal:id, p_accept:accept, p_note:note || null});
     toast(accept ? 'انقبل الاعتراض وانشالت المخالفة' : 'انرفض الاعتراض'); appeals(); }
   catch(e) { toast(errMsg(e)); }
 }
@@ -1283,13 +1298,14 @@ async function printRecord(id){
   const keyEv = (r.events || []).filter(e => EV[e.type]);
   const opener = (r.proctors || []).find(p => p.opener), others = (r.proctors || []).filter(p => !p.opener);
   const no = `NZ-${(m.created_at || '').slice(0,10).replace(/-/g,'')}-${s.id.slice(0,6).toUpperCase()}`;
+  const final = s.status === 'ended';
   $('#print').innerHTML = `<div class="rec">
     <div class="inst">${esc(r.institution || '')}</div>
-    <h1>محضر جلسة امتحان</h1>
+    <h1>${final ? 'محضر جلسة امتحان' : 'كشف مؤقت: الامتحان لم ينتهِ'}</h1>
     ${r.scope ? `<div class="no">هذا المحضر يخص طلاب ${esc(r.scope)} فقط</div>` : ''}<div class="no">رقم المحضر <span class="num">${no}</span> · صادر من نظام «نزاهة» بتاريخ ${fmtFull(new Date().toISOString())}</div>
     <h2>أولاً: بيانات الجلسة</h2>
     <table class="meta"><tr><td>المادة</td><td>${esc(s.course_name || '—')}${m.course_code?` (<span class="num">${esc(m.course_code)}</span>)`:''}</td><td>القاعة</td><td>${esc(s.hall_name || '—')}</td></tr>
-    <tr><td>بدء الامتحان</td><td>${fmtFull(s.started_at)}</td><td>انتهاء الامتحان</td><td>${fmtFull(m.ended_at || s.ends_at)}</td></tr>
+    <tr><td>بدء الامتحان</td><td>${fmtFull(s.started_at)}</td><td>${final ? 'انتهاء الامتحان' : 'الانتهاء المقرر'}</td><td>${fmtFull(m.ended_at || s.ends_at)}</td></tr>
     <tr><td>المدة</td><td><span class="num">${s.duration_min}</span> دقيقة</td><td>المراقب المسؤول</td><td>${esc(opener?.full_name || '—')}</td></tr>
     <tr><td>مراقبون مساعدون</td><td colspan="3">${others.map(p => esc(p.full_name)).join('، ') || '—'}</td></tr></table>
     <h2>ثانياً: الخلاصة</h2>
@@ -1303,11 +1319,11 @@ async function printRecord(id){
     <table><thead><tr><th>الوقت</th><th>الحدث</th><th>الطالب</th><th>بواسطة</th></tr></thead><tbody>
     ${keyEv.map(e => `<tr><td>${fmtClock(e.at)}</td><td class="${e.type==='decision_violation'?'red':''}">${esc(EV[e.type])}</td><td>${esc(e.student || '—')}${e.student_number?` <span class="num">(${esc(e.student_number)})</span>`:''}</td><td>${esc(e.actor || 'النظام')}</td></tr>`).join('') || '<tr><td colspan="4">لا توجد أحداث</td></tr>'}
     </tbody></table>
-    ${m.verify_code ? `<div class="verify"><div class="vq">${verifyQr(m.verify_code)}</div><div><b>للتحقق من صحة هذا المحضر</b><br>امسح الرمز أو ادخل على<br><span class="num" dir="ltr">${esc(VERIFY_URL)}</span><br>رمز التحقق: <b class="num" dir="ltr">${esc(m.verify_code.replace(/(.{4})(?=.)/g,'$1-'))}</b>${r.scope ? '<br>صفحة التحقق بتعرض أرقام الجلسة كاملة، مش أرقام هذه الكلية لحالها.' : ''}</div></div>` : ''}
-    <div class="sign"><div>توقيع المراقب المسؤول</div><div>توقيع رئيس القسم</div><div>ختم الكلية</div></div>
+    ${final && m.verify_code ? `<div class="verify"><div class="vq">${verifyQr(m.verify_code)}</div><div><b>للتحقق من صحة هذا المحضر</b><br>امسح الرمز أو ادخل على<br><span class="num" dir="ltr">${esc(VERIFY_URL)}</span><br>رمز التحقق: <b class="num" dir="ltr">${esc(m.verify_code.replace(/(.{4})(?=.)/g,'$1-'))}</b>${r.scope ? '<br>صفحة التحقق بتعرض أرقام الجلسة كاملة، مش أرقام هذه الكلية لحالها.' : ''}</div></div>` : ''}
+    ${final ? '<div class="sign"><div>توقيع المراقب المسؤول</div><div>توقيع رئيس القسم</div><div>ختم الكلية</div></div>' : '<div class="no">كشف مؤقت للاطلاع فقط. المحضر الرسمي يصدر بعد إنهاء الامتحان.</div>'}
     <div class="foot">هذا المحضر مُولَّد آلياً من سجل نظام «نزاهة» المحفوظ لدى الجامعة، وكل حدث فيه مسجّل بوقته الفعلي ولا يمكن تعديله.</div>
   </div>`;
-  document.title = `محضر ${s.course_name || ''} ${no}`;
+  document.title = `${final ? 'محضر' : 'كشف مؤقت'} ${s.course_name || ''} ${no}`;
   window.print();
   document.title = 'نزاهة — لوحة الجامعة';
 }
