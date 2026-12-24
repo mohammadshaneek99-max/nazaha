@@ -1,0 +1,274 @@
+university,country,name_ar,name_en,city,sector,students,web_domain,email_domains,student_email_domains,source
+jo-ju,JO,الجامعة الأردنية,University of Jordan,Amman,public,,ju.edu.jo,ju.edu.jo,,https://mohe.gov.jo/
+jo-yu,JO,جامعة اليرموك,Yarmouk University,Irbid,public,,yu.edu.jo,yu.edu.jo,ses.yu.edu.jo,https://mohe.gov.jo/
+jo-mutah,JO,جامعة مؤتة,Mutah University,Karak,public,,mutah.edu.jo,mutah.edu.jo,,https://mohe.gov.jo/
+jo-just,JO,جامعة العلوم والتكنولوجيا الأردنية,Jordan University of Science and Technology,Irbid,public,,just.edu.jo,just.edu.jo,,https://mohe.gov.jo/
+jo-hu,JO,الجامعة الهاشمية,Hashemite University,Zarqa,public,,hu.edu.jo,hu.edu.jo,std.hu.edu.jo,https://mohe.gov.jo/
+jo-aabu,JO,جامعة آل البيت,Al al-Bayt University,Mafraq,public,,aabu.edu.jo,aabu.edu.jo,st.aabu.edu.jo,https://mohe.gov.jo/
+jo-bau,JO,جامعة البلقاء التطبيقية,Al-Balqa Applied University,Salt,public,,bau.edu.jo,bau.edu.jo,std.bau.edu.jo,https://mohe.gov.jo/
+jo-ahu,JO,جامعة الحسين بن طلال,Al-Hussein Bin Talal University,Ma'an,public,,ahu.edu.jo,ahu.edu.jo,st.ahu.edu.jo,https://mohe.gov.jo/
+jo-ttu,JO,جامعة الطفيلة التقنية,Tafila Technical University,Tafila,public,,ttu.edu.jo,ttu.edu.jo,stu.ttu.edu.jo,https://mohe.gov.jo/
+jo-gju,JO,الجامعة الألمانية الأردنية,German Jordanian University,Madaba,public,,gju.edu.jo,gju.edu.jo,,https://mohe.gov.jo/
+jo-htu,JO,جامعة الحسين التقنية,Al Hussein Technical University,Amman,private,,htu.edu.jo,htu.edu.jo,,https://mohe.gov.jo/
+jo-wise,JO,جامعة العلوم الإسلامية العالمية,World Islamic Sciences and Education University,Amman,public,,wise.edu.jo,wise.edu.jo,,https://mohe.gov.jo/
+jo-psut,JO,جامعة الأميرة سمية للتكنولوجيا,Princess Sumaya University for Technology,Amman,private,,psut.edu.jo,psut.edu.jo,std.psut.edu.jo,https://mohe.gov.jo/
+jo-ammanu,JO,جامعة عمان الأهلية,Al-Ahliyya Amman University,Amman,private,,ammanu.edu.jo,ammanu.edu.jo,,https://mohe.gov.jo/
+jo-asu,JO,جامعة العلوم التطبيقية الخاصة,Applied Science Private University,Amman,private,,asu.edu.jo,asu.edu.jo,,https://mohe.gov.jo/
+jo-philadelphia,JO,جامعة فيلادلفيا,Philadelphia University,Amman,private,,philadelphia.edu.jo,philadelphia.edu.jo,,https://mohe.gov.jo/
+jo-iu,JO,جامعة الإسراء,Isra University,Amman,private,,iu.edu.jo,iu.edu.jo,,https://mohe.gov.jo/
+jo-uop,JO,جامعة البترا,University of Petra,Amman,private,,uop.edu.jo,uop.edu.jo,,https://mohe.gov.jo/
+jo-zuj,JO,جامعة الزيتونة الأردنية,Al-Zaytoonah University of Jordan,Amman,private,,zuj.edu.jo,zuj.edu.jo,std-zuj.edu.jo,https://mohe.gov.jo/
+jo-zu,JO,جامعة الزرقاء,Zarqa University,Zarqa,private,,zu.edu.jo,zu.edu.jo zpu.edu.jo,,https://mohe.gov.jo/
+jo-inu,JO,جامعة إربد الأهلية,Irbid National University,Irbid,private,,inu.edu.jo,inu.edu.jo,,https://mohe.gov.jo/
+jo-jpu,JO,جامعة جرش,Jerash University,Jerash,private,,jpu.edu.jo,jpu.edu.jo,,https://mohe.gov.jo/
+jo-meu,JO,جامعة الشرق الأوسط,Middle East University,Amman,private,,meu.edu.jo,meu.edu.jo,,https://mohe.gov.jo/
+jo-aau,JO,جامعة عمان العربية,Amman Arab University,Amman,private,,aau.edu.jo,aau.edu.jo,,https://mohe.gov.jo/
+jo-jadara,JO,جامعة جدارا,Jadara University,Irbid,private,,jadara.edu.jo,jadara.edu.jo,,https://mohe.gov.jo/
+jo-anu,JO,جامعة عجلون الوطنية,Ajloun National University,Ajloun,private,,anu.edu.jo,anu.edu.jo,,https://mohe.gov.jo/
+jo-aum,JO,الجامعة الأمريكية في مادبا,American University of Madaba,Madaba,private,,aum.edu.jo,aum.edu.jo,,https://mohe.gov.jo/
+jo-aut,JO,جامعة العقبة للتكنولوجيا,Aqaba University of Technology,Aqaba,private,,aut.edu.jo,aut.edu.jo,,https://mohe.gov.jo/
+jo-amsu,JO,جامعة العقبة للعلوم الطبية,Aqaba Medical Sciences University,Aqaba,private,,amsu.edu.jo,amsu.edu.jo,,https://mohe.gov.jo/
+jo-isu,JO,جامعة ابن سينا للعلوم الطبية,Ibn Sina University for Medical Sciences,Amman,private,,isums.edu.jo,isums.edu.jo,,https://mohe.gov.jo/
+jo-aou,JO,الجامعة العربية المفتوحة - الأردن,Arab Open University - Jordan,Amman,private,,aou.edu.jo,aou.edu.jo,,https://mohe.gov.jo/
+jo-jam,JO,الأكاديمية الأردنية للموسيقى,Jordan Academy of Music,Amman,private,,jam.edu.jo,jam.edu.jo,,https://mohe.gov.jo/
+jo-ltuc,JO,كلية لومينوس الجامعية التقنية,Luminus Technical University College,Amman,private,,ltuc.com,ltuc.com,,https://mohe.gov.jo/
+sa-uqu,SA,جامعة أم القرى,Umm Al-Qura University,Makkah,public,,uqu.edu.sa,uqu.edu.sa,st.uqu.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-iu,SA,الجامعة الإسلامية بالمدينة المنورة,Islamic University of Madinah,Madinah,public,,iu.edu.sa,iu.edu.sa,stu.iu.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-imamu,SA,جامعة الإمام محمد بن سعود الإسلامية,Imam Mohammad Ibn Saud Islamic University,Riyadh,public,,imamu.edu.sa,imamu.edu.sa,sm.imamu.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-ksu,SA,جامعة الملك سعود,King Saud University,Riyadh,public,,ksu.edu.sa,ksu.edu.sa,student.ksu.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-kau,SA,جامعة الملك عبدالعزيز,King Abdulaziz University,Jeddah,public,,kau.edu.sa,kau.edu.sa,stu.kau.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-kfupm,SA,جامعة الملك فهد للبترول والمعادن,King Fahd University of Petroleum and Minerals,Dhahran,public,,kfupm.edu.sa,kfupm.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-kfu,SA,جامعة الملك فيصل,King Faisal University,Al-Ahsa,public,,kfu.edu.sa,kfu.edu.sa,student.kfu.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-kku,SA,جامعة الملك خالد,King Khalid University,Abha,public,,kku.edu.sa,kku.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-qu,SA,جامعة القصيم,Qassim University,Buraydah,public,,qu.edu.sa,qu.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-taibahu,SA,جامعة طيبة,Taibah University,Madinah,public,,taibahu.edu.sa,taibahu.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-tu,SA,جامعة الطائف,Taif University,Taif,public,,tu.edu.sa,tu.edu.sa,students.tu.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-uoh,SA,جامعة حائل,University of Ha'il,Ha'il,public,,uoh.edu.sa,uoh.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-jazanu,SA,جامعة جازان,Jazan University,Jazan,public,,jazanu.edu.sa,jazanu.edu.sa,stu.jazanu.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-ju,SA,جامعة الجوف,Jouf University,Sakaka,public,,ju.edu.sa,ju.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-bu,SA,جامعة الباحة,Al-Baha University,Al-Baha,public,,bu.edu.sa,bu.edu.sa,stu.bu.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-ut,SA,جامعة تبوك,University of Tabuk,Tabuk,public,,ut.edu.sa,ut.edu.sa,stu.ut.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-nu,SA,جامعة نجران,Najran University,Najran,public,,nu.edu.sa,nu.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-nbu,SA,جامعة الحدود الشمالية,Northern Border University,Arar,public,,nbu.edu.sa,nbu.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-pnu,SA,جامعة الأميرة نورة بنت عبدالرحمن,Princess Nourah bint Abdulrahman University,Riyadh,public,,pnu.edu.sa,pnu.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-ksauhs,SA,جامعة الملك سعود بن عبدالعزيز للعلوم الصحية,King Saud bin Abdulaziz University for Health Sciences,Riyadh,public,,ksau-hs.edu.sa,ksau-hs.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-iau,SA,جامعة الإمام عبدالرحمن بن فيصل,Imam Abdulrahman Bin Faisal University,Dammam,public,,iau.edu.sa,iau.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-psau,SA,جامعة الأمير سطام بن عبدالعزيز,Prince Sattam bin Abdulaziz University,Al-Kharj,public,,psau.edu.sa,psau.edu.sa,std.psau.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-su,SA,جامعة شقراء,Shaqra University,Shaqra,public,,su.edu.sa,su.edu.sa,std.su.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-mu,SA,جامعة المجمعة,Majmaah University,Al-Majmaah,public,,mu.edu.sa,mu.edu.sa,s.mu.edu.sa,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-seu,SA,الجامعة السعودية الإلكترونية,Saudi Electronic University,Riyadh,public,,seu.edu.sa,seu.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-uj,SA,جامعة جدة,University of Jeddah,Jeddah,public,,uj.edu.sa,uj.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-ub,SA,جامعة بيشة,University of Bisha,Bisha,public,,ub.edu.sa,ub.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-kaust,SA,جامعة الملك عبدالله للعلوم والتقنية,King Abdullah University of Science and Technology,Thuwal,public,,kaust.edu.sa,kaust.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-uhb,SA,جامعة حفر الباطن,University of Hafr Al Batin,Hafr Al Batin,public,,uhb.edu.sa,uhb.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-aou,SA,الجامعة العربية المفتوحة - السعودية,Arab Open University - Saudi Arabia,Riyadh,private,,arabou.edu.sa,arabou.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-ubt,SA,جامعة الأعمال والتكنولوجيا,University of Business and Technology,Jeddah,private,,ubt.edu.sa,ubt.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-psu,SA,جامعة الأمير سلطان,Prince Sultan University,Riyadh,private,,psu.edu.sa,psu.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-fbsu,SA,جامعة فهد بن سلطان,Fahad Bin Sultan University,Tabuk,private,,fbsu.edu.sa,fbsu.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-pmu,SA,جامعة الأمير محمد بن فهد,Prince Mohammad Bin Fahd University,Al Khobar,private,,pmu.edu.sa,pmu.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-upm,SA,جامعة الأمير مقرن بن عبدالعزيز,University of Prince Mugrin,Madinah,private,,upm.edu.sa,upm.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-alfaisal,SA,جامعة الفيصل,Alfaisal University,Riyadh,private,,alfaisal.edu,alfaisal.edu,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-yu,SA,جامعة اليمامة,Al Yamamah University,Riyadh,private,,yu.edu.sa,yu.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-dau,SA,جامعة دار العلوم,Dar Al Uloom University,Riyadh,private,,dau.edu.sa,dau.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-effat,SA,جامعة عفت,Effat University,Jeddah,private,,effatuniversity.edu.sa,effatuniversity.edu.sa effat.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-dah,SA,جامعة دار الحكمة,Dar Al-Hekma University,Jeddah,private,,dah.edu.sa,dah.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-reu,SA,جامعة رياض العلم,Riyadh Elm University,Riyadh,private,,riyadh.edu.sa,riyadh.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-um,SA,جامعة المعرفة,AlMaarefa University,Riyadh,private,,um.edu.sa,um.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-uom,SA,جامعة المستقبل,Mustaqbal University,Buraydah,private,,uom.edu.sa,uom.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-sru,SA,جامعة سليمان الراجحي,Sulaiman Al Rajhi University,Al Bukayriyah,private,,sr.edu.sa,sr.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-oc,SA,كليات عنيزة الأهلية,Onaizah Colleges,Unaizah,private,,oc.edu.sa,oc.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-ibnsina,SA,كلية ابن سينا الأهلية للعلوم الطبية,Ibn Sina National College for Medical Studies,Jeddah,private,,ibnsina.edu.sa,ibnsina.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-bmc,SA,كلية البترجي الطبية,Batterjee Medical College,Jeddah,private,,bmc.edu.sa,bmc.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-fcms,SA,كلية فقيه للعلوم الطبية,Fakeeh College for Medical Sciences,Jeddah,private,,fcms.edu.sa,fcms.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-amc,SA,كليات الريان الأهلية,Al-Rayan Colleges,Madinah,private,,amc.edu.sa,amc.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-inaya,SA,كليات العناية الطبية,Inaya Medical Colleges,Riyadh,private,,inaya.edu.sa,inaya.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-bpc,SA,كليات بريدة الأهلية,Buraydah Colleges,Buraydah,private,,bpc.edu.sa,bpc.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-jic,SA,كلية جدة العالمية,Jeddah International College,Jeddah,private,,jicollege.edu.sa,jicollege.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-machs,SA,كلية محمد المانع للعلوم الطبية,Mohammed Al-Mana College for Medical Sciences,Dammam,private,,machs.edu.sa,machs.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-vision,SA,كليات الرؤية الأهلية,Vision Colleges,Riyadh,private,,vision.edu.sa,vision.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-mbsc,SA,كلية الأمير محمد بن سلمان للإدارة وريادة الأعمال,Prince Mohammed Bin Salman College of Business and Entrepreneurship,KAEC,private,,mbsc.edu.sa,mbsc.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-ibnrushd,SA,كلية ابن رشد للعلوم الإدارية,Ibn Rushd College for Management Sciences,Abha,private,,ibnrushd.edu.sa,ibnrushd.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-arabeast,SA,كليات الشرق العربي,Arab East Colleges,Riyadh,private,,arabeast.edu.sa,arabeast.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-alasala,SA,كليات الأصالة,Al Asala Colleges,Dammam,private,,alasala.edu.sa,alasala.edu.sa,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-saad,SA,كلية سعد للتمريض والعلوم الصحية,Saad College of Nursing and Allied Health Sciences,Al Khobar,private,,saadcollege.com,saadcollege.com,,https://moe.gov.sa/en/education/highereducation/pages/privateuniversity.aspx
+sa-tvtc,SA,المؤسسة العامة للتدريب التقني والمهني,Technical and Vocational Training Corporation colleges,Riyadh,public,,tvtc.gov.sa,tvtc.gov.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+sa-rcjy,SA,كليات الهيئة الملكية بالجبيل وينبع,Royal Commission colleges (Jubail and Yanbu),Jubail,public,,rcjy.edu.sa,rcjy.edu.sa,,https://moe.gov.sa/en/education/higher-education/universitieslist
+ae-uaeu,AE,جامعة الإمارات العربية المتحدة,United Arab Emirates University,Al Ain,public,,uaeu.ac.ae,uaeu.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-zu,AE,جامعة زايد,Zayed University,Abu Dhabi,public,,zu.ac.ae,zu.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-hct,AE,كليات التقنية العليا,Higher Colleges of Technology,Abu Dhabi,public,,hct.ac.ae,hct.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-ku,AE,جامعة خليفة للعلوم والتكنولوجيا,Khalifa University,Abu Dhabi,public,,ku.ac.ae,ku.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-mbzuai,AE,جامعة محمد بن زايد للذكاء الاصطناعي,Mohamed bin Zayed University of Artificial Intelligence,Abu Dhabi,public,,mbzuai.ac.ae,mbzuai.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-mbzuh,AE,جامعة محمد بن زايد للعلوم الإنسانية,Mohamed bin Zayed University for Humanities,Abu Dhabi,public,,mbzuh.ac.ae,mbzuh.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-uos,AE,جامعة الشارقة,University of Sharjah,Sharjah,public,,sharjah.ac.ae,sharjah.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-aus,AE,الجامعة الأمريكية في الشارقة,American University of Sharjah,Sharjah,private,,aus.edu,aus.edu,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-alqasimia,AE,الجامعة القاسمية,Al Qasimia University,Sharjah,public,,alqasimia.ac.ae,alqasimia.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-ajman,AE,جامعة عجمان,Ajman University,Ajman,private,,ajman.ac.ae,ajman.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-adu,AE,جامعة أبوظبي,Abu Dhabi University,Abu Dhabi,private,,adu.ac.ae,adu.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-aau,AE,جامعة العين,Al Ain University,Al Ain,private,,aau.ac.ae,aau.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-aud,AE,الجامعة الأمريكية في دبي,American University in Dubai,Dubai,private,,aud.edu,aud.edu,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-ud,AE,جامعة دبي,University of Dubai,Dubai,private,,ud.ac.ae,ud.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-cud,AE,الجامعة الكندية دبي,Canadian University Dubai,Dubai,private,,cud.ac.ae,cud.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-buid,AE,الجامعة البريطانية في دبي,British University in Dubai,Dubai,private,,buid.ac.ae,buid.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-hbmsu,AE,جامعة حمدان بن محمد الذكية,Hamdan Bin Mohammed Smart University,Dubai,public,,hbmsu.ac.ae,hbmsu.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-gmu,AE,جامعة الخليج الطبية,Gulf Medical University,Ajman,private,,gmu.ac.ae,gmu.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-rakmhsu,AE,جامعة رأس الخيمة للطب والعلوم الصحية,RAK Medical and Health Sciences University,Ras Al Khaimah,public,,rakmhsu.ac.ae,rakmhsu.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-aurak,AE,الجامعة الأمريكية في رأس الخيمة,American University of Ras Al Khaimah,Ras Al Khaimah,public,,aurak.ac.ae,aurak.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-aue,AE,الجامعة الأمريكية في الإمارات,American University in the Emirates,Dubai,private,,aue.ae,aue.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-skyline,AE,كلية الأفق الجامعية,Skyline University College,Sharjah,private,,skylineuniversity.ac.ae,skylineuniversity.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-uowd,AE,جامعة ولونغونغ في دبي,University of Wollongong in Dubai,Dubai,private,,uowdubai.ac.ae,uowdubai.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-mdx,AE,جامعة ميدلسكس دبي,Middlesex University Dubai,Dubai,private,,mdx.ac.ae,mdx.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-sorbonne,AE,جامعة السوربون أبوظبي,Sorbonne University Abu Dhabi,Abu Dhabi,private,,sorbonne.ae,sorbonne.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-nyuad,AE,جامعة نيويورك أبوظبي,New York University Abu Dhabi,Abu Dhabi,private,,nyuad.nyu.edu,nyu.edu,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-ritd,AE,معهد روتشستر للتكنولوجيا دبي,Rochester Institute of Technology Dubai,Dubai,private,,rit.edu,rit.edu,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-uof,AE,جامعة الفجيرة,University of Fujairah,Fujairah,private,,uof.ac.ae,uof.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-ustf,AE,جامعة العلوم والتقنية في الفجيرة,University of Science and Technology of Fujairah,Fujairah,private,,ustf.ac.ae,ustf.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-uaqu,AE,جامعة أم القيوين,Umm Al Quwain University,Umm Al Quwain,private,,uaqu.ac.ae,uaqu.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-ecae,AE,كلية الإمارات للتطوير التربوي,Emirates College for Advanced Education,Abu Dhabi,public,,ecae.ac.ae,ecae.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-ra,AE,أكاديمية ربدان,Rabdan Academy,Abu Dhabi,public,,ra.ac.ae,ra.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-mbru,AE,جامعة محمد بن راشد للطب والعلوم الصحية,Mohammed Bin Rashid University of Medicine and Health Sciences,Dubai,public,,mbru.ac.ae,mbru.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-mbrsg,AE,كلية محمد بن راشد للإدارة الحكومية,Mohammed Bin Rashid School of Government,Dubai,public,,mbrsg.ac.ae,mbrsg.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-agda,AE,أكاديمية أنور قرقاش الدبلوماسية,Anwar Gargash Diplomatic Academy,Abu Dhabi,public,,agda.ac.ae,agda.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-lc,AE,كلية ليوا,Liwa College,Abu Dhabi,private,,lc.ac.ae,lc.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-cuca,AE,جامعة المدينة عجمان,City University Ajman,Ajman,private,,cu.ac.ae,cu.ac.ae cuca.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-ju,AE,جامعة جميرا,Jumeira University,Dubai,private,,ju.ac.ae,ju.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-agu,AE,جامعة الغرير,Al Ghurair University,Dubai,private,,agu.ac.ae,agu.ac.ae agu.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-eau,AE,جامعة الإمارات للطيران,Emirates Aviation University,Dubai,private,,eau.ac.ae,eau.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-eahm,AE,أكاديمية الإمارات لإدارة الضيافة,Emirates Academy of Hospitality Management,Dubai,private,,eahm.ae,eahm.ae emiratesacademy.edu,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-eibfs,AE,معهد الإمارات المالي,Emirates Institute of Finance,Sharjah,public,,eif.gov.ae,eibfs.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-fchs,AE,كلية فاطمة للعلوم الصحية,Fatima College of Health Sciences,Abu Dhabi,public,,fchs.ac.ae,fchs.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-adpoly,AE,بوليتكنك أبوظبي,Abu Dhabi Polytechnic,Abu Dhabi,public,,adpoly.ac.ae,adpoly.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-dmu,AE,جامعة دبي الطبية,Dubai Medical University,Dubai,private,,dmu.ae,dmu.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-didi,AE,معهد دبي للتصميم والابتكار,Dubai Institute of Design and Innovation,Dubai,private,,didi.ac.ae,didi.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-adsm,AE,كلية أبوظبي للإدارة,Abu Dhabi School of Management,Abu Dhabi,private,,adsm.ac.ae,adsm.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-aldar,AE,كلية الدار الجامعية,Al Dar University College,Dubai,private,,aldar.ac.ae,aldar.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-alwasl,AE,جامعة الوصل,Al Wasl University,Dubai,private,,alwasl.ac.ae,alwasl.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-imt,AE,معهد الإدارة والتكنولوجيا دبي,Institute of Management Technology Dubai,Dubai,private,,imt.ac.ae,imt.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-amity,AE,جامعة أميتي دبي,Amity University Dubai,Dubai,private,,amityuniversity.ae,amityuniversity.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-curtin,AE,جامعة كيرتن دبي,Curtin University Dubai,Dubai,private,,curtindubai.ac.ae,curtindubai.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-szabist,AE,جامعة زابيست دبي,SZABIST University Dubai,Dubai,private,,szabist.ac.ae,szabist.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-ukb,AE,جامعة كلباء,University of Kalba,Kalba,public,,ukb.ac.ae,ukb.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-ukf,AE,جامعة خورفكان,University of Khorfakkan,Khorfakkan,public,,ukf.ac.ae,ukf.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-kic,AE,كلية الخوارزمي الجامعية التقنية,Khawarizmi University Technical College,Abu Dhabi,private,,kic.ae,kic.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-ecmit,AE,كلية الإمارات للإدارة وتكنولوجيا المعلومات,Emirates College for Management and Information Technology,Dubai,private,,ecmit.ac.ae,ecmit.ac.ae,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-hw,AE,جامعة هيريوت وات دبي,Heriot-Watt University Dubai,Dubai,private,,hw.ac.uk,hw.ac.uk,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+ae-bham,AE,جامعة برمنغهام دبي,University of Birmingham Dubai,Dubai,private,,birmingham.ac.uk,,,https://en.wikipedia.org/wiki/List_of_universities_and_colleges_in_the_United_Arab_Emirates
+eg-cu,EG,جامعة القاهرة,Cairo University,Giza,public,,cu.edu.eg,cu.edu.eg eng.cu.edu.eg pg.cu.edu.eg fci-cu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-alexu,EG,جامعة الإسكندرية,Alexandria University,Alexandria,public,,alexu.edu.eg,alexu.edu.eg alex.edu.eg alex-eng.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-asu,EG,جامعة عين شمس,Ain Shams University,Cairo,public,,asu.edu.eg,asu.edu.eg eng.asu.edu.eg cis.asu.edu.eg med.asu.edu.eg shams.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-aun,EG,جامعة أسيوط,Assiut University,Assiut,public,,aun.edu.eg,aun.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-tanta,EG,جامعة طنطا,Tanta University,Tanta,public,,tanta.edu.eg,tanta.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-mans,EG,جامعة المنصورة,Mansoura University,Mansoura,public,,mans.edu.eg,mans.edu.eg,std.mans.edu.eg,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-zu,EG,جامعة الزقازيق,Zagazig University,Zagazig,public,,zu.edu.eg,zu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-helwan,EG,جامعة حلوان,Helwan University,Cairo,public,,helwan.edu.eg,helwan.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-minia,EG,جامعة المنيا,Minia University,Minya,public,,minia.edu.eg,minia.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-menofia,EG,جامعة المنوفية,Menoufia University,Shebin El Kom,public,,menofia.edu.eg,menofia.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-suez,EG,جامعة قناة السويس,Suez Canal University,Ismailia,public,,suez.edu.eg,suez.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-svu,EG,جامعة جنوب الوادي,South Valley University,Qena,public,,svu.edu.eg,svu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-bsu,EG,جامعة بني سويف,Beni-Suef University,Beni Suef,public,,bsu.edu.eg,bsu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-fayoum,EG,جامعة الفيوم,Fayoum University,Fayoum,public,,fayoum.edu.eg,fayoum.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-bu,EG,جامعة بنها,Benha University,Benha,public,,bu.edu.eg,bu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-kfs,EG,جامعة كفر الشيخ,Kafrelsheikh University,Kafr El Sheikh,public,,kfs.edu.eg,kfs.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-sohag,EG,جامعة سوهاج,Sohag University,Sohag,public,,sohag-univ.edu.eg,sohag-univ.edu.eg sohag.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-psu,EG,جامعة بورسعيد,Port Said University,Port Said,public,,psu.edu.eg,psu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-dmu,EG,جامعة دمنهور,Damanhour University,Damanhour,public,,damanhour.edu.eg,damanhour.edu.eg dmu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-aswu,EG,جامعة أسوان,Aswan University,Aswan,public,,aswu.edu.eg,aswu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-du,EG,جامعة دمياط,Damietta University,Damietta,public,,du.edu.eg,du.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-suezuniv,EG,جامعة السويس,Suez University,Suez,public,,suezuniv.edu.eg,suezuniv.edu.eg suezuni.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-usc,EG,جامعة مدينة السادات,University of Sadat City,Sadat City,public,,usc.edu.eg,usc.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-aru,EG,جامعة العريش,Arish University,Arish,public,,aru.edu.eg,aru.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-nvu,EG,جامعة الوادي الجديد,New Valley University,Kharga,public,,nvu.edu.eg,nvu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-mau,EG,جامعة مطروح,Matrouh University,Marsa Matrouh,public,,mau.edu.eg,mau.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-luxor,EG,جامعة الأقصر,Luxor University,Luxor,public,,luxor.edu.eg,luxor.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-hurghada,EG,جامعة الغردقة,Hurghada University,Hurghada,public,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-azhar,EG,جامعة الأزهر,Al-Azhar University,Cairo,public,,azhar.edu.eg,azhar.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-o6u,EG,جامعة 6 أكتوبر,October 6 University,6th of October,private,,o6u.edu.eg,o6u.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-msa,EG,جامعة أكتوبر للعلوم الحديثة والآداب,October University for Modern Sciences and Arts,6th of October,private,,msa.edu.eg,msa.edu.eg msa.eun.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-must,EG,جامعة مصر للعلوم والتكنولوجيا,Misr University for Science and Technology,6th of October,private,,must.edu.eg,must.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-miu,EG,جامعة مصر الدولية,Misr International University,Cairo,private,,miuegypt.edu.eg,miuegypt.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-guc,EG,الجامعة الألمانية بالقاهرة,German University in Cairo,New Cairo,private,,guc.edu.eg,guc.edu.eg,student.guc.edu.eg,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-acu,EG,جامعة الأهرام الكندية,Ahram Canadian University,6th of October,private,,acu.edu.eg,acu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-bue,EG,الجامعة البريطانية في مصر,British University in Egypt,El Shorouk,private,,bue.edu.eg,bue.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-mti,EG,الجامعة الحديثة للتكنولوجيا والمعلومات,Modern University for Technology and Information,Cairo,private,,mti.edu.eg,mti.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-su,EG,جامعة سيناء,Sinai University,Arish,private,,su.edu.eg,su.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-pua,EG,جامعة فاروس,Pharos University in Alexandria,Alexandria,private,,pua.edu.eg,pua.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-nub,EG,جامعة النهضة,Nahda University,Beni Suef,private,,nub.edu.eg,nub.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-fue,EG,جامعة المستقبل,Future University in Egypt,New Cairo,private,,fue.edu.eg,fue.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-eru,EG,الجامعة المصرية الروسية,Egyptian Russian University,Badr City,private,,eru.edu.eg,eru.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-delta,EG,جامعة الدلتا للعلوم والتكنولوجيا,Delta University for Science and Technology,Gamasa,private,,deltauniv.edu.eg,deltauniv.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-hu,EG,جامعة هليوبوليس,Heliopolis University,Cairo,private,,hu.edu.eg,hu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-ngu,EG,جامعة الجيزة الجديدة,Newgiza University,Giza,private,,ngu.edu.eg,ngu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-deraya,EG,جامعة دراية,Deraya University,Minya,private,,deraya.edu.eg,deraya.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-buc,EG,جامعة بدر,Badr University in Cairo,Badr City,private,,buc.edu.eg,buc.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-horus,EG,جامعة حورس,Horus University,New Damietta,private,,horus.edu.eg,horus.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-ecu,EG,الجامعة المصرية الصينية,Egyptian Chinese University,Cairo,private,,ecu.edu.eg,ecu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-merit,EG,جامعة ميريت,Merit University,Sohag,private,,merit.edu.eg,merit.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-sphinx,EG,جامعة سفنكس,Sphinx University,New Assiut,private,,sphinx.edu.eg,sphinx.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-sue,EG,جامعة السلام,Al Salam University,Tanta,private,,sue.edu.eg,sue.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-bua,EG,جامعة بدر بأسيوط,Badr University in Assiut,New Assiut,private,,bua.edu.eg,bua.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-sgu,EG,جامعة الصالحية الجديدة,Al Salheya Al Gadida University,Salheya,private,,sgu.edu.eg,sgu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-hue,EG,جامعة الحياة,Al Hayah University in Cairo,New Cairo,private,,hue.edu.eg,hue.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-muc,EG,جامعة مايو,May University in Cairo,Cairo,private,,muc.edu.eg,muc.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-ryada,EG,جامعة الريادة للعلوم والتكنولوجيا,Al Ryada University for Science and Technology,Sadat City,private,,rst.edu.eg,rst.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-innovation,EG,جامعة الابتكار,Innovation University,10th of Ramadan,private,,iu.edu.eg,iu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-madina,EG,جامعة المدينة بالقاهرة,Al Madina University in Cairo,Cairo,private,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-rashid,EG,جامعة رشيد,Rashid University,Rashid,private,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-badya,EG,جامعة باديا,Badya University,6th of October,private,,badyauni.edu.eg,badyauni.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-wadi,EG,جامعة وادي النيل,Wadi El Nile University,Fayoum,private,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-lotus,EG,جامعة اللوتس,Lotus University,Minya,private,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-memphis,EG,جامعة ممفيس,Memphis University,Giza,private,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-ksiu,EG,جامعة الملك سلمان الدولية,King Salman International University,South Sinai,national,,ksiu.edu.eg,ksiu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-aiu,EG,جامعة العلمين الدولية,Alamein International University,New Alamein,national,,aiu.edu.eg,aiu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-gu,EG,جامعة الجلالة,Galala University,Galala,national,,gu.edu.eg,gu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-nmu,EG,جامعة المنصورة الجديدة,New Mansoura University,New Mansoura,national,,nmu.edu.eg,nmu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-eelu,EG,الجامعة المصرية للتعلم الإلكتروني الأهلية,Egyptian E-Learning University,Giza,national,,eelu.edu.eg,eelu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-nu,EG,جامعة النيل الأهلية,Nile University,Sheikh Zayed,national,,nu.edu.eg,nu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-ufe,EG,الجامعة الفرنسية في مصر,French University in Egypt,El Shorouk,national,,ufe.edu.eg,ufe.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-eui,EG,جامعة مصر للمعلوماتية,Egypt University of Informatics,New Capital,national,,eui.edu.eg,eui.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-hnu,EG,جامعة حلوان الأهلية,Helwan National University,Cairo,national,,hnu.edu.eg,hnu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-mnu,EG,جامعة المنوفية الأهلية,Menoufia National University,Menoufia,national,,mnu.edu.eg,mnu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-bnu,EG,جامعة بنها الأهلية,Benha National University,Obour,national,,bnu.edu.eg,bnu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-bnsu,EG,جامعة بني سويف الأهلية,Beni-Suef National University,Beni Suef,national,,bnsu.edu.eg,bnsu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-anu,EG,جامعة أسيوط الأهلية,Assiut National University,Assiut,national,,anu.edu.eg,anu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-mansnu,EG,جامعة المنصورة الأهلية,Mansoura National University,Gamasa,national,,mansnu.edu.eg,mansnu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-svnu,EG,جامعة جنوب الوادي الأهلية,South Valley National University,Qena,national,,svnu.edu.eg,svnu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-minianu,EG,جامعة المنيا الأهلية,Minia National University,New Minya,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-epsnu,EG,جامعة شرق بورسعيد الأهلية,East Port Said National University,Port Said,national,,epsu.edu.eg,epsu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-alexnu,EG,جامعة الإسكندرية الأهلية,Alexandria National University,Alexandria,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-znu,EG,جامعة الزقازيق الأهلية,Zagazig National University,10th of Ramadan,national,,znu.edu.eg,znu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-ninu,EG,جامعة الإسماعيلية الجديدة الأهلية,New Ismailia National University,Ismailia,national,,ninu.edu.eg,ninu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-suznu,EG,جامعة السويس الأهلية,Suez National University,Suez,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-dmnu,EG,جامعة دمنهور الأهلية,Damanhour National University,Damanhour,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-cunu,EG,جامعة القاهرة الأهلية,Cairo National University,6th of October,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-asunu,EG,جامعة عين شمس الأهلية,Ain Shams National University,Obour,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-sohagnu,EG,جامعة سوهاج الأهلية,Sohag National University,Sohag,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-kfsnu,EG,جامعة كفر الشيخ الأهلية,Kafrelsheikh National University,Kafr El Sheikh,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-nvnu,EG,جامعة الوادي الجديد الأهلية,New Valley National University,Kharga,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-fayoumnu,EG,جامعة الفيوم الأهلية,Fayoum National University,Fayoum,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-tantanu,EG,جامعة طنطا الأهلية,Tanta National University,Tanta,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-luxornu,EG,جامعة الأقصر الأهلية,Luxor National University,Luxor,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-dunu,EG,جامعة دمياط الأهلية,Damietta National University,Damietta,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-uscnu,EG,جامعة مدينة السادات الأهلية,Sadat City National University,Sadat City,national,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-zewail,EG,مدينة زويل للعلوم والتكنولوجيا,Zewail City of Science and Technology,6th of October,special,,zewailcity.edu.eg,zewailcity.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-auc,EG,الجامعة الأمريكية بالقاهرة,American University in Cairo,New Cairo,international,,aucegypt.edu,aucegypt.edu,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-ejust,EG,الجامعة المصرية اليابانية للعلوم والتكنولوجيا,Egypt-Japan University of Science and Technology,Borg El Arab,international,,ejust.edu.eg,ejust.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-giu,EG,الجامعة الألمانية الدولية,German International University,New Capital,international,,giu-uni.de,giu-uni.de,student.giu-uni.de,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-eslsca,EG,جامعة إسلسكا مصر,ESLSCA University Egypt,Giza,international,,eslsca.edu.eg,eslsca.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-tub,EG,جامعة برلين التقنية بالجونة,TU Berlin Campus El Gouna,El Gouna,international,,,,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-senghor,EG,جامعة سنجور,Senghor University,Alexandria,international,,usenghor.org,usenghor.org usenghor-francophonie.org,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-aast,EG,الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري,"Arab Academy for Science, Technology and Maritime Transport",Alexandria,international,,aast.edu,aast.edu,student.aast.edu,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-aou,EG,الجامعة العربية المفتوحة - مصر,Arab Open University - Egypt,Cairo,international,,aou.edu.eg,aou.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-uofcanada,EG,مؤسسة الجامعات الكندية في مصر,Universities of Canada in Egypt,New Capital,branch,,uofcanada.edu.eg,uofcanada.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-tkh,EG,مؤسسة المعرفة الدولية,The Knowledge Hub Universities,New Capital,branch,,tkh.edu.eg,tkh.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-gaf,EG,مؤسسة جلوبال,Global Academic Foundation (University of Hertfordshire),New Capital,branch,,gaf.edu.eg,gaf.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-eue,EG,مؤسسة الجامعات الأوروبية في مصر,European Universities in Egypt,New Capital,branch,,eue.edu.eg,eue.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-sadat,EG,أكاديمية السادات للعلوم الإدارية,Sadat Academy for Management Sciences,Cairo,public,,sadatacademy.edu.eg,sadatacademy.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-nctu,EG,جامعة القاهرة الجديدة التكنولوجية,New Cairo Technological University,New Cairo,technological,,nctu.edu.eg,nctu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-dtu,EG,جامعة الدلتا التكنولوجية,Delta Technological University,Quesna,technological,,dtu.edu.eg,dtu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-btu,EG,جامعة بني سويف التكنولوجية,Beni-Suef Technological University,Beni Suef,technological,,btu.edu.eg,btu.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-mtc,EG,الكلية الفنية العسكرية,Military Technical College,Cairo,public,,mtc.edu.eg,mtc.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-cic,EG,المعهد الكندي العالي,Canadian International College,New Cairo,private,,cic-cairo.com,cic-cairo.com,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-shorouk,EG,أكاديمية الشروق,El Shorouk Academy,El Shorouk,private,,sha.edu.eg,sha.edu.eg elshoroukacademy.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-hti,EG,المعهد التكنولوجي العالي,Higher Technological Institute,10th of Ramadan,private,,hti.edu.eg,hti.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-ma,EG,الأكاديمية الحديثة,Modern Academy,Cairo,private,,modern-academy.edu.eg,modern-academy.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-oust,EG,معاهد العبور,Obour Institutes,Obour,private,,oi.edu.eg,oi.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/
+eg-akhbar,EG,أكاديمية أخبار اليوم,Akhbar El Yom Academy,6th of October,private,,akhbaracademy.edu.eg,akhbaracademy.edu.eg,,https://www.masrawy.com/news/education-universityeducation/details/2026/6/11/3001343/

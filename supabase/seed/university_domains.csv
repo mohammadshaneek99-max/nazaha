@@ -1,0 +1,297 @@
+domain,university,country,name_en,name_ar,audience,method,ms_tenant_id,mx,confidence,evidence,evidence_url,checked_on,dns_status
+aau.ac.ae,ae-aau,AE,Al Ain University,جامعة العين,all,google,,google,medium,MX aspmx.l.google.com; Microsoft tenant not checked,https://dns.google/resolve?name=aau.ac.ae&type=MX,2026-12-24,live
+adpoly.ac.ae,ae-adpoly,AE,Abu Dhabi Polytechnic,بوليتكنك أبوظبي,all,other,,self,low,MX mail.actvet.ac.ae,https://dns.google/resolve?name=adpoly.ac.ae&type=MX,2026-12-24,live
+adsm.ac.ae,ae-adsm,AE,Abu Dhabi School of Management,كلية أبوظبي للإدارة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+adu.ac.ae,ae-adu,AE,Abu Dhabi University,جامعة أبوظبي,all,microsoft,,microsoft,medium,MX adu-ac-ae.mail.protection.outlook.com; tenant id not read,https://dns.google/resolve?name=adu.ac.ae&type=MX,2026-12-24,live
+agda.ac.ae,ae-agda,AE,Anwar Gargash Diplomatic Academy,أكاديمية أنور قرقاش الدبلوماسية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+agu.ac.ae,ae-agu,AE,Al Ghurair University,جامعة الغرير,all,unknown,,,,domain itself not checked in DNS,,,unverified
+agu.ae,ae-agu,AE,Al Ghurair University,جامعة الغرير,all,unknown,,,,,,,listed
+ajman.ac.ae,ae-ajman,AE,Ajman University,جامعة عجمان,all,unknown,,,,,,,listed
+aldar.ac.ae,ae-aldar,AE,Al Dar University College,كلية الدار الجامعية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+alqasimia.ac.ae,ae-alqasimia,AE,Al Qasimia University,الجامعة القاسمية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+alwasl.ac.ae,ae-alwasl,AE,Al Wasl University,جامعة الوصل,all,unknown,,,,domain itself not checked in DNS,,,unverified
+amityuniversity.ae,ae-amity,AE,Amity University Dubai,جامعة أميتي دبي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+aud.edu,ae-aud,AE,American University in Dubai,الجامعة الأمريكية في دبي,all,unknown,,,,,,,listed
+aue.ae,ae-aue,AE,American University in the Emirates,الجامعة الأمريكية في الإمارات,all,unknown,,,,,,,listed
+aurak.ac.ae,ae-aurak,AE,American University of Ras Al Khaimah,الجامعة الأمريكية في رأس الخيمة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+aus.edu,ae-aus,AE,American University of Sharjah,الجامعة الأمريكية في الشارقة,all,unknown,,,,,,,listed
+buid.ac.ae,ae-buid,AE,British University in Dubai,الجامعة البريطانية في دبي,all,unknown,,,,,,,listed
+cu.ac.ae,ae-cuca,AE,City University Ajman,جامعة المدينة عجمان,all,unknown,,,,domain itself not checked in DNS,,,unverified
+cuca.ae,ae-cuca,AE,City University Ajman,جامعة المدينة عجمان,all,unknown,,,,domain itself not checked in DNS,,,unverified
+cud.ac.ae,ae-cud,AE,Canadian University Dubai,الجامعة الكندية دبي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+curtindubai.ac.ae,ae-curtin,AE,Curtin University Dubai,جامعة كيرتن دبي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+didi.ac.ae,ae-didi,AE,Dubai Institute of Design and Innovation,معهد دبي للتصميم والابتكار,all,unknown,,,,domain itself not checked in DNS,,,unverified
+dmu.ae,ae-dmu,AE,Dubai Medical University,جامعة دبي الطبية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+eahm.ae,ae-eahm,AE,Emirates Academy of Hospitality Management,أكاديمية الإمارات لإدارة الضيافة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+eau.ac.ae,ae-eau,AE,Emirates Aviation University,جامعة الإمارات للطيران,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ecae.ac.ae,ae-ecae,AE,Emirates College for Advanced Education,كلية الإمارات للتطوير التربوي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ecmit.ac.ae,ae-ecmit,AE,Emirates College for Management and Information Technology,كلية الإمارات للإدارة وتكنولوجيا المعلومات,all,unknown,,,,domain itself not checked in DNS,,,unverified
+eibfs.ae,ae-eibfs,AE,Emirates Institute of Finance,معهد الإمارات المالي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+emiratesacademy.edu,ae-eahm,AE,Emirates Academy of Hospitality Management,أكاديمية الإمارات لإدارة الضيافة,all,unknown,,,,,,,listed
+fchs.ac.ae,ae-fchs,AE,Fatima College of Health Sciences,كلية فاطمة للعلوم الصحية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+gmu.ac.ae,ae-gmu,AE,Gulf Medical University,جامعة الخليج الطبية,all,unknown,,,,,,,listed
+hbmsu.ac.ae,ae-hbmsu,AE,Hamdan Bin Mohammed Smart University,جامعة حمدان بن محمد الذكية,all,unknown,,,,,,,listed
+hct.ac.ae,ae-hct,AE,Higher Colleges of Technology,كليات التقنية العليا,all,unknown,,,,,,,listed
+hw.ac.uk,ae-hw,AE,Heriot-Watt University Dubai,جامعة هيريوت وات دبي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+imt.ac.ae,ae-imt,AE,Institute of Management Technology Dubai,معهد الإدارة والتكنولوجيا دبي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ju.ac.ae,ae-ju,AE,Jumeira University,جامعة جميرا,all,unknown,,,,,,,listed
+kic.ae,ae-kic,AE,Khawarizmi University Technical College,كلية الخوارزمي الجامعية التقنية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ku.ac.ae,ae-ku,AE,Khalifa University,جامعة خليفة للعلوم والتكنولوجيا,all,unknown,,,,,,,listed
+lc.ac.ae,ae-lc,AE,Liwa College,كلية ليوا,all,unknown,,,,domain itself not checked in DNS,,,unverified
+mbrsg.ac.ae,ae-mbrsg,AE,Mohammed Bin Rashid School of Government,كلية محمد بن راشد للإدارة الحكومية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+mbru.ac.ae,ae-mbru,AE,Mohammed Bin Rashid University of Medicine and Health Sciences,جامعة محمد بن راشد للطب والعلوم الصحية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+mbzuai.ac.ae,ae-mbzuai,AE,Mohamed bin Zayed University of Artificial Intelligence,جامعة محمد بن زايد للذكاء الاصطناعي,all,unknown,,,,,,,listed
+mbzuh.ac.ae,ae-mbzuh,AE,Mohamed bin Zayed University for Humanities,جامعة محمد بن زايد للعلوم الإنسانية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+mdx.ac.ae,ae-mdx,AE,Middlesex University Dubai,جامعة ميدلسكس دبي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+nyu.edu,ae-nyuad,AE,New York University Abu Dhabi,جامعة نيويورك أبوظبي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ra.ac.ae,ae-ra,AE,Rabdan Academy,أكاديمية ربدان,all,unknown,,,,domain itself not checked in DNS,,,unverified
+rakmhsu.ac.ae,ae-rakmhsu,AE,RAK Medical and Health Sciences University,جامعة رأس الخيمة للطب والعلوم الصحية,all,unknown,,,,,,,listed
+rit.edu,ae-ritd,AE,Rochester Institute of Technology Dubai,معهد روتشستر للتكنولوجيا دبي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+sharjah.ac.ae,ae-uos,AE,University of Sharjah,جامعة الشارقة,all,unknown,,,,,,,listed
+skylineuniversity.ac.ae,ae-skyline,AE,Skyline University College,كلية الأفق الجامعية,all,unknown,,,,,,,listed
+sorbonne.ae,ae-sorbonne,AE,Sorbonne University Abu Dhabi,جامعة السوربون أبوظبي,all,unknown,,,,,,,listed
+szabist.ac.ae,ae-szabist,AE,SZABIST University Dubai,جامعة زابيست دبي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+uaeu.ac.ae,ae-uaeu,AE,United Arab Emirates University,جامعة الإمارات العربية المتحدة,all,microsoft,,,medium,University email guide configures outlook.office365.com for username@uaeu.ac.ae,https://www.uaeu.ac.ae/en/admission/orientation/pdfs/uaeu-email-setup-guide.pdf,2026-12-24,listed
+uaqu.ac.ae,ae-uaqu,AE,Umm Al Quwain University,جامعة أم القيوين,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ud.ac.ae,ae-ud,AE,University of Dubai,جامعة دبي,all,unknown,,,,,,,listed
+ukb.ac.ae,ae-ukb,AE,University of Kalba,جامعة كلباء,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ukf.ac.ae,ae-ukf,AE,University of Khorfakkan,جامعة خورفكان,all,unknown,,,,domain itself not checked in DNS,,,unverified
+uof.ac.ae,ae-uof,AE,University of Fujairah,جامعة الفجيرة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+uowdubai.ac.ae,ae-uowd,AE,University of Wollongong in Dubai,جامعة ولونغونغ في دبي,all,unknown,,,,,,,listed
+ustf.ac.ae,ae-ustf,AE,University of Science and Technology of Fujairah,جامعة العلوم والتقنية في الفجيرة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+zu.ac.ae,ae-zu,AE,Zayed University,جامعة زايد,all,unknown,,,,,,,listed
+aast.edu,eg-aast,EG,"Arab Academy for Science, Technology and Maritime Transport",الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري,all,unknown,,,,,,,listed
+acu.edu.eg,eg-acu,EG,Ahram Canadian University,جامعة الأهرام الكندية,all,microsoft,,microsoft,medium,MX acu-edu-eg.mail.protection.outlook.com; tenant id not read,https://dns.google/resolve?name=acu.edu.eg&type=MX,2026-12-24,live
+aiu.edu.eg,eg-aiu,EG,Alamein International University,جامعة العلمين الدولية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+akhbaracademy.edu.eg,eg-akhbar,EG,Akhbar El Yom Academy,أكاديمية أخبار اليوم,all,unknown,,,,,,,listed
+alex-eng.edu.eg,eg-alexu,EG,Alexandria University,جامعة الإسكندرية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+alex.edu.eg,eg-alexu,EG,Alexandria University,جامعة الإسكندرية,all,unknown,,,,,,,listed
+alexu.edu.eg,eg-alexu,EG,Alexandria University,جامعة الإسكندرية,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+anu.edu.eg,eg-anu,EG,Assiut National University,جامعة أسيوط الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+aou.edu.eg,eg-aou,EG,Arab Open University - Egypt,الجامعة العربية المفتوحة - مصر,all,unknown,,,,,,,listed
+aru.edu.eg,eg-aru,EG,Arish University,جامعة العريش,all,unknown,,,,domain itself not checked in DNS,,,unverified
+asu.edu.eg,eg-asu,EG,Ain Shams University,جامعة عين شمس,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+aswu.edu.eg,eg-aswu,EG,Aswan University,جامعة أسوان,all,unknown,,,,,,,listed
+aucegypt.edu,eg-auc,EG,American University in Cairo,الجامعة الأمريكية بالقاهرة,all,unknown,,,,,,,listed
+aun.edu.eg,eg-aun,EG,Assiut University,جامعة أسيوط,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+azhar.edu.eg,eg-azhar,EG,Al-Azhar University,جامعة الأزهر,all,unknown,,,,,,,listed
+badyauni.edu.eg,eg-badya,EG,Badya University,جامعة باديا,all,unknown,,,,domain itself not checked in DNS,,,unverified
+bnsu.edu.eg,eg-bnsu,EG,Beni-Suef National University,جامعة بني سويف الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+bnu.edu.eg,eg-bnu,EG,Benha National University,جامعة بنها الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+bsu.edu.eg,eg-bsu,EG,Beni-Suef University,جامعة بني سويف,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+btu.edu.eg,eg-btu,EG,Beni-Suef Technological University,جامعة بني سويف التكنولوجية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+bu.edu.eg,eg-bu,EG,Benha University,جامعة بنها,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+bua.edu.eg,eg-bua,EG,Badr University in Assiut,جامعة بدر بأسيوط,all,unknown,,,,domain itself not checked in DNS,,,unverified
+buc.edu.eg,eg-buc,EG,Badr University in Cairo,جامعة بدر,all,unknown,,,,,,,listed
+bue.edu.eg,eg-bue,EG,British University in Egypt,الجامعة البريطانية في مصر,all,unknown,,,,,,,listed
+cic-cairo.com,eg-cic,EG,Canadian International College,المعهد الكندي العالي,all,unknown,,,,,,,listed
+cis.asu.edu.eg,eg-asu,EG,Ain Shams University,جامعة عين شمس,all,unknown,,,,domain itself not checked in DNS,,,unverified
+cu.edu.eg,eg-cu,EG,Cairo University,جامعة القاهرة,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+damanhour.edu.eg,eg-dmu,EG,Damanhour University,جامعة دمنهور,all,unknown,,,,,,,listed
+deltauniv.edu.eg,eg-delta,EG,Delta University for Science and Technology,جامعة الدلتا للعلوم والتكنولوجيا,all,unknown,,,,domain itself not checked in DNS,,,unverified
+deraya.edu.eg,eg-deraya,EG,Deraya University,جامعة دراية,all,unknown,,,,,,,listed
+dmu.edu.eg,eg-dmu,EG,Damanhour University,جامعة دمنهور,all,unknown,,,,domain itself not checked in DNS,,,unverified
+dtu.edu.eg,eg-dtu,EG,Delta Technological University,جامعة الدلتا التكنولوجية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+du.edu.eg,eg-du,EG,Damietta University,جامعة دمياط,all,unknown,,,,,,,listed
+ecu.edu.eg,eg-ecu,EG,Egyptian Chinese University,الجامعة المصرية الصينية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+eelu.edu.eg,eg-eelu,EG,Egyptian E-Learning University,الجامعة المصرية للتعلم الإلكتروني الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ejust.edu.eg,eg-ejust,EG,Egypt-Japan University of Science and Technology,الجامعة المصرية اليابانية للعلوم والتكنولوجيا,all,unknown,,,,domain itself not checked in DNS,,,unverified
+elshoroukacademy.edu.eg,eg-shorouk,EG,El Shorouk Academy,أكاديمية الشروق,all,unknown,,,,,,,listed
+eng.asu.edu.eg,eg-asu,EG,Ain Shams University,جامعة عين شمس,all,unknown,,,,,,,listed
+eng.cu.edu.eg,eg-cu,EG,Cairo University,جامعة القاهرة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+epsu.edu.eg,eg-epsnu,EG,East Port Said National University,جامعة شرق بورسعيد الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+eru.edu.eg,eg-eru,EG,Egyptian Russian University,الجامعة المصرية الروسية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+eslsca.edu.eg,eg-eslsca,EG,ESLSCA University Egypt,جامعة إسلسكا مصر,all,unknown,,,,domain itself not checked in DNS,,,unverified
+eue.edu.eg,eg-eue,EG,European Universities in Egypt,مؤسسة الجامعات الأوروبية في مصر,all,unknown,,,,domain itself not checked in DNS,,,unverified
+eui.edu.eg,eg-eui,EG,Egypt University of Informatics,جامعة مصر للمعلوماتية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+fayoum.edu.eg,eg-fayoum,EG,Fayoum University,جامعة الفيوم,all,unknown,,,,,,,listed
+fci-cu.edu.eg,eg-cu,EG,Cairo University,جامعة القاهرة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+fue.edu.eg,eg-fue,EG,Future University in Egypt,جامعة المستقبل,all,unknown,,,,,,,listed
+gaf.edu.eg,eg-gaf,EG,Global Academic Foundation (University of Hertfordshire),مؤسسة جلوبال,all,unknown,,,,domain itself not checked in DNS,,,unverified
+giu-uni.de,eg-giu,EG,German International University,الجامعة الألمانية الدولية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+gu.edu.eg,eg-gu,EG,Galala University,جامعة الجلالة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+guc.edu.eg,eg-guc,EG,German University in Cairo,الجامعة الألمانية بالقاهرة,all,unknown,,,,,,,listed
+helwan.edu.eg,eg-helwan,EG,Helwan University,جامعة حلوان,all,unknown,,,,,,,listed
+hnu.edu.eg,eg-hnu,EG,Helwan National University,جامعة حلوان الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+horus.edu.eg,eg-horus,EG,Horus University,جامعة حورس,all,unknown,,,,domain itself not checked in DNS,,,unverified
+hti.edu.eg,eg-hti,EG,Higher Technological Institute,المعهد التكنولوجي العالي,all,unknown,,,,,,,listed
+hu.edu.eg,eg-hu,EG,Heliopolis University,جامعة هليوبوليس,all,unknown,,,,domain itself not checked in DNS,,,unverified
+hue.edu.eg,eg-hue,EG,Al Hayah University in Cairo,جامعة الحياة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+iu.edu.eg,eg-innovation,EG,Innovation University,جامعة الابتكار,all,unknown,,,,domain itself not checked in DNS,,,unverified
+kfs.edu.eg,eg-kfs,EG,Kafrelsheikh University,جامعة كفر الشيخ,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+ksiu.edu.eg,eg-ksiu,EG,King Salman International University,جامعة الملك سلمان الدولية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+luxor.edu.eg,eg-luxor,EG,Luxor University,جامعة الأقصر,all,unknown,,,,domain itself not checked in DNS,,,unverified
+mans.edu.eg,eg-mans,EG,Mansoura University,جامعة المنصورة,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+mansnu.edu.eg,eg-mansnu,EG,Mansoura National University,جامعة المنصورة الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+mau.edu.eg,eg-mau,EG,Matrouh University,جامعة مطروح,all,unknown,,,,domain itself not checked in DNS,,,unverified
+med.asu.edu.eg,eg-asu,EG,Ain Shams University,جامعة عين شمس,all,unknown,,,,domain itself not checked in DNS,,,unverified
+menofia.edu.eg,eg-menofia,EG,Menoufia University,جامعة المنوفية,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+merit.edu.eg,eg-merit,EG,Merit University,جامعة ميريت,all,unknown,,,,domain itself not checked in DNS,,,unverified
+minia.edu.eg,eg-minia,EG,Minia University,جامعة المنيا,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+miuegypt.edu.eg,eg-miu,EG,Misr International University,جامعة مصر الدولية,all,unknown,,,,,,,listed
+mnu.edu.eg,eg-mnu,EG,Menoufia National University,جامعة المنوفية الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+modern-academy.edu.eg,eg-ma,EG,Modern Academy,الأكاديمية الحديثة,all,unknown,,,,,,,listed
+msa.edu.eg,eg-msa,EG,October University for Modern Sciences and Arts,جامعة أكتوبر للعلوم الحديثة والآداب,all,unknown,,,,,,,listed
+msa.eun.eg,eg-msa,EG,October University for Modern Sciences and Arts,جامعة أكتوبر للعلوم الحديثة والآداب,all,unknown,,,,,,,listed
+mtc.edu.eg,eg-mtc,EG,Military Technical College,الكلية الفنية العسكرية,all,unknown,,,,,,,listed
+mti.edu.eg,eg-mti,EG,Modern University for Technology and Information,الجامعة الحديثة للتكنولوجيا والمعلومات,all,unknown,,,,,,,listed
+muc.edu.eg,eg-muc,EG,May University in Cairo,جامعة مايو,all,unknown,,,,domain itself not checked in DNS,,,unverified
+must.edu.eg,eg-must,EG,Misr University for Science and Technology,جامعة مصر للعلوم والتكنولوجيا,all,unknown,,,,,,,listed
+nctu.edu.eg,eg-nctu,EG,New Cairo Technological University,جامعة القاهرة الجديدة التكنولوجية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ngu.edu.eg,eg-ngu,EG,Newgiza University,جامعة الجيزة الجديدة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ninu.edu.eg,eg-ninu,EG,New Ismailia National University,جامعة الإسماعيلية الجديدة الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+nmu.edu.eg,eg-nmu,EG,New Mansoura University,جامعة المنصورة الجديدة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+nu.edu.eg,eg-nu,EG,Nile University,جامعة النيل الأهلية,all,unknown,,,,,,,listed
+nub.edu.eg,eg-nub,EG,Nahda University,جامعة النهضة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+nvu.edu.eg,eg-nvu,EG,New Valley University,جامعة الوادي الجديد,all,unknown,,,,domain itself not checked in DNS,,,unverified
+o6u.edu.eg,eg-o6u,EG,October 6 University,جامعة 6 أكتوبر,all,unknown,,,,,,,listed
+oi.edu.eg,eg-oust,EG,Obour Institutes,معاهد العبور,all,unknown,,,,domain itself not checked in DNS,,,unverified
+pg.cu.edu.eg,eg-cu,EG,Cairo University,جامعة القاهرة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+psu.edu.eg,eg-psu,EG,Port Said University,جامعة بورسعيد,all,unknown,,,,,,,listed
+pua.edu.eg,eg-pua,EG,Pharos University in Alexandria,جامعة فاروس,all,unknown,,,,,,,listed
+rst.edu.eg,eg-ryada,EG,Al Ryada University for Science and Technology,جامعة الريادة للعلوم والتكنولوجيا,all,unknown,,,,domain itself not checked in DNS,,,unverified
+sadatacademy.edu.eg,eg-sadat,EG,Sadat Academy for Management Sciences,أكاديمية السادات للعلوم الإدارية,all,unknown,,,,,,,listed
+sgu.edu.eg,eg-sgu,EG,Al Salheya Al Gadida University,جامعة الصالحية الجديدة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+sha.edu.eg,eg-shorouk,EG,El Shorouk Academy,أكاديمية الشروق,all,unknown,,,,domain itself not checked in DNS,,,unverified
+shams.edu.eg,eg-asu,EG,Ain Shams University,جامعة عين شمس,all,unknown,,,,,,,listed
+sohag-univ.edu.eg,eg-sohag,EG,Sohag University,جامعة سوهاج,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+sohag.edu.eg,eg-sohag,EG,Sohag University,جامعة سوهاج,all,unknown,,,,,,,listed
+sphinx.edu.eg,eg-sphinx,EG,Sphinx University,جامعة سفنكس,all,unknown,,,,domain itself not checked in DNS,,,unverified
+std.mans.edu.eg,eg-mans,EG,Mansoura University,جامعة المنصورة,student,unknown,,,,domain itself not checked in DNS,,,unverified
+student.aast.edu,eg-aast,EG,"Arab Academy for Science, Technology and Maritime Transport",الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري,student,unknown,,,,domain itself not checked in DNS,,,unverified
+student.giu-uni.de,eg-giu,EG,German International University,الجامعة الألمانية الدولية,student,unknown,,,,domain itself not checked in DNS,,,unverified
+student.guc.edu.eg,eg-guc,EG,German University in Cairo,الجامعة الألمانية بالقاهرة,student,unknown,,,,domain itself not checked in DNS,,,unverified
+su.edu.eg,eg-su,EG,Sinai University,جامعة سيناء,all,unknown,,,,,,,listed
+sue.edu.eg,eg-sue,EG,Al Salam University,جامعة السلام,all,unknown,,,,domain itself not checked in DNS,,,unverified
+suez.edu.eg,eg-suez,EG,Suez Canal University,جامعة قناة السويس,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+suezuni.edu.eg,eg-suezuniv,EG,Suez University,جامعة السويس,all,unknown,,,,,,,listed
+suezuniv.edu.eg,eg-suezuniv,EG,Suez University,جامعة السويس,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked; domain itself not checked in DNS,https://edu365.mohesr.gov.eg/,2026-12-24,unverified
+svnu.edu.eg,eg-svnu,EG,South Valley National University,جامعة جنوب الوادي الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+svu.edu.eg,eg-svu,EG,South Valley University,جامعة جنوب الوادي,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+tanta.edu.eg,eg-tanta,EG,Tanta University,جامعة طنطا,all,microsoft,,,low,Listed on the ministry Microsoft 365 portal for Egyptian universities; domain and tenant not checked,https://edu365.mohesr.gov.eg/,2026-12-24,listed
+tkh.edu.eg,eg-tkh,EG,The Knowledge Hub Universities,مؤسسة المعرفة الدولية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ufe.edu.eg,eg-ufe,EG,French University in Egypt,الجامعة الفرنسية في مصر,all,unknown,,,,,,,listed
+uofcanada.edu.eg,eg-uofcanada,EG,Universities of Canada in Egypt,مؤسسة الجامعات الكندية في مصر,all,unknown,,,,domain itself not checked in DNS,,,unverified
+usc.edu.eg,eg-usc,EG,University of Sadat City,جامعة مدينة السادات,all,unknown,,,,domain itself not checked in DNS,,,unverified
+usenghor-francophonie.org,eg-senghor,EG,Senghor University,جامعة سنجور,all,unknown,,,,,,,listed
+usenghor.org,eg-senghor,EG,Senghor University,جامعة سنجور,all,unknown,,,,domain itself not checked in DNS,,,unverified
+zewailcity.edu.eg,eg-zewail,EG,Zewail City of Science and Technology,مدينة زويل للعلوم والتكنولوجيا,all,unknown,,,,domain itself not checked in DNS,,,unverified
+znu.edu.eg,eg-znu,EG,Zagazig National University,جامعة الزقازيق الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+zu.edu.eg,eg-zu,EG,Zagazig University,جامعة الزقازيق,all,unknown,,,,,,,listed
+aabu.edu.jo,jo-aabu,JO,Al al-Bayt University,جامعة آل البيت,all,microsoft,acf629da-951b-4fd2-81dc-9d427b929d96,microsoft,high,MX aabu-edu-jo.mail.protection.outlook.com; OpenID configuration issuer and jwks_uri both carry this tenant id,https://login.microsoftonline.com/aabu.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+aau.edu.jo,jo-aau,JO,Amman Arab University,جامعة عمان العربية,all,microsoft,,microsoft,medium,MX aau-edu-jo.mail.protection.outlook.com; tenant id not read,https://dns.google/resolve?name=aau.edu.jo&type=MX,2026-12-24,live
+ahu.edu.jo,jo-ahu,JO,Al-Hussein Bin Talal University,جامعة الحسين بن طلال,all,microsoft,ed539209-a321-4074-9bf4-3bdc5acfdb89,,medium,OpenID configuration issuer and jwks_uri both carry this tenant id,https://login.microsoftonline.com/ahu.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+ammanu.edu.jo,jo-ammanu,JO,Al-Ahliyya Amman University,جامعة عمان الأهلية,all,microsoft,e96760a7-6806-4c82-8e51-827aa456796d,,medium,OpenID configuration issuer and jwks_uri both carry this tenant id,https://login.microsoftonline.com/ammanu.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+amsu.edu.jo,jo-amsu,JO,Aqaba Medical Sciences University,جامعة العقبة للعلوم الطبية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+anu.edu.jo,jo-anu,JO,Ajloun National University,جامعة عجلون الوطنية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+aou.edu.jo,jo-aou,JO,Arab Open University - Jordan,الجامعة العربية المفتوحة - الأردن,all,unknown,,,,,,,listed
+asu.edu.jo,jo-asu,JO,Applied Science Private University,جامعة العلوم التطبيقية الخاصة,all,microsoft,a6bdeb1e-7724-4165-b796-640034f507ba,,medium,OpenID configuration issuer and jwks_uri both carry this tenant id,https://login.microsoftonline.com/asu.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+aum.edu.jo,jo-aum,JO,American University of Madaba,الجامعة الأمريكية في مادبا,all,unknown,,,,domain itself not checked in DNS,,,unverified
+aut.edu.jo,jo-aut,JO,Aqaba University of Technology,جامعة العقبة للتكنولوجيا,all,unknown,,,,domain itself not checked in DNS,,,unverified
+bau.edu.jo,jo-bau,JO,Al-Balqa Applied University,جامعة البلقاء التطبيقية,all,microsoft,c7142531-dd68-4a6f-b036-039ec52d6bd1,microsoft,high,MX bau-edu-jo.mail.protection.outlook.com; OpenID configuration issuer and jwks_uri both carry this tenant id,https://login.microsoftonline.com/bau.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+gju.edu.jo,jo-gju,JO,German Jordanian University,الجامعة الألمانية الأردنية,all,microsoft,,,low,University page: Office 365 for all faculty and students; account domain not stated; live lookup blocked on this machine,https://www.gju.edu.jo/node/8891,2026-12-24,listed
+htu.edu.jo,jo-htu,JO,Al Hussein Technical University,جامعة الحسين التقنية,all,unknown,,,,live lookup blocked on this machine,,,listed
+hu.edu.jo,jo-hu,JO,Hashemite University,الجامعة الهاشمية,all,microsoft,c9b96a62-cff2-46ec-adf2-ed1f4e3b6ce9,google,high,"MX aspmx.l.google.com; OpenID configuration issuer and jwks_uri both carry this tenant id; getuserrealm: Managed; mail is on Google, sign-in is Microsoft (in production)",https://login.microsoftonline.com/hu.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+inu.edu.jo,jo-inu,JO,Irbid National University,جامعة إربد الأهلية,all,unknown,,,,,,,listed
+isums.edu.jo,jo-isu,JO,Ibn Sina University for Medical Sciences,جامعة ابن سينا للعلوم الطبية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+iu.edu.jo,jo-iu,JO,Isra University,جامعة الإسراء,all,unknown,,,,,,,listed
+jadara.edu.jo,jo-jadara,JO,Jadara University,جامعة جدارا,all,unknown,,,,,,,listed
+jam.edu.jo,jo-jam,JO,Jordan Academy of Music,الأكاديمية الأردنية للموسيقى,all,unknown,,,,domain itself not checked in DNS,,,unverified
+jpu.edu.jo,jo-jpu,JO,Jerash University,جامعة جرش,all,unknown,,,,,,,listed
+ju.edu.jo,jo-ju,JO,University of Jordan,الجامعة الأردنية,all,microsoft,05405dba-373c-4e20-a30e-3e6fcf507cfe,,medium,OpenID configuration issuer and jwks_uri both carry this tenant id,https://login.microsoftonline.com/ju.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+just.edu.jo,jo-just,JO,Jordan University of Science and Technology,جامعة العلوم والتكنولوجيا الأردنية,all,microsoft,13e5772d-fae9-4291-8e92-3ee771b9ec38,microsoft,high,MX just-edu-jo.mail.protection.outlook.com; OpenID configuration issuer and jwks_uri both carry this tenant id,https://login.microsoftonline.com/just.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+ltuc.com,jo-ltuc,JO,Luminus Technical University College,كلية لومينوس الجامعية التقنية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+meu.edu.jo,jo-meu,JO,Middle East University,جامعة الشرق الأوسط,all,unknown,,,,,,,listed
+mutah.edu.jo,jo-mutah,JO,Mutah University,جامعة مؤتة,all,unknown,,,,live lookup blocked on this machine,,,listed
+philadelphia.edu.jo,jo-philadelphia,JO,Philadelphia University,جامعة فيلادلفيا,all,unknown,,,,,,,listed
+psut.edu.jo,jo-psut,JO,Princess Sumaya University for Technology,جامعة الأميرة سمية للتكنولوجيا,all,unknown,,,,live lookup blocked on this machine,,,listed
+ses.yu.edu.jo,jo-yu,JO,Yarmouk University,جامعة اليرموك,student,unknown,,,,domain itself not checked in DNS,,,unverified
+st.aabu.edu.jo,jo-aabu,JO,Al al-Bayt University,جامعة آل البيت,student,unknown,,,,domain itself not checked in DNS,,,unverified
+st.ahu.edu.jo,jo-ahu,JO,Al-Hussein Bin Talal University,جامعة الحسين بن طلال,student,unknown,,,,domain itself not checked in DNS,,,unverified
+std-zuj.edu.jo,jo-zuj,JO,Al-Zaytoonah University of Jordan,جامعة الزيتونة الأردنية,student,unknown,,,,domain itself not checked in DNS,,,unverified
+std.bau.edu.jo,jo-bau,JO,Al-Balqa Applied University,جامعة البلقاء التطبيقية,student,unknown,,,,domain itself not checked in DNS,,,unverified
+std.hu.edu.jo,jo-hu,JO,Hashemite University,الجامعة الهاشمية,student,microsoft,5cb6ce2a-2f85-4834-8578-a9a8caac5d6f,microsoft,high,MX std-hu-edu-jo.mail.protection.outlook.com; OpenID configuration issuer and jwks_uri both carry this tenant id,https://login.microsoftonline.com/std.hu.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+std.psut.edu.jo,jo-psut,JO,Princess Sumaya University for Technology,جامعة الأميرة سمية للتكنولوجيا,student,unknown,,,,domain itself not checked in DNS,,,unverified
+stu.ttu.edu.jo,jo-ttu,JO,Tafila Technical University,جامعة الطفيلة التقنية,student,unknown,,,,domain itself not checked in DNS,,,unverified
+ttu.edu.jo,jo-ttu,JO,Tafila Technical University,جامعة الطفيلة التقنية,all,microsoft,c2629635-7a0c-40fb-819f-6e214e187a71,,medium,OpenID configuration issuer and jwks_uri both carry this tenant id,https://login.microsoftonline.com/ttu.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+uop.edu.jo,jo-uop,JO,University of Petra,جامعة البترا,all,microsoft,97e5760c-fa12-4aae-b4e4-31b43f04e79d,,medium,OpenID configuration issuer and jwks_uri both carry this tenant id,https://login.microsoftonline.com/uop.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+wise.edu.jo,jo-wise,JO,World Islamic Sciences and Education University,جامعة العلوم الإسلامية العالمية,all,unknown,,,,,,,listed
+yu.edu.jo,jo-yu,JO,Yarmouk University,جامعة اليرموك,all,microsoft,4bf7cbc0-71a9-4cae-9625-6dc374768c3e,,medium,OpenID configuration issuer and jwks_uri both carry this tenant id,https://login.microsoftonline.com/yu.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+zpu.edu.jo,jo-zu,JO,Zarqa University,جامعة الزرقاء,all,unknown,,,,,,,listed
+zu.edu.jo,jo-zu,JO,Zarqa University,جامعة الزرقاء,all,unknown,,,,,,,listed
+zuj.edu.jo,jo-zuj,JO,Al-Zaytoonah University of Jordan,جامعة الزيتونة الأردنية,all,microsoft,8f37fac6-3111-4f3d-ae72-d46205992edc,,medium,OpenID configuration issuer and jwks_uri both carry this tenant id,https://login.microsoftonline.com/zuj.edu.jo/v2.0/.well-known/openid-configuration,2026-12-24,live
+alasala.edu.sa,sa-alasala,SA,Al Asala Colleges,كليات الأصالة,all,unknown,,,,domain itself not checked in DNS,,,unverified
+alfaisal.edu,sa-alfaisal,SA,Alfaisal University,جامعة الفيصل,all,unknown,,,,,,,listed
+amc.edu.sa,sa-amc,SA,Al-Rayan Colleges,كليات الريان الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+arabeast.edu.sa,sa-arabeast,SA,Arab East Colleges,كليات الشرق العربي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+arabou.edu.sa,sa-aou,SA,Arab Open University - Saudi Arabia,الجامعة العربية المفتوحة - السعودية,all,unknown,,,,,,,listed
+bmc.edu.sa,sa-bmc,SA,Batterjee Medical College,كلية البترجي الطبية,all,unknown,,,,,,,listed
+bpc.edu.sa,sa-bpc,SA,Buraydah Colleges,كليات بريدة الأهلية,all,unknown,,,,,,,listed
+bu.edu.sa,sa-bu,SA,Al-Baha University,جامعة الباحة,all,unknown,,,,,,,listed
+dah.edu.sa,sa-dah,SA,Dar Al-Hekma University,جامعة دار الحكمة,all,unknown,,,,,,,listed
+dau.edu.sa,sa-dau,SA,Dar Al Uloom University,جامعة دار العلوم,all,unknown,,,,,,,listed
+effat.edu.sa,sa-effat,SA,Effat University,جامعة عفت,all,unknown,,,,domain itself not checked in DNS,,,unverified
+effatuniversity.edu.sa,sa-effat,SA,Effat University,جامعة عفت,all,unknown,,,,,,,listed
+fbsu.edu.sa,sa-fbsu,SA,Fahad Bin Sultan University,جامعة فهد بن سلطان,all,unknown,,,,,,,listed
+fcms.edu.sa,sa-fcms,SA,Fakeeh College for Medical Sciences,كلية فقيه للعلوم الطبية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+iau.edu.sa,sa-iau,SA,Imam Abdulrahman Bin Faisal University,جامعة الإمام عبدالرحمن بن فيصل,all,unknown,,,,,,,listed
+ibnrushd.edu.sa,sa-ibnrushd,SA,Ibn Rushd College for Management Sciences,كلية ابن رشد للعلوم الإدارية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ibnsina.edu.sa,sa-ibnsina,SA,Ibn Sina National College for Medical Studies,كلية ابن سينا الأهلية للعلوم الطبية,all,unknown,,,,,,,listed
+imamu.edu.sa,sa-imamu,SA,Imam Mohammad Ibn Saud Islamic University,جامعة الإمام محمد بن سعود الإسلامية,all,unknown,,,,,,,listed
+inaya.edu.sa,sa-inaya,SA,Inaya Medical Colleges,كليات العناية الطبية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+iu.edu.sa,sa-iu,SA,Islamic University of Madinah,الجامعة الإسلامية بالمدينة المنورة,all,unknown,,,,,,,listed
+jazanu.edu.sa,sa-jazanu,SA,Jazan University,جامعة جازان,all,unknown,,,,,,,listed
+jicollege.edu.sa,sa-jic,SA,Jeddah International College,كلية جدة العالمية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ju.edu.sa,sa-ju,SA,Jouf University,جامعة الجوف,all,microsoft,,,medium,University guide signs username@ju.edu.sa in to Microsoft Outlook at portal.microsoft.com,https://ju.edu.sa/en/guide-accessing-microsoft-outlook-browser-first-time-your-university-account,2026-12-24,listed
+kau.edu.sa,sa-kau,SA,King Abdulaziz University,جامعة الملك عبدالعزيز,all,unknown,,,,,,,listed
+kaust.edu.sa,sa-kaust,SA,King Abdullah University of Science and Technology,جامعة الملك عبدالله للعلوم والتقنية,all,unknown,,,,,,,listed
+kfu.edu.sa,sa-kfu,SA,King Faisal University,جامعة الملك فيصل,all,unknown,,,,,,,listed
+kfupm.edu.sa,sa-kfupm,SA,King Fahd University of Petroleum and Minerals,جامعة الملك فهد للبترول والمعادن,all,unknown,,,,,,,listed
+kku.edu.sa,sa-kku,SA,King Khalid University,جامعة الملك خالد,all,microsoft,,,low,University service page: Office 365 for students and staff with the university account; domain not stated,https://www.kku.edu.sa/en/services-guide/105990,2026-12-24,listed
+ksau-hs.edu.sa,sa-ksauhs,SA,King Saud bin Abdulaziz University for Health Sciences,جامعة الملك سعود بن عبدالعزيز للعلوم الصحية,all,unknown,,,,,,,listed
+ksu.edu.sa,sa-ksu,SA,King Saud University,جامعة الملك سعود,all,unknown,,,,,,,listed
+machs.edu.sa,sa-machs,SA,Mohammed Al-Mana College for Medical Sciences,كلية محمد المانع للعلوم الطبية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+mbsc.edu.sa,sa-mbsc,SA,Prince Mohammed Bin Salman College of Business and Entrepreneurship,كلية الأمير محمد بن سلمان للإدارة وريادة الأعمال,all,unknown,,,,domain itself not checked in DNS,,,unverified
+mu.edu.sa,sa-mu,SA,Majmaah University,جامعة المجمعة,all,unknown,,,,,,,listed
+nbu.edu.sa,sa-nbu,SA,Northern Border University,جامعة الحدود الشمالية,all,unknown,,,,,,,listed
+nu.edu.sa,sa-nu,SA,Najran University,جامعة نجران,all,unknown,,,,,,,listed
+oc.edu.sa,sa-oc,SA,Onaizah Colleges,كليات عنيزة الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+pmu.edu.sa,sa-pmu,SA,Prince Mohammad Bin Fahd University,جامعة الأمير محمد بن فهد,all,unknown,,,,,,,listed
+pnu.edu.sa,sa-pnu,SA,Princess Nourah bint Abdulrahman University,جامعة الأميرة نورة بنت عبدالرحمن,all,unknown,,,,,,,listed
+psau.edu.sa,sa-psau,SA,Prince Sattam bin Abdulaziz University,جامعة الأمير سطام بن عبدالعزيز,all,unknown,,,,,,,listed
+psu.edu.sa,sa-psu,SA,Prince Sultan University,جامعة الأمير سلطان,all,unknown,,,,,,,listed
+qu.edu.sa,sa-qu,SA,Qassim University,جامعة القصيم,all,unknown,,,,,,,listed
+rcjy.edu.sa,sa-rcjy,SA,Royal Commission colleges (Jubail and Yanbu),كليات الهيئة الملكية بالجبيل وينبع,all,unknown,,,,,,,listed
+riyadh.edu.sa,sa-reu,SA,Riyadh Elm University,جامعة رياض العلم,all,unknown,,,,,,,listed
+s.mu.edu.sa,sa-mu,SA,Majmaah University,جامعة المجمعة,student,unknown,,,,domain itself not checked in DNS,,,unverified
+saadcollege.com,sa-saad,SA,Saad College of Nursing and Allied Health Sciences,كلية سعد للتمريض والعلوم الصحية,all,unknown,,,,,,,listed
+seu.edu.sa,sa-seu,SA,Saudi Electronic University,الجامعة السعودية الإلكترونية,all,unknown,,,,,,,listed
+sm.imamu.edu.sa,sa-imamu,SA,Imam Mohammad Ibn Saud Islamic University,جامعة الإمام محمد بن سعود الإسلامية,student,unknown,,,,domain itself not checked in DNS,,,unverified
+sr.edu.sa,sa-sru,SA,Sulaiman Al Rajhi University,جامعة سليمان الراجحي,all,unknown,,,,domain itself not checked in DNS,,,unverified
+st.uqu.edu.sa,sa-uqu,SA,Umm Al-Qura University,جامعة أم القرى,student,unknown,,,,domain itself not checked in DNS,,,unverified
+std.psau.edu.sa,sa-psau,SA,Prince Sattam bin Abdulaziz University,جامعة الأمير سطام بن عبدالعزيز,student,unknown,,,,domain itself not checked in DNS,,,unverified
+std.su.edu.sa,sa-su,SA,Shaqra University,جامعة شقراء,student,unknown,,,,domain itself not checked in DNS,,,unverified
+stu.bu.edu.sa,sa-bu,SA,Al-Baha University,جامعة الباحة,student,unknown,,,,domain itself not checked in DNS,,,unverified
+stu.iu.edu.sa,sa-iu,SA,Islamic University of Madinah,الجامعة الإسلامية بالمدينة المنورة,student,unknown,,,,domain itself not checked in DNS,,,unverified
+stu.jazanu.edu.sa,sa-jazanu,SA,Jazan University,جامعة جازان,student,unknown,,,,domain itself not checked in DNS,,,unverified
+stu.kau.edu.sa,sa-kau,SA,King Abdulaziz University,جامعة الملك عبدالعزيز,student,unknown,,,,domain itself not checked in DNS,,,unverified
+stu.ut.edu.sa,sa-ut,SA,University of Tabuk,جامعة تبوك,student,unknown,,,,domain itself not checked in DNS,,,unverified
+student.kfu.edu.sa,sa-kfu,SA,King Faisal University,جامعة الملك فيصل,student,unknown,,,,domain itself not checked in DNS,,,unverified
+student.ksu.edu.sa,sa-ksu,SA,King Saud University,جامعة الملك سعود,student,unknown,,,,domain itself not checked in DNS,,,unverified
+students.tu.edu.sa,sa-tu,SA,Taif University,جامعة الطائف,student,unknown,,,,domain itself not checked in DNS,,,unverified
+su.edu.sa,sa-su,SA,Shaqra University,جامعة شقراء,all,unknown,,,,,,,listed
+taibahu.edu.sa,sa-taibahu,SA,Taibah University,جامعة طيبة,all,unknown,,,,,,,listed
+tu.edu.sa,sa-tu,SA,Taif University,جامعة الطائف,all,unknown,,,,,,,listed
+tvtc.gov.sa,sa-tvtc,SA,Technical and Vocational Training Corporation colleges,المؤسسة العامة للتدريب التقني والمهني,all,unknown,,,,domain itself not checked in DNS,,,unverified
+ub.edu.sa,sa-ub,SA,University of Bisha,جامعة بيشة,all,unknown,,,,,,,listed
+ubt.edu.sa,sa-ubt,SA,University of Business and Technology,جامعة الأعمال والتكنولوجيا,all,unknown,,,,domain itself not checked in DNS,,,unverified
+uhb.edu.sa,sa-uhb,SA,University of Hafr Al Batin,جامعة حفر الباطن,all,unknown,,,,,,,listed
+uj.edu.sa,sa-uj,SA,University of Jeddah,جامعة جدة,all,unknown,,,,,,,listed
+um.edu.sa,sa-um,SA,AlMaarefa University,جامعة المعرفة,all,unknown,,,,,,,listed
+uoh.edu.sa,sa-uoh,SA,University of Ha'il,جامعة حائل,all,unknown,,,,,,,listed
+uom.edu.sa,sa-uom,SA,Mustaqbal University,جامعة المستقبل,all,unknown,,,,domain itself not checked in DNS,,,unverified
+upm.edu.sa,sa-upm,SA,University of Prince Mugrin,جامعة الأمير مقرن بن عبدالعزيز,all,unknown,,,,domain itself not checked in DNS,,,unverified
+uqu.edu.sa,sa-uqu,SA,Umm Al-Qura University,جامعة أم القرى,all,unknown,,,,,,,listed
+ut.edu.sa,sa-ut,SA,University of Tabuk,جامعة تبوك,all,unknown,,,,,,,listed
+vision.edu.sa,sa-vision,SA,Vision Colleges,كليات الرؤية الأهلية,all,unknown,,,,domain itself not checked in DNS,,,unverified
+yu.edu.sa,sa-yu,SA,Al Yamamah University,جامعة اليمامة,all,unknown,,,,,,,listed
