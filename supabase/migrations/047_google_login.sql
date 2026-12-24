@@ -155,6 +155,10 @@ end $f$;
 
 do $m$
 begin
+  -- Production and the repository carry this function with different comment lines, so the comments
+  -- are dropped first and the edit below matches on code alone.
+  execute regexp_replace(pg_get_functiondef('public.nz_login_external(text,jsonb,text,text)'::regprocedure),
+                         E'\n[ \t]*--[^\n]*', '', 'g');
   -- Microsoft sign-in keeps its own resolution and hands over to the shared part. The body goes
   -- first: the variables it used can only be dropped once nothing reads them.
   perform pg_temp.nz_edit('public.nz_login_external(text,jsonb,text,text)',
@@ -162,7 +166,6 @@ begin
   select * into a from nazaha.accounts where institution_id = i.id and lower(email) = v_email limit 1;
   if found then
     if a.deleted_at is not null and i.ms_auto_enroll and a.role = 'student' then
-      -- Self-deleted account signing in again: reactivate it.
       update nazaha.accounts set deleted_at = null, active = true, updated_at = now() where id = a.id;
     elsif a.deleted_at is not null or not a.active then
       raise exception 'NZ_NOT_ENROLLED' using errcode = '28000';
@@ -171,12 +174,10 @@ begin
   end if;
 
   if not i.ms_auto_enroll then raise exception 'NZ_NOT_ENROLLED' using errcode = '28000'; end if;
-  -- Student heuristic: numeric local part, or a std./student./students. domain.
   if not (v_local ~ '^\d{4,12}$' or v_domain like 'std.%' or v_domain like 'student.%' or v_domain like 'students.%') then
     raise exception 'NZ_STAFF_NOT_ADDED' using errcode = '28000';
   end if;
 
-  -- Link to an imported roster row by student number instead of creating a duplicate.
   if v_local ~ '^\d{4,12}$' and (v_domain like 'std.%' or v_domain like 'student.%' or v_domain like 'students.%') then
     v_num := v_local;
     select * into a from nazaha.accounts where institution_id = i.id and university_number = v_num;
