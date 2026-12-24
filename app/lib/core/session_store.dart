@@ -4,7 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class Account {
   final String id;
-  final String role; // student | proctor | admin | dean
+  final String role; // student, proctor, admin or dean
   final String fullName;
   final String? number;
   final String? faculty;
@@ -81,14 +81,23 @@ class SessionStore {
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
   );
 
+  static const _token = 'nz_token';
+  static const _device = 'nz_device';
+  static const _qrSecret = 'nz_secret';
+  static const _account = 'nz_account';
+  static const _ownerToken = 'nz_owner_token';
+  // Raise the version to ask every phone for its permissions again.
+  static const _permissionsDone = 'nz_perms_done_v3';
+  static const _quietAlerts = 'nz_quiet_alerts';
+
   SessionData? current;
 
   Future<SessionData?> load() async {
     try {
-      final token = await _storage.read(key: 'nz_token');
-      final dev = await _storage.read(key: 'nz_device');
-      final sec = await _storage.read(key: 'nz_secret');
-      final acc = await _storage.read(key: 'nz_account');
+      final token = await _storage.read(key: _token);
+      final dev = await _storage.read(key: _device);
+      final sec = await _storage.read(key: _qrSecret);
+      final acc = await _storage.read(key: _account);
       if (token == null || dev == null || sec == null || acc == null) return null;
       current = SessionData(
         token: token,
@@ -109,36 +118,35 @@ class SessionStore {
       qrSecret: (j['device'] as Map)['qr_secret'] as String,
       account: Account.fromLogin(j),
     );
-    await _storage.write(key: 'nz_token', value: s.token);
-    await _storage.write(key: 'nz_device', value: s.deviceId);
-    await _storage.write(key: 'nz_secret', value: s.qrSecret);
-    await _storage.write(key: 'nz_account', value: jsonEncode(s.account.toJson()));
-    if (j['owner_token'] is String) await _storage.write(key: 'nz_owner_token', value: j['owner_token'] as String);
+    await _storage.write(key: _token, value: s.token);
+    await _storage.write(key: _device, value: s.deviceId);
+    await _storage.write(key: _qrSecret, value: s.qrSecret);
+    await _storage.write(key: _account, value: jsonEncode(s.account.toJson()));
+    if (j['owner_token'] is String) await _storage.write(key: _ownerToken, value: j['owner_token'] as String);
     current = s;
     return s;
   }
 
   /// Issued alongside a Microsoft sign-in when the account is a platform owner.
-  Future<String?> get ownerToken => _storage.read(key: 'nz_owner_token');
-  Future<void> clearOwner() => _storage.delete(key: 'nz_owner_token');
+  Future<String?> get ownerToken => _storage.read(key: _ownerToken);
+  Future<void> clearOwner() => _storage.delete(key: _ownerToken);
 
   Future<void> clear() async {
-    for (final k in ['nz_token', 'nz_device', 'nz_secret', 'nz_account', 'nz_owner_token']) {
+    for (final k in [_token, _device, _qrSecret, _account, _ownerToken]) {
       await _storage.delete(key: k);
     }
     // Last: the screen being left still reads it.
     current = null;
   }
 
-  // Raise the version in the key to ask every phone again.
-  Future<bool> get permissionsDone async => (await _storage.read(key: 'nz_perms_done_v3')) == '1';
-  Future<void> setPermissionsDone() => _storage.write(key: 'nz_perms_done_v3', value: '1');
+  Future<bool> get permissionsDone async => (await _storage.read(key: _permissionsDone)) == '1';
+  Future<void> setPermissionsDone() => _storage.write(key: _permissionsDone, value: '1');
 
   /// The proctor's choice to be alerted by vibration only, so the hall stays quiet.
   bool quietAlerts = false;
-  Future<void> loadQuietAlerts() async => quietAlerts = (await _storage.read(key: 'nz_quiet_alerts')) == '1';
+  Future<void> loadQuietAlerts() async => quietAlerts = (await _storage.read(key: _quietAlerts)) == '1';
   Future<void> setQuietAlerts(bool v) {
     quietAlerts = v;
-    return _storage.write(key: 'nz_quiet_alerts', value: v ? '1' : '0');
+    return _storage.write(key: _quietAlerts, value: v ? '1' : '0');
   }
 }
