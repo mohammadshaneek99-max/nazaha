@@ -15,7 +15,8 @@ begin
     tp := nazaha.issue_login(pr, '{}')->>'token';
     insert into nazaha.accounts(institution_id, role, university_number, full_name, faculty) values (i, 'student', '4301', 'طالب يحذف', 'هندسة') returning id into st;
     insert into nazaha.accounts(institution_id, role, university_number, full_name, faculty) values (i, 'student', '4302', 'طالب باقي', 'هندسة') returning id into s2;
-    r := nazaha.issue_login(st, '{"platform":"ios"}'); ts := r->>'token'; d1 := (r->'device'->>'id')::uuid;
+    r := nazaha.issue_login(st, '{"platform":"ios","model":"iPhone 15"}'); ts := r->>'token'; d1 := (r->'device'->>'id')::uuid;
+    insert into nazaha.medical_exceptions(account_id, note, created_by) values (st, 'ملاحظة طبية', ad);
 
     -- An exam with a violation on the record, then the student deletes the account.
     s := (public.nz_session_open(tp, null, 'مادة', 'قاعة', 60)->>'id')::uuid;
@@ -26,6 +27,9 @@ begin
     perform public.nz_session_end(tp, s);
     perform public.nz_delete_account(ts);
     if (select deleted_at from nazaha.accounts where id = st) is null then raise exception 'not deleted'; end if;
+    -- What the privacy policy promises is gone; the name, the number and the record are not.
+    if exists (select 1 from nazaha.medical_exceptions where account_id = st) then raise exception 'medical note kept'; end if;
+    if exists (select 1 from nazaha.devices where account_id = st and model is not null) then raise exception 'phone model kept'; end if;
 
     -- Students list: still there, marked, and found by search; the other student is not marked.
     r := public.nz_admin_list(ta, 'students', '4301');
