@@ -418,6 +418,7 @@ void main() {
     await t.tap(find.text('ابحث'));
     await t.pump(const Duration(seconds: 1));
     await t.tap(find.text('جواله معطّل'));
+    await t.pump();
     await t.pump(const Duration(seconds: 1));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/14_no_device.png'));
     await t.pumpWidget(const SizedBox());
@@ -432,6 +433,7 @@ void main() {
         body: Builder(builder: (context) => TextButton(onPressed: () => open(context), child: const Text('open'))),
       )));
       await t.tap(find.text('open'));
+      await t.pump();
       await t.pump(const Duration(seconds: 1));
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('../screenshots/$name.png'));
       await t.pumpWidget(const SizedBox());
