@@ -76,7 +76,7 @@ for f in supabase/tests/*.sql; do psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 
 ## Release
 
 Order: database migrations, Edge Function, web pages, then the app. GitHub Actions builds the app; the workflows are
-listed in [ARCHITECTURE.md](ARCHITECTURE.md#build-and-release). Everything that reaches a phone is started by hand.
+listed in [ARCHITECTURE.md](ARCHITECTURE.md#build-and-release). A push to `main` that touches `app/` uploads a TestFlight build; everything else is started by hand.
 
 ## Status
 
