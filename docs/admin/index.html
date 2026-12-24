@@ -1294,10 +1294,73 @@ function ownerAddAdmin(id){
 }
 
 // ===================== Billing & payments =====================
-const money = (n, c) => (Number(n)||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ' + (c || 'JOD');
+// Amounts arrive from the server as formatted text; this page never does arithmetic on money.
+const money = (amount, currency) => `${amount} ${currency}`;
 const BILL_ST = {due:['مستحقة','amber'], submitted:['بانتظار التأكيد','navy'], paid:['مدفوعة','green'], void:['ملغاة','']};
+const BILL_MODEL = {per_active:'لكل طالب محسوب', flat:'مبلغ ثابت'};
+const BILL_PERIOD = {month:'شهر', semester:'فصل دراسي'};
+const BILL_COUNTED = 'الطالب المحسوب: طالب تسجّل جواله بامتحان واحد على الأقل بدأ فعلاً خلال الفترة، وبينحسب مرة واحدة مهما قدّم امتحانات. ما بينحسب: طالب «بلا جهاز»، امتحان ما بدأ، امتحان بوضع الاختبار الأمني، وامتحان مستثنى من الفوترة.';
+const BILL_FLAT = 'المبلغ الثابت بيغطي فترة فوترة كاملة (شهر أو فصل) وما بينقسم على الأيام. الفترة اللي فيها امتحان محسوب واحد على الأقل بتنحسب كاملة، والفترة اللي ما فيها ولا امتحان محسوب ما بتتفوتر.';
+Object.assign(ERR, {
+  NZ_BAD_PRICE:'المبلغ مش صحيح. اكتب رقم موجب بدون رموز، مثل 0.500', NZ_BAD_CURRENCY:'اختار العملة من القائمة',
+  NZ_BAD_PERIOD:'هاي مش فترة فوترة للجامعة: شهر كامل أو فصل معرّف بتواريخه', NZ_PERIOD_OPEN:'الفترة لسا ما خلصت. الفاتورة بتصدر بعد آخر يوم فيها',
+  NZ_PERIOD_OVERLAP:'التواريخ بتتداخل مع فصل ثاني', NZ_NO_PRICE:'حدد سعر الجامعة أول من «التسعير والفترة»',
+  NZ_NOTHING_TO_BILL:'ما في طلاب محسوبين بهاي الفترة', NZ_REASON_REQUIRED:'اكتب السبب',
+  NZ_INVOICE_STATE:'حالة الفاتورة تغيّرت. حدّث الصفحة', NZ_CANNOT_VOID:'الفاتورة مدفوعة. تراجع عن تأكيد الدفع أول، وبعدها ألغيها',
+  NZ_BAD_DATE:'اكتب تاريخ الاستلام، وما بصير يكون بالمستقبل', NZ_TEST_MODE_SESSION:'امتحان بوضع الاختبار الأمني ما بينحسب',
+  NZ_DEMO_NOT_BILLED:'الجامعة التجريبية ما بتتفوتر',
+});
+let bill = null, billInv = new Map();
 
 function billing(){ ownerToken ? ownerBilling() : adminBilling(); }
+
+const billPeriodText = p => /^\d{4}-\d{2}$/.test(p.label) ? `شهر ${p.label}` : `${p.label} (${p.from} — ${p.to})`;
+const billPeriodHtml = p => /^\d{4}-\d{2}$/.test(p.label) ? `شهر <span class="num">${p.label}</span>`
+  : `${esc(p.label)} <span class="num">${p.from} — ${p.to}</span>`;
+const billInvPeriod = v => ({label: v.period_label || '', from: v.period_from, to: v.period_to});
+const billTotals = (totals, key) => totals.length ? totals.map(t => `<b class="num">${money(t[key], t.currency)}</b>`).join('') : '<b class="num">0</b>';
+function billNotes(v){
+  const line = t => `<div class="muted" style="font-size:12px;white-space:normal">${t}</div>`;
+  if (v.status === 'submitted') return line(`حوالة: <span class="num">${esc(v.submit_ref)}</span>${v.submit_note ? ' · ' + esc(v.submit_note) : ''}`);
+  if (v.status === 'due' && v.reject_note) return line(`الحوالة السابقة ما انقبلت: ${esc(v.reject_note)}`);
+  if (v.status === 'paid') return line(`انستلم <span class="num">${money(v.received_amount, v.currency)}</span> بتاريخ <span class="num">${v.received_on}</span>${v.paid_note ? ' · ' + esc(v.paid_note) : ''}`);
+  if (v.status === 'void') return line(`سبب الإلغاء: ${esc(v.void_reason)}`);
+  return '';
+}
+function billForm(title, body, saveLabel, onSave){
+  const d = $('#dlg'), b = $('#dlgBody');
+  b.innerHTML = `<h3>${esc(title)}</h3>${body}<div class="err" id="bErr"></div>
+    <div class="actions"><button class="btn" id="bSave">${saveLabel}</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
+  $('#bSave').onclick = async ev => { ev.preventDefault();
+    try { await onSave(); d.close(); } catch(e) { $('#bErr').textContent = errMsg(e); } };
+  d.showModal();
+}
+function billReason(title, text, saveLabel, run){
+  billForm(title, `<p class="muted" style="margin:0">${text}</p><label for="bWhy">السبب</label><textarea id="bWhy" rows="2" maxlength="300"></textarea>`,
+    saveLabel, () => run($('#bWhy').value));
+}
+
+function printInvoice(id){
+  const v = billInv.get(id), [status] = BILL_ST[v.status], flat = v.model === 'flat';
+  $('#print').innerHTML = `<div class="rec">
+    <div class="inst">نظام «نزاهة» لنزاهة الامتحانات</div>
+    <h1>${v.status === 'void' ? 'فاتورة ملغاة' : 'فاتورة'}</h1>
+    <div class="no">رقم الفاتورة <span class="num">${esc(v.number)}</span> · تاريخ الإصدار ${fmtFull(v.issued_at)}</div>
+    <table class="meta"><tr><td>الجهة</td><td colspan="3">${esc(v.institution)}</td></tr>
+    <tr><td>الفترة</td><td>${/^\d{4}-\d{2}$/.test(v.period_label) ? 'شهر' : esc(v.period_label)}</td><td>من — إلى</td><td class="num">${v.period_from} — ${v.period_to}</td></tr>
+    <tr><td>طريقة الحساب</td><td>${BILL_MODEL[v.model]}</td><td>الحالة</td><td>${status}</td></tr></table>
+    <h2>تفاصيل المبلغ</h2>
+    <table><thead><tr><th>البيان</th><th>عدد الطلاب المحسوبين</th><th>${flat ? 'المبلغ الثابت للفترة' : 'سعر الطالب'}</th><th>الإجمالي</th></tr></thead><tbody>
+    <tr><td>اشتراك نظام «نزاهة» عن الفترة</td><td class="num">${v.basis_count}</td><td class="num">${money(flat ? v.amount : v.unit_price, v.currency)}</td><td class="num"><b>${money(v.amount, v.currency)}</b></td></tr></tbody></table>
+    ${v.status === 'paid' ? `<h2>الدفع</h2><table class="meta"><tr><td>المبلغ المستلم</td><td class="num">${money(v.received_amount, v.currency)}</td><td>تاريخ الاستلام</td><td class="num">${v.received_on}</td></tr>
+      <tr><td>مرجع الحوالة</td><td colspan="3" class="num">${esc(v.paid_ref || '—')}</td></tr></table>` : ''}
+    ${v.status === 'void' ? `<h2>الإلغاء</h2><table class="meta"><tr><td>السبب</td><td>${esc(v.void_reason)}</td><td>التاريخ</td><td>${fmtFull(v.voided_at)}</td></tr></table>` : ''}
+    <div class="foot">الطالب المحسوب هو من سُجّل هاتفه في امتحان واحد على الأقل بدأ فعلاً خلال الفترة، ويُحسب مرة واحدة مهما تعددت امتحاناته. لا يُحسب طالب «بلا جهاز» ولا امتحان لم يبدأ ولا امتحان تجريبي.${flat ? '' : ' الإجمالي = عدد الطلاب × سعر الطالب، مقرّباً إلى أصغر وحدة في العملة.'}</div>
+  </div>`;
+  document.title = `فاتورة ${v.number}`;
+  window.print();
+  document.title = 'نزاهة — لوحة الجامعة';
+}
 
 // University admin: own invoices and how to pay.
 async function adminBilling(){
@@ -1305,130 +1368,194 @@ async function adminBilling(){
   try {
     const r = await api('nz_admin_invoices');
     const inv = r.invoices || [];
-    const pay = r.bank ? `<div class="kpi" style="text-align:start;margin:14px 0">
-        <div class="muted" style="font-size:12px;margin-bottom:4px">طريقة الدفع</div>
+    billInv = new Map(inv.map(x => [x.id, x]));
+    const due = r.totals.filter(t => t.has_due);
+    const pay = r.bank && due.length ? `<div class="card"><h2>طريقة الدفع</h2>
         <div style="white-space:pre-wrap">${esc(r.bank)}</div>
-        <div class="muted" style="font-size:12px;margin-top:8px">بعد التحويل اضغط «دفعت» جنب الفاتورة وحط رقم الحوالة، وصاحب النظام بيأكّدها.</div></div>` : '';
-    const rows = inv.map(v => { const [t,c] = BILL_ST[v.status];
-      return `<tr>
-        <td class="num">${v.period_from} — ${v.period_to}</td>
-        <td class="num">${v.basis_count}</td>
-        <td class="num"><b>${money(v.amount, v.currency)}</b></td>
-        <td><span class="chip ${c}">${t}</span></td>
-        <td>${v.status==='due' && r.can_pay ? `<button class="btn sm" onclick='submitPay(${esc(JSON.stringify({id:v.id, amount:money(v.amount, v.currency)}))})'>دفعت</button>`
-          : v.status==='submitted' ? `<span class="muted">حوالة: <span class="num">${esc(v.submit_ref||'—')}</span></span>`
-          : v.status==='paid' ? `<span class="muted">${fmtTime(v.paid_at)}</span>` : ''}</td></tr>`; }).join('');
+        <div class="muted" style="font-size:12px;margin-top:8px">بعد التحويل اضغط «بلّغ عن حوالة» جنب الفاتورة واكتب رقم الحوالة، وصاحب النظام بيأكد استلامها.</div></div>` : '';
+    const rows = inv.map(x => { const [t,c] = BILL_ST[x.status];
+      return `<tr><td class="num">${esc(x.number)}</td>
+        <td>${billPeriodHtml(billInvPeriod(x))}</td>
+        <td class="num">${x.basis_count}</td>
+        <td class="num"><b>${money(x.amount, x.currency)}</b></td>
+        <td><span class="chip ${c}">${t}</span>${billNotes(x)}</td>
+        <td>${x.status === 'due' ? `<button class="btn sm" onclick="submitPay('${x.id}')">بلّغ عن حوالة</button> ` : ''}<button class="btn ghost sm" onclick="printInvoice('${x.id}')">طباعة</button></td></tr>`; }).join('');
     paint(v, header('الفواتير والدفعات', 'اشتراك جامعتك بنزاهة') + `
-      <div class="kpi primary" style="text-align:start;margin-bottom:6px">
-        <div class="muted" style="font-size:13px">المبلغ المستحق عليك</div>
-        <b class="num" style="font-size:34px">${money(r.due_total, r.currency)}</b></div>
-      ${Number(r.due_total) > 0 ? pay : ''}
-      ${inv.length ? `<table><thead><tr><th>الفترة</th><th>طلاب</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
-        : '<div class="empty">ما في فواتير بعد.</div>'}`);
+      <div class="kpi primary" style="text-align:start;margin-bottom:14px">
+        <span>المبلغ المستحق</span>${billTotals(due, 'due')}</div>
+      ${pay}
+      <div class="card"><h2>كيف بينحسب الاشتراك</h2>
+        <dl class="kv"><dt>السعر</dt><dd>${r.model === 'flat' ? `مبلغ ثابت <span class="num">${money(r.price_text, r.currency)}</span>` : `<span class="num">${money(r.price_text, r.currency)}</span> لكل طالب محسوب`} · كل ${BILL_PERIOD[r.period]}</dd>
+        <dt>الفترة الحالية</dt><dd>${r.current ? `${billPeriodHtml(r.current)} · <b class="num">${r.current.students}</b> طالب محسوب لليوم` : 'ما في فصل معرّف بيشمل اليوم'}</dd></dl>
+        <div class="muted" style="font-size:12px;margin-top:10px">${BILL_COUNTED}${r.model === 'flat' ? ' ' + BILL_FLAT : ''}</div></div>
+      ${inv.length ? `<table><thead><tr><th>رقم الفاتورة</th><th>الفترة</th><th>طلاب</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+        : '<div class="empty">ما في فواتير لهلأ.</div>'}`);
   } catch(e){ paint(v, header('الفواتير والدفعات') + `<div class="empty">${errMsg(e)}</div>`); }
 }
 
-function submitPay({id, amount}){
-  const d = $('#dlg'), b = $('#dlgBody');
-  b.innerHTML = `<h3>تأكيد الدفع</h3><p class="muted" style="margin:0">المبلغ <span class="num">${esc(amount)}</span>. حط رقم الحوالة ليتأكد صاحب النظام.</p>
-    <label>رقم الحوالة / المرجع</label><input id="pRef" dir="ltr" placeholder="رقم إيصال البنك">
-    <label>ملاحظة (اختياري)</label><input id="pNote" placeholder="تاريخ التحويل أو أي تفصيل">
-    <div class="err" id="pErr"></div>
-    <div class="actions"><button class="btn" id="pSave">أرسلت الحوالة</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
-  $('#pSave').onclick = async ev => { ev.preventDefault();
-    if (!$('#pRef').value.trim()) { $('#pErr').textContent = 'اكتب رقم الحوالة'; return; }
-    try { await api('nz_admin_submit_payment', {p_invoice:id, p_ref:$('#pRef').value, p_note:$('#pNote').value});
-      d.close(); toast('تم الإرسال، بانتظار تأكيد صاحب النظام'); adminBilling(); }
-    catch(e){ $('#pErr').textContent = errMsg(e); } };
-  d.showModal();
+function submitPay(id){
+  const v = billInv.get(id);
+  billForm('تبليغ عن حوالة', `<p class="muted" style="margin:0">فاتورة <span class="num">${esc(v.number)}</span> بمبلغ <span class="num">${money(v.amount, v.currency)}</span>. اكتب رقم الحوالة ليتأكد صاحب النظام من وصولها.</p>
+    <label for="pRef">رقم الحوالة / المرجع</label><input id="pRef" dir="ltr" maxlength="80" placeholder="رقم إيصال البنك">
+    <label for="pNote">ملاحظة (اختياري)</label><input id="pNote" maxlength="300" placeholder="تاريخ التحويل أو أي تفصيل">`, 'أرسل التبليغ', async () => {
+      if (!$('#pRef').value.trim()) throw new Error('NZ_BAD_INPUT');
+      await api('nz_admin_submit_payment', {p_invoice:id, p_ref:$('#pRef').value, p_note:$('#pNote').value});
+      toast('وصل التبليغ. بانتظار تأكيد صاحب النظام'); adminBilling(); });
 }
 
-// Owner: pricing, invoices and confirmations across all universities.
+// Owner: pricing, periods, invoices and confirmations across all universities.
 async function ownerBilling(){
   const v = enter();
   try {
-    const r = await orpc('nz_owner_billing');
-    const insts = r.institutions || [], inv = r.invoices || [];
-    const dueAll = insts.reduce((a,i)=>a+Number(i.due_total||0),0);
-    const paidAll = insts.reduce((a,i)=>a+Number(i.paid_total||0),0);
-    const pending = inv.filter(v=>v.status==='submitted').length;
-    const priceTxt = i => i.model==='flat' ? `مبلغ ثابت ${money(i.flat,i.currency)}` : `${money(i.rate,i.currency)} لكل طالب فعّال`;
-    const instCards = insts.map(i => `<div class="kpi" style="text-align:start;margin-bottom:12px">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <b style="font-size:16px">${esc(i.name)}</b><span class="muted">${priceTxt(i)}</span>
-          <span class="muted" style="margin-inline-start:auto">مستحق ${money(i.due_total,i.currency)} · محصّل ${money(i.paid_total,i.currency)}</span></div>
-        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-          <button class="btn ghost sm" onclick='billPrice(${esc(JSON.stringify({id:i.id,name:i.name,model:i.model,rate:i.rate,flat:i.flat,currency:i.currency,bank:i.bank||""}))})'>التسعير</button>
-          <button class="btn sm" onclick='billIssue("${i.id}",${esc(JSON.stringify(i.name))})'>إصدار فاتورة</button></div></div>`).join('');
-    const rows = inv.map(v => { const [t,c] = BILL_ST[v.status];
-      return `<tr><td>${esc(v.institution)}</td><td class="num">${v.period_from} — ${v.period_to}</td><td class="num">${v.basis_count}</td>
-        <td class="num"><b>${money(v.amount,v.currency)}</b></td><td><span class="chip ${c}">${t}</span>${v.submit_ref?`<div class="muted" style="font-size:11px">حوالة: <span class="num">${esc(v.submit_ref)}</span>${v.submit_note?` · ${esc(v.submit_note)}`:''}</div>`:''}</td>
-        <td>${v.status!=='paid' && v.status!=='void' ? `<button class="btn sm" onclick="billConfirm('${v.id}')">تأكيد الدفع</button> <button class="btn ghost sm" onclick="billVoid('${v.id}')">إلغاء</button>`
-          : v.status==='paid' ? `<span class="muted">${fmtTime(v.paid_at)}</span>` : ''}</td></tr>`; }).join('');
+    const r = bill = await orpc('nz_owner_billing');
+    billInv = new Map(r.invoices.map(x => [x.id, x]));
+    const pending = r.invoices.filter(x => x.status === 'submitted').length;
+    const cards = r.institutions.map(i => {
+      const price = i.model === 'flat' ? `مبلغ ثابت <span class="num">${money(i.price_text, i.currency)}</span>` : `<span class="num">${money(i.price_text, i.currency)}</span> لكل طالب محسوب`;
+      const totals = i.totals.map(t => `مستحق <span class="num">${money(t.due, t.currency)}</span> · محصّل <span class="num">${money(t.received, t.currency)}</span>`).join('<br>');
+      return `<div class="card">
+        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+          <b style="font-size:16px">${esc(i.name)}</b><span class="muted">${price} · كل ${BILL_PERIOD[i.period]}</span>
+          <span class="muted" style="margin-inline-start:auto;text-align:end">${totals}</span></div>
+        ${i.security_test ? '<div style="margin-top:8px"><span class="chip red">وضع الاختبار الأمني شغّال: الامتحانات هلأ ما بتنحسب بالفوترة</span></div>' : ''}
+        <div style="margin-top:8px">${i.current ? `الفترة الحالية ${billPeriodHtml(i.current)}: <b class="num">${i.current.students}</b> طالب محسوب لليوم`
+          : '<span class="muted">ما في فصل معرّف بيشمل اليوم. ضيف الفصل وتواريخه من «الفصول».</span>'}</div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn sm" onclick="billIssue('${i.id}')" ${i.open.length ? '' : 'disabled title="ما في فترة منتهية فيها طلاب محسوبين وبدون فاتورة"'}>إصدار فاتورة</button>
+          <button class="btn ghost sm" onclick="billPrice('${i.id}')">التسعير والفترة</button>
+          ${i.period === 'semester' ? `<button class="btn ghost sm" onclick="billPeriods('${i.id}')">الفصول</button>` : ''}
+          <button class="btn ghost sm" onclick="billSessions('${i.id}')">امتحانات الفترة</button></div></div>`; }).join('');
+    const act = (x, label, fn, cls = 'ghost') => `<button class="btn ${cls} sm" onclick="${fn}('${x.id}')">${label}</button>`;
+    const rows = r.invoices.map(x => { const [t,c] = BILL_ST[x.status];
+      return `<tr><td class="num">${esc(x.number)}</td><td>${esc(x.institution)}</td><td>${billPeriodHtml(billInvPeriod(x))}</td><td class="num">${x.basis_count}</td>
+        <td class="num"><b>${money(x.amount, x.currency)}</b></td><td><span class="chip ${c}">${t}</span>${billNotes(x)}</td>
+        <td>${x.status === 'due' || x.status === 'submitted' ? act(x, 'تأكيد الاستلام', 'billConfirm', '') : ''}
+          ${x.status === 'submitted' ? act(x, 'رفض الحوالة', 'billReject') : ''}
+          ${x.status === 'paid' ? act(x, 'تراجع عن التأكيد', 'billUnconfirm') : ''}
+          ${x.status === 'due' || x.status === 'submitted' ? act(x, 'إلغاء الفاتورة', 'billVoid') : ''}
+          ${act(x, 'طباعة', 'printInvoice')}</td></tr>`; }).join('');
     paint(v, header('الفوترة والدفعات', 'اشتراكات الجامعات بنزاهة') + `
-      <div class="kpis four"><div class="kpi primary"><b class="num">${money(dueAll,'JOD')}</b><span>مستحق على الجامعات</span></div>
-        <div class="kpi"><b class="num">${money(paidAll,'JOD')}</b><span>محصّل</span></div>
-        <div class="kpi"><b>${insts.length}</b><span>جامعة</span></div>
-        <div class="kpi"><b>${pending}</b><span>بانتظار تأكيدك</span></div></div>
-      <h2 class="sec">الجامعات والتسعير</h2>${instCards || '<div class="empty">ما في جامعات.</div>'}
-      <h2 class="sec">كل الفواتير</h2>
-      ${inv.length ? `<table><thead><tr><th>الجامعة</th><th>الفترة</th><th>طلاب</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">ما أصدرت فواتير بعد.</div>'}`);
+      <div class="kpis"><div class="kpi primary">${billTotals(r.totals, 'due')}<span>مستحق على الجامعات</span></div>
+        <div class="kpi">${billTotals(r.totals, 'received')}<span>محصّل</span></div>
+        <div class="kpi"><b class="num">${pending}</b><span>حوالة بانتظار تأكيدك</span></div></div>
+      <div class="muted" style="font-size:13px;margin-bottom:8px">${BILL_COUNTED}</div>
+      <h2 class="sec">الجامعات</h2>${cards || '<div class="empty">ما في جامعات.</div>'}
+      <h2 class="sec">الفواتير</h2>
+      ${r.invoices.length ? `<table><thead><tr><th>رقم الفاتورة</th><th>الجامعة</th><th>الفترة</th><th>طلاب</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">ما صدرت فواتير لهلأ.</div>'}`);
   } catch(e){ paint(v, header('الفوترة والدفعات') + `<div class="empty">${errMsg(e)}</div>`); }
 }
+const billInst = id => bill.institutions.find(i => i.id === id);
 
-function billPrice(i){
-  const d = $('#dlg'), b = $('#dlgBody');
-  b.innerHTML = `<h3>تسعير ${esc(i.name)}</h3>
-    <label>طريقة الحساب</label><select id="bModel"><option value="per_active" ${i.model!=='flat'?'selected':''}>لكل طالب فعّال</option><option value="flat" ${i.model==='flat'?'selected':''}>مبلغ ثابت للفاتورة</option></select>
-    <div id="bRateW" class="${i.model==='flat'?'hidden':''}"><label>السعر لكل طالب</label><input id="bRate" type="number" step="0.001" dir="ltr" value="${i.rate||0}"></div>
-    <div id="bFlatW" class="${i.model==='flat'?'':'hidden'}"><label>المبلغ الثابت</label><input id="bFlat" type="number" step="0.01" dir="ltr" value="${i.flat||0}"></div>
-    <label>العملة</label><input id="bCur" dir="ltr" value="${esc(i.currency||'JOD')}" style="max-width:120px">
-    <label>تفاصيل التحويل (بتظهر للجامعة)</label><textarea id="bBank" rows="3" placeholder="اسم البنك، اسم الحساب، IBAN">${esc(i.bank||'')}</textarea>
-    <div class="err" id="bErr"></div>
-    <div class="actions"><button class="btn" id="bSave">حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
-  $('#bModel').onchange = () => { const f = $('#bModel').value==='flat'; $('#bRateW').classList.toggle('hidden',f); $('#bFlatW').classList.toggle('hidden',!f); };
-  $('#bSave').onclick = async ev => { ev.preventDefault();
-    try { await orpc('nz_owner_set_billing', {p_institution:i.id, p_model:$('#bModel').value,
-      p_rate:Number($('#bRate').value||0), p_flat:Number($('#bFlat').value||0), p_currency:$('#bCur').value, p_bank:$('#bBank').value});
-      d.close(); toast('تم حفظ التسعير'); ownerBilling(); }
-    catch(e){ $('#bErr').textContent = errMsg(e); } };
-  d.showModal();
+function billPrice(id){
+  const i = billInst(id);
+  billForm(`تسعير ${i.name}`, `
+    <label for="bModel">طريقة الحساب</label><select id="bModel">${Object.entries(BILL_MODEL).map(([k,l]) => `<option value="${k}" ${i.model===k?'selected':''}>${l}</option>`).join('')}</select>
+    <label for="bPeriod">فترة الفوترة</label><select id="bPeriod"><option value="semester" ${i.period==='semester'?'selected':''}>فصل دراسي، بتواريخ بتحددها</option><option value="month" ${i.period==='month'?'selected':''}>شهر تقويمي</option></select>
+    <label for="bPrice" id="bPriceL"></label><input id="bPrice" dir="ltr" inputmode="decimal" autocomplete="off" value="${esc(i.price)}">
+    <label for="bCur">العملة</label><select id="bCur">${bill.currencies.map(c => `<option value="${c.code}" ${i.currency===c.code?'selected':''}>${c.code}</option>`).join('')}</select>
+    <p class="muted" id="bRule" style="font-size:12px;margin:8px 0 0"></p>
+    <label for="bBank">تفاصيل التحويل (بتظهر للجامعة)</label><textarea id="bBank" rows="3" maxlength="600" placeholder="اسم البنك، اسم الحساب، IBAN">${esc(i.bank || '')}</textarea>`, 'حفظ', async () => {
+      await orpc('nz_owner_set_billing', {p_institution:id, p_model:$('#bModel').value, p_price:$('#bPrice').value, p_currency:$('#bCur').value, p_period:$('#bPeriod').value, p_bank:$('#bBank').value});
+      toast('انحفظ التسعير. الفواتير الصادرة ما بتتغير'); ownerBilling(); });
+  const rule = () => { const flat = $('#bModel').value === 'flat', dec = bill.currencies.find(c => c.code === $('#bCur').value).decimals;
+    $('#bPriceL').textContent = flat ? 'المبلغ الثابت للفترة' : 'سعر الطالب بالفترة';
+    $('#bRule').textContent = flat ? BILL_FLAT : `الإجمالي = عدد الطلاب المحسوبين × السعر، وبيتقرّب لأقرب ${dec === 3 ? 'فلس (3 خانات)' : 'جزء من مئة (خانتين)'}.`; };
+  $('#bModel').onchange = $('#bCur').onchange = rule; rule();
 }
 
-function billIssue(id, name){
-  // Last calendar month, so that monthly invoices never overlap.
-  const [y, m] = today().split('-').map(Number);
-  const from = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0,10), to = new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0,10);
-  const d = $('#dlg'), b = $('#dlgBody');
-  b.innerHTML = `<h3>إصدار فاتورة — ${esc(name)}</h3><p class="muted" style="margin:0">المبلغ بيتحسب حسب تسعير الجامعة وعدد الطلاب اللي قدّموا امتحان بالفترة.</p>
-    <label>من</label><input id="iFrom" type="date" dir="ltr" value="${from}">
-    <label>إلى</label><input id="iTo" type="date" dir="ltr" value="${to}">
-    <div class="err" id="iErr"></div>
-    <div class="actions"><button class="btn" id="iSave">إصدار</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
-  $('#iSave').onclick = async ev => { ev.preventDefault();
-    try { const res = await orpc('nz_owner_issue_invoice', {p_institution:id, p_from:$('#iFrom').value, p_to:$('#iTo').value});
-      d.close(); toast(`صدرت فاتورة ${money(res.amount,res.currency)} (${res.basis_count} طالب)`); ownerBilling(); }
-    catch(e){ $('#iErr').textContent = errMsg(e); } };
-  d.showModal();
+function billPeriods(id){
+  const i = billInst(id);
+  const rows = i.periods.map(p => `<tr><td>${esc(p.label)}</td><td class="num">${p.from} — ${p.to}</td>
+    <td>${p.invoiced ? '<span class="muted">عليه فاتورة</span>' : `<button class="btn ghost sm" type="button" onclick="billPeriodDelete('${p.id}')">حذف</button>`}</td></tr>`).join('');
+  billForm(`فصول ${i.name}`, `<p class="muted" style="margin:0 0 10px">الفاتورة بتصدر عن فصل كامل بعد آخر يوم فيه. الفصول ما بتتداخل.</p>
+    ${rows ? `<table><tbody>${rows}</tbody></table>` : '<div class="muted">ما في فصول لهلأ.</div>'}
+    <label for="sLabel">اسم الفصل</label><input id="sLabel" maxlength="80" placeholder="الفصل الأول 2026/2027">
+    <label for="sFrom">أول يوم</label><input id="sFrom" type="date" dir="ltr">
+    <label for="sTo">آخر يوم</label><input id="sTo" type="date" dir="ltr">`, 'إضافة الفصل', async () => {
+      await orpc('nz_owner_add_period', {p_institution:id, p_label:$('#sLabel').value, p_from:$('#sFrom').value || null, p_to:$('#sTo').value || null});
+      toast('انضاف الفصل'); ownerBilling(); });
+}
+async function billPeriodDelete(id){
+  try { await orpc('nz_owner_delete_period', {p_period:id}); $('#dlg').close(); toast('انحذف الفصل'); ownerBilling(); }
+  catch(e) { $('#bErr').textContent = errMsg(e); }
+}
+
+// Preview first: the button issues only what the owner has just been shown.
+function billIssue(id){
+  const i = billInst(id);
+  const period = () => i.open[$('#iPeriod').value];
+  billForm(`إصدار فاتورة: ${i.name}`, `<label for="iPeriod">الفترة</label>
+    <select id="iPeriod">${i.open.map((p,n) => `<option value="${n}">${esc(billPeriodText(p))}</option>`).join('')}</select>
+    <div id="iPreview" style="margin-top:14px"></div>`, 'إصدار الفاتورة', async () => {
+      const res = await orpc('nz_owner_issue_invoice', {p_institution:id, p_from:period().from, p_to:period().to});
+      toast(`صدرت الفاتورة ${res.number}`); ownerBilling(); });
+  const preview = async () => {
+    $('#bSave').disabled = true; $('#bErr').textContent = ''; $('#iPreview').innerHTML = '';
+    try {
+      const q = await orpc('nz_owner_preview_invoice', {p_institution:id, p_from:period().from, p_to:period().to});
+      $('#iPreview').innerHTML = `<dl class="kv"><dt>الفترة</dt><dd class="num">${q.period_from} — ${q.period_to}</dd>
+        <dt>طلاب محسوبين</dt><dd>${q.basis_count}</dd>
+        <dt>${q.model === 'flat' ? 'المبلغ الثابت للفترة' : 'سعر الطالب'}</dt><dd>${money(q.model === 'flat' ? q.amount : q.unit_price, q.currency)}</dd>
+        <dt>الإجمالي</dt><dd><b>${money(q.amount, q.currency)}</b></dd></dl>
+        <p class="muted" style="font-size:12px;margin:10px 0 0">امتحانات محسوبة: <span class="num">${q.sessions_billed}</span> · بوضع الاختبار الأمني: <span class="num">${q.sessions_test_mode}</span> · مستثناة: <span class="num">${q.sessions_excluded}</span>. بعد الإصدار الفاتورة بتظهر للجامعة مباشرة.</p>`;
+      $('#bSave').disabled = false;
+    } catch(e) { $('#bErr').textContent = errMsg(e); }
+  };
+  $('#iPeriod').onchange = preview; preview();
 }
 
 function billConfirm(id){
-  const d = $('#dlg'), b = $('#dlgBody');
-  b.innerHTML = `<h3>تأكيد استلام الدفع</h3><p class="muted" style="margin:0">بتأكد إنك استلمت المبلغ. هاد بيعلّم الفاتورة مدفوعة.</p>
-    <label>الطريقة</label><input id="cMethod" value="تحويل بنكي">
-    <label>رقم الحوالة / المرجع (اختياري)</label><input id="cRef" dir="ltr">
-    <div class="err" id="cErr"></div>
-    <div class="actions"><button class="btn" id="cSave">تأكيد الاستلام</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div>`;
-  $('#cSave').onclick = async ev => { ev.preventDefault();
-    try { await orpc('nz_owner_confirm_payment', {p_invoice:id, p_method:$('#cMethod').value, p_ref:$('#cRef').value});
-      d.close(); toast('تم تأكيد الدفع'); ownerBilling(); }
-    catch(e){ $('#cErr').textContent = errMsg(e); } };
-  d.showModal();
+  const v = billInv.get(id);
+  billForm('تأكيد استلام الدفع', `<p class="muted" style="margin:0">فاتورة <span class="num">${esc(v.number)}</span> بمبلغ <span class="num">${money(v.amount, v.currency)}</span>. سجّل اللي وصل الحساب فعلاً.</p>
+    <label for="cAmount">المبلغ المستلم (${v.currency})</label><input id="cAmount" dir="ltr" inputmode="decimal" autocomplete="off" value="${v.amount.replaceAll(',', '')}">
+    <label for="cDate">تاريخ الاستلام</label><input id="cDate" type="date" dir="ltr" value="${bill.today}" max="${bill.today}">
+    <label for="cRef">رقم الحوالة / المرجع</label><input id="cRef" dir="ltr" maxlength="80" value="${esc(v.submit_ref || '')}">
+    <label for="cNote">ملاحظة (مطلوبة إذا المبلغ المستلم غير مبلغ الفاتورة)</label><input id="cNote" maxlength="300" placeholder="مثلاً: رسوم البنك">`, 'تأكيد الاستلام', async () => {
+      await orpc('nz_owner_confirm_payment', {p_invoice:id, p_amount:$('#cAmount').value, p_received_on:$('#cDate').value || null, p_ref:$('#cRef').value, p_note:$('#cNote').value});
+      toast('تأكد الاستلام'); ownerBilling(); });
 }
-async function billVoid(id){
-  if (!confirm('إلغاء هاي الفاتورة؟')) return;
-  try { await orpc('nz_owner_void_invoice', {p_invoice:id}); toast('أُلغيت'); ownerBilling(); }
-  catch(e){ toast(errMsg(e)); }
+function billUnconfirm(id){
+  billReason('تراجع عن تأكيد الدفع', `الفاتورة <span class="num">${esc(billInv.get(id).number)}</span> بترجع غير مدفوعة، والتراجع بينكتب بالسجل مع السبب.`, 'تراجع عن التأكيد',
+    async why => { await orpc('nz_owner_unconfirm_payment', {p_invoice:id, p_reason:why}); toast('رجعت الفاتورة غير مدفوعة'); ownerBilling(); });
+}
+function billReject(id){
+  billReason('رفض الحوالة', `الفاتورة <span class="num">${esc(billInv.get(id).number)}</span> بترجع مستحقة، والجامعة بتشوف السبب وبتقدر تبلّغ من جديد.`, 'رفض الحوالة',
+    async why => { await orpc('nz_owner_reject_payment', {p_invoice:id, p_note:why}); toast('رجعت الفاتورة مستحقة'); ownerBilling(); });
+}
+function billVoid(id){
+  billReason('إلغاء الفاتورة', `الفاتورة <span class="num">${esc(billInv.get(id).number)}</span> بتضل ظاهرة للجامعة كملغاة مع السبب، والفترة بترجع متاحة لفاتورة جديدة.`, 'إلغاء الفاتورة',
+    async why => { await orpc('nz_owner_void_invoice', {p_invoice:id, p_reason:why}); toast('انلغت الفاتورة'); ownerBilling(); });
+}
+
+// Owner: the exams of one period and whether each is billed.
+async function billSessions(id, at = 0){
+  const i = billInst(id), v = enter();
+  const periods = [i.current, ...i.open, ...i.periods].filter(Boolean)
+    .filter((p, n, all) => all.findIndex(q => q.from === p.from && q.to === p.to) === n);
+  const back = `<button class="btn ghost" onclick="ownerBilling()">رجوع</button>`;
+  if (!periods.length) return paint(v, header(`امتحانات ${esc(i.name)}`, '', back) + '<div class="empty">ما في فترة فوترة معرّفة. ضيف فصل أول.</div>');
+  const p = periods[at];
+  try {
+    const list = await orpc('nz_owner_period_sessions', {p_institution:id, p_from:p.from, p_to:p.to});
+    const rows = list.map(s => `<tr><td>${esc(s.course_name || '—')}</td><td>${esc(s.hall_name || '—')}</td><td>${fmtTime(s.started_at)}</td>
+      <td class="num">${s.students}</td><td class="num">${s.no_device}</td>
+      <td>${s.unbilled === 'security_test' ? '<span class="chip red">وضع اختبار أمني: ما بينحسب</span>'
+        : s.unbilled ? `<span class="chip amber">مستثنى</span><div class="muted" style="font-size:12px;white-space:normal">${esc(s.note)}</div>` : '<span class="chip green">محسوب</span>'}</td>
+      <td>${s.invoiced ? '<span class="muted">ضمن فاتورة</span>' : s.unbilled === 'security_test' ? ''
+        : s.unbilled ? `<button class="btn ghost sm" onclick="billSessionSet('${id}',${at},'${s.id}',true)">رجّعه للفوترة</button>`
+        : `<button class="btn ghost sm" onclick="billSessionSet('${id}',${at},'${s.id}',false)">استثنِه من الفوترة</button>`}</td></tr>`).join('');
+    paint(v, header(`امتحانات ${esc(i.name)}`, 'الامتحانات اللي بدأت بالفترة، ومين منها داخل بالفوترة', back) + `
+      <div class="range"><div><label for="bsPeriod">الفترة</label><select id="bsPeriod" style="width:auto" onchange="billSessions('${id}', Number(this.value))">
+        ${periods.map((q,n) => `<option value="${n}" ${n===at?'selected':''}>${esc(billPeriodText(q))}</option>`).join('')}</select></div></div>
+      ${list.length ? `<table><thead><tr><th>المادة</th><th>القاعة</th><th>بدأ</th><th>طلاب بجوال</th><th>بلا جهاز</th><th>الفوترة</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+        : '<div class="empty">ما في امتحانات بدأت بهاي الفترة.</div>'}`);
+  } catch(e) { paint(v, header(`امتحانات ${esc(i.name)}`, '', back) + `<div class="empty">${errMsg(e)}</div>`); }
+}
+async function billSessionSet(id, at, session, billed){
+  const run = async why => { await orpc('nz_owner_set_session_billed', {p_session:session, p_billed:billed, p_note:why});
+    bill = await orpc('nz_owner_billing'); billSessions(id, at); };
+  if (!billed) return billReason('استثناء امتحان من الفوترة', 'طلاب هذا الامتحان ما بينحسبوا بسببه. الطالب اللي قدّم امتحان ثاني محسوب بالفترة بيضل محسوب.', 'استثنِه', run);
+  try { await run(null); } catch(e) { toast(errMsg(e)); }
 }
 
 // ===================== Record verification QR =====================
