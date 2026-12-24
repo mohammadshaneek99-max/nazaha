@@ -8,11 +8,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:nazaha/config.dart';
+import 'package:nazaha/core/api.dart';
 import 'package:nazaha/core/device_radar.dart';
 import 'package:nazaha/core/lock_bridge.dart';
 import 'package:nazaha/core/proctor_controller.dart';
 import 'package:nazaha/core/session_store.dart';
 import 'package:nazaha/core/student_controller.dart';
+import 'package:nazaha/ui/auth/email_code_step.dart';
 import 'package:nazaha/ui/auth/login_screen.dart';
 import 'package:nazaha/ui/proctor/hall_scan_screen.dart';
 import 'package:nazaha/ui/proctor/live_view.dart';
@@ -115,6 +117,26 @@ void main() {
     await _shot(t, const LoginScreen(), '1b_login_address');
     t.view.viewInsets = const FakeViewPadding(bottom: 1010);
     await _shot(t, const LoginScreen(), '1c_login_keyboard');
+  });
+
+  testWidgets('login by emailed code', (t) async {
+    Widget step({String? email}) => Scaffold(
+          backgroundColor: Colors.white,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: EmailCodeStep(
+                email: email,
+                request: (_) async {},
+                verify: (_, __) async => throw ApiError('NZ_BAD_EMAIL_CODE'),
+                onSignedIn: (_) async {},
+                onOtherWay: () {},
+              ),
+            ),
+          ),
+        );
+    await _shot(t, step(), '1d_login_code_address');
+    await _shot(t, step(email: '20210001@std.uni.edu.jo'), '1e_login_code');
   });
 
   testWidgets('student', (t) async {
