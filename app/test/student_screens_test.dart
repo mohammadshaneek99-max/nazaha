@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nazaha/core/ble.dart';
 import 'package:nazaha/core/lock_bridge.dart';
 import 'package:nazaha/core/session_store.dart';
 import 'package:nazaha/core/student_controller.dart';
@@ -10,6 +12,7 @@ import 'package:nazaha/ui/shared/visibility_screen.dart';
 import 'package:nazaha/ui/student/locked_screen.dart';
 import 'package:nazaha/ui/student/record_screen.dart';
 import 'package:nazaha/ui/student/student_home.dart';
+import 'package:nazaha/ui/student/student_permissions.dart';
 import 'package:nazaha/ui/student/student_words.dart';
 import 'package:nazaha/ui/theme.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -64,6 +67,8 @@ void main() {
       font.addFont(Future.value(ByteData.view(bytes.buffer)));
     }
     await font.load();
+    // The Bluetooth plugin has no implementation under test and fails once, in the background, when first touched.
+    runZonedGuarded(() => BleService.instance.radioOff, (_, __) {});
   });
 
   setUp(() {
@@ -187,6 +192,16 @@ void main() {
       await close(t);
     });
 
+    test('refused permissions are read from the system, granted ones are not listed', () async {
+      final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      expect(await StudentPermission.missing(), isEmpty);
+      m.setMockMethodCallHandler(_permissions, (call) async => PermissionStatus.denied.index);
+      expect(await StudentPermission.missing(), [StudentPermission.bluetooth, StudentPermission.notifications]);
+      m.setMockMethodCallHandler(
+          _permissions, (call) async => (call.arguments == Permission.notification.value ? PermissionStatus.granted : PermissionStatus.denied).index);
+      expect(await StudentPermission.missing(), [StudentPermission.bluetooth]);
+    });
+
     testWidgets('a refused permission is named, one notice each', (t) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_permissions, (call) async => PermissionStatus.denied.index);
@@ -295,7 +310,8 @@ void main() {
       await t.tap(find.textContaining('أظهر الرمز اليدوي'));
       await t.pump(const Duration(seconds: 1));
       // Six digits read one by one.
-      expect(find.bySemanticsLabel(RegExp(r'^\d( \d){5}$')), findsOneWidget);
+      final spoken = RegExp(r'^\d( \d){5}$');
+      expect(find.byWidgetPredicate((w) => w is Semantics && spoken.hasMatch(w.properties.label ?? '')), findsOneWidget);
       await close(t);
       handle.dispose();
     });
