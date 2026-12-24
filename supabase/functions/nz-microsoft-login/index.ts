@@ -2,6 +2,7 @@
 // The database checks that the tenant is registered and the email is on the institution's domain.
 
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
+import { checkReplay, sha256Hex } from "./token_checks.ts";
 
 const JWKS = createRemoteJWKSet(
   new URL("https://login.microsoftonline.com/common/discovery/v2.0/keys"),
@@ -29,7 +30,7 @@ Deno.serve(async (req) => {
   // jose skips the audience check when it is empty.
   if (!clientId) return json({ error: "NZ_MS_NOT_CONFIGURED" }, 503);
 
-  let body: { id_token?: string; device?: Record<string, unknown>; mode?: "app" | "panel" };
+  let body: { id_token?: string; nonce?: string; device?: Record<string, unknown>; mode?: "app" | "panel" };
   try {
     body = await req.json();
   } catch {
@@ -59,6 +60,12 @@ Deno.serve(async (req) => {
     // preferred_username is the sign-in name; the `email` claim is user-editable and not trusted.
     email = String(payload.preferred_username ?? payload.upn ?? "").trim().toLowerCase();
     if (!email.includes("@")) throw new Error("email");
+    // Old app builds send no nonce; NZ_MS_REQUIRE_NONCE=true once none of them are in use.
+    const verdict = await checkReplay(payload, body.nonce, {
+      now: Math.floor(Date.now() / 1000),
+      requireNonce: Deno.env.get("NZ_MS_REQUIRE_NONCE") === "true",
+    });
+    if (verdict !== "ok") throw new Error(verdict);
   } catch {
     return json({ error: "NZ_MS_TOKEN_INVALID" }, 401);
   }
@@ -77,6 +84,11 @@ Deno.serve(async (req) => {
     const err = res.ok ? null : (typeof data?.message === "string" && data.message.startsWith("NZ_") ? data.message : "NZ_LOGIN_FAILED");
     return { ok: res.ok, data, err };
   };
+  // Each token signs in once. Needs migration 042; without it sign-in is refused, not waved through.
+  const once = await rpc("nz_ms_token_once", { p_hash: await sha256Hex(body.id_token) });
+  if (!once.ok) return json({ error: "NZ_LOGIN_FAILED" }, 503);
+  if (once.data !== true) return json({ error: "NZ_MS_TOKEN_INVALID" }, 401);
+
   const owner = await rpc("nz_owner_issue", { p_email: email, p_platform: platform, p_tenant: tid, p_oid: oid });
   const ownerPart = owner.ok ? owner.data : null;
 

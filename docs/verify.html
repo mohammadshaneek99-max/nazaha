@@ -68,7 +68,6 @@ async function check(code){
       <dt>القاعة</dt><dd>${esc(d.hall_name || '—')}</dd>
       <dt>البداية</dt><dd>${when(d.started_at)}</dd>
       <dt>النهاية</dt><dd>${when(d.ended_at)}</dd>
-      <dt>المراقب</dt><dd>${esc(d.proctor || '—')}</dd>
       <dt>الطلاب</dt><dd class="num">${d.students}</dd>
       <dt>المخالفات</dt><dd class="num">${d.violations}</dd>
       <dt>الأعذار</dt><dd class="num">${d.excused}</dd>

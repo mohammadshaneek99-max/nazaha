@@ -16,22 +16,36 @@ class MsAuthError implements Exception {
   String toString() => '$code $message';
 }
 
+/// A one-time secret for a Microsoft sign-in. Microsoft is sent [claim] and puts it in the id_token;
+/// the server is sent [secret] and checks the two belong together, so a copied token is useless alone.
+class MsNonce {
+  MsNonce._(this.secret, this.claim);
+
+  factory MsNonce.create() {
+    final secret = MsAuth.randomText(32);
+    return MsNonce._(secret, base64UrlEncode(sha256.convert(ascii.encode(secret)).bytes).replaceAll('=', ''));
+  }
+
+  final String secret;
+  final String claim;
+}
+
 /// Microsoft sign-in on iOS without a wrapper library: ASWebAuthenticationSession
 /// returns the redirect and the code is exchanged for an id_token with PKCE.
 class MsAuth {
   static const _ch = MethodChannel('nazaha/lock');
 
-  static String _rand(int bytes) {
+  static String randomText(int bytes) {
     final r = Random.secure();
     return base64UrlEncode(List<int>.generate(bytes, (_) => r.nextInt(256))).replaceAll('=', '');
   }
 
   /// [onStep] reports each stage for diagnostics.
   /// [email], when it was typed, is passed on so the student does not type it twice; the server trusts only the token.
-  static Future<String> signIn({required String tenant, required String email, void Function(String step)? onStep}) async {
-    final verifier = _rand(48);
+  static Future<String> signIn({required String tenant, required String email, required MsNonce nonce, void Function(String step)? onStep}) async {
+    final verifier = randomText(48);
     final challenge = base64UrlEncode(sha256.convert(ascii.encode(verifier)).bytes).replaceAll('=', '');
-    final state = _rand(16);
+    final state = randomText(16);
     final authUrl = Uri.https('login.microsoftonline.com', '/$tenant/oauth2/v2.0/authorize', {
       'client_id': AppConfig.msClientId,
       'response_type': 'code',
@@ -39,6 +53,7 @@ class MsAuth {
       'response_mode': 'query',
       'scope': 'openid profile email',
       'state': state,
+      'nonce': nonce.claim,
       'code_challenge': challenge,
       'code_challenge_method': 'S256',
       // Without a typed address let the student pick: the phone may remember somebody else's account.

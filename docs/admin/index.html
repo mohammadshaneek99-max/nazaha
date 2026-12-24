@@ -883,9 +883,11 @@ $('#lMs').addEventListener('click', async () => {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
   const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-  sessionStorage.setItem('nz_ms_pkce', JSON.stringify({verifier, state}));
+  const nonce = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const nonceClaim = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)));
+  sessionStorage.setItem('nz_ms_pkce', JSON.stringify({verifier, state, nonce}));
   const q = new URLSearchParams({client_id:MS.client, response_type:'code', redirect_uri:msRedirect(), response_mode:'query',
-    scope:'openid profile email', state, code_challenge:challenge, code_challenge_method:'S256', prompt:'select_account'});
+    scope:'openid profile email', state, nonce:nonceClaim, code_challenge:challenge, code_challenge_method:'S256', prompt:'select_account'});
   location.assign(`https://login.microsoftonline.com/${MS.tenant}/oauth2/v2.0/authorize?${q}`);
 });
 async function msReturn(){
@@ -906,7 +908,7 @@ async function msReturn(){
     if (!tj.id_token) throw new Error('NZ_MS_FAILED');
     const fr = await fetch(`${CFG.url}/functions/v1/nz-microsoft-login`, {method:'POST',
       headers:{apikey:CFG.key,'Content-Type':'application/json'},
-      body:JSON.stringify({id_token:tj.id_token, mode:'panel', device:{platform:'web', model:navigator.userAgent.slice(0,100)}})});
+      body:JSON.stringify({id_token:tj.id_token, nonce:saved.nonce, mode:'panel', device:{platform:'web', model:navigator.userAgent.slice(0,100)}})});
     const r = await fr.json().catch(() => ({}));
     if (r.error) throw new Error(r.error);
     if (r.owner_token) { ownerToken = r.owner_token; sessionStorage.setItem('nz_owner_token', ownerToken); }

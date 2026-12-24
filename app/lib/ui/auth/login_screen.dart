@@ -212,8 +212,9 @@ class _LoginScreenState extends State<LoginScreen> {
     _log('ms_start', {'via': Platform.isIOS ? 'native' : 'appauth'});
     try {
       String? idToken;
+      final nonce = MsNonce.create();
       if (Platform.isIOS) {
-        idToken = await MsAuth.signIn(tenant: route.tenant, email: email, onStep: _log).timeout(const Duration(minutes: 5));
+        idToken = await MsAuth.signIn(tenant: route.tenant, email: email, nonce: nonce, onStep: _log).timeout(const Duration(minutes: 5));
       } else {
         final result = await const FlutterAppAuth().authorizeAndExchangeCode(
           AuthorizationTokenRequest(
@@ -221,6 +222,7 @@ class _LoginScreenState extends State<LoginScreen> {
             AppConfig.msRedirect,
             issuer: 'https://login.microsoftonline.com/${route.tenant}/v2.0',
             scopes: const ['openid', 'profile', 'email'],
+            nonce: nonce.claim,
             loginHint: email.isEmpty ? null : email,
             promptValues: email.isEmpty ? const ['select_account'] : null,
           ),
@@ -231,6 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _log('ms_token_ok');
       final res = await Api.instance.function('nz-microsoft-login', {
         'id_token': idToken,
+        'nonce': nonce.secret,
         'device': await deviceMeta(),
       });
       await _done(res);
