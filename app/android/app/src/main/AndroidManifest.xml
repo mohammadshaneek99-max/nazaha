@@ -29,6 +29,9 @@
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:supportsRtl="true">
+        <!-- Google Play requires every monitoring app to declare itself; "other" is the value for one
+             that is neither parental control nor enterprise management. -->
+        <meta-data android:name="isMonitoringTool" android:value="other" />
 
         <activity
             android:name=".MainActivity"

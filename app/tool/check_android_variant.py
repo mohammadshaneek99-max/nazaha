@@ -65,6 +65,9 @@ def main(variant):
     print("component bindings:", ", ".join(bindings) or "none")
 
     problems = []
+    declared = {e.get(ANDROID + "name"): e.get(ANDROID + "value") for e in app.iter("meta-data")}
+    if declared.get("isMonitoringTool") != "other":
+        problems.append("isMonitoringTool is not declared as other")
     if variant == "play":
         if target < MIN_TARGET_SDK:
             problems.append(f"targetSdk {target} is below {MIN_TARGET_SDK}")
