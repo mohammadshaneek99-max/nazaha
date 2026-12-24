@@ -2,13 +2,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../core/app_flow.dart';
 import '../../core/ble.dart';
+import '../../core/client_log.dart';
 import '../../core/lock_bridge.dart';
 import '../../core/qr_token.dart';
 import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
 import '../../core/student_controller.dart';
-import '../../main.dart';
 import '../shared/app_menu.dart';
 import '../shared/visibility_screen.dart';
 import '../theme.dart';
@@ -52,7 +53,10 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
       await SessionStore.instance.setPermissionsDone();
       await LockBridge.instance.request('bluetooth');
       await LockBridge.instance.request('notifications');
-    } catch (_) {}
+    } catch (e) {
+      // The scan must not wait for a prompt; the status line names a permission that is still missing.
+      ClientLog.once('student_first_run_prompt', e);
+    }
   }
 
   Future<void> _checkDevice() async {

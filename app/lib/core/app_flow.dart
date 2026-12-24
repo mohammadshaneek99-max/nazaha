@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+
+import 'event_queue.dart';
+import 'lock_bridge.dart';
+import 'session_store.dart';
+
+/// Where a session starts and ends. main.dart registers the screens, so a screen can send the
+/// user home or back to sign-in without importing the screens it leads to.
+final navKey = GlobalKey<NavigatorState>();
+
+Widget Function() _loginScreen = () => const SizedBox.shrink();
+Widget Function(SessionData) _homeScreen = (_) => const SizedBox.shrink();
+
+void registerScreens({required Widget Function() login, required Widget Function(SessionData) home}) {
+  _loginScreen = login;
+  _homeScreen = home;
+}
+
+Future<Widget> homeFor(SessionData s) async => _homeScreen(s);
+
+bool _signingOut = false;
+
+/// Also called when the session expires or the account signs in on another device.
+Future<void> signOutToLogin() async {
+  if (_signingOut) return;
+  _signingOut = true;
+  try {
+    final account = SessionStore.instance.current?.account.id;
+    await LockBridge.instance.stopLock();
+    // Native events carry no owner: queue them under this account before the next one signs in.
+    if (account != null) await EventQueue.instance.add(account, await LockBridge.instance.drainEvents());
+    await LockBridge.instance.clear();
+    await SessionStore.instance.clear();
+  } finally {
+    _signingOut = false;
+  }
+  navKey.currentState?.pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => _loginScreen()),
+    (_) => false,
+  );
+}

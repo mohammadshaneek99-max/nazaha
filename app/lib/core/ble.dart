@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_ble_peripheral/flutter_ble_peripheral.dart';
 import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
 
+import 'client_log.dart';
+
 /// Nazaha beacons are packed into a 128-bit service UUID because iOS does not
 /// allow apps to advertise manufacturer data.
 ///
@@ -232,6 +234,9 @@ class BleService {
     _advertising = null;
     try {
       if (await _peripheral.isAdvertising && _ble.status != BleStatus.poweredOff) await _peripheral.stop();
-    } catch (_) {}
+    } catch (e) {
+      // A broadcast left running after the exam would be a privacy fault, so this one is reported.
+      ClientLog.once('ble_stop_failed', e);
+    }
   }
 }

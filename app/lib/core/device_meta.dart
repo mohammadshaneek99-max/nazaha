@@ -19,6 +19,8 @@ Future<Map<String, dynamic>> deviceMeta() async {
       final i = await info.iosInfo;
       model = '${i.utsname.machine} (iOS ${i.systemVersion})';
     }
-  } catch (_) {}
+  } catch (_) {
+    // Descriptive only: sign-in goes on with the defaults above.
+  }
   return {'platform': platform, 'model': model, 'app_version': AppConfig.appVersion};
 }

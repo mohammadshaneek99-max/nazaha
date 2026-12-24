@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
+import '../../core/app_flow.dart';
 import '../../core/session_store.dart';
-import '../../main.dart';
 import '../auth/permissions_screen.dart';
 import '../owner/owner_screen.dart';
 import '../student/record_screen.dart';
@@ -96,13 +96,17 @@ class AppMenu extends StatelessWidget {
     if (t != null) {
       try {
         await Api.instance.rpc('nz_logout', {'p_token': t});
-      } catch (_) {}
+      } catch (_) {
+        // Signing out must work offline; the server token expires on its own.
+      }
     }
     final ot = await SessionStore.instance.ownerToken;
     if (ot != null) {
       try {
         await Api.instance.rpc('nz_owner_logout', {'p_token': ot});
-      } catch (_) {}
+      } catch (_) {
+        // Same as above.
+      }
     }
     await signOutToLogin();
   }

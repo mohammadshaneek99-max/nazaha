@@ -83,7 +83,9 @@ class MsAuth {
     Map<String, dynamic> j = {};
     try {
       j = Map<String, dynamic>.from(jsonDecode(res.body) as Map);
-    } catch (_) {}
+    } catch (_) {
+      // A body that is not JSON fails the check below with the HTTP status.
+    }
     final idToken = j['id_token'];
     if (res.statusCode != 200 || idToken is! String) {
       throw MsAuthError('token_${j['error'] ?? res.statusCode}', (j['error_description'] ?? '').toString());

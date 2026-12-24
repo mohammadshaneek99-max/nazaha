@@ -100,7 +100,9 @@ class StudentController extends ChangeNotifier {
       if (s == null) return;
       try {
         battery = await _battery.batteryLevel;
-      } catch (_) {}
+      } catch (_) {
+        // Keeps the last level read; the heartbeat matters more than its battery field.
+      }
       native = await LockBridge.instance.state();
 
       await EventQueue.instance.add(s.account.id, await LockBridge.instance.drainEvents());

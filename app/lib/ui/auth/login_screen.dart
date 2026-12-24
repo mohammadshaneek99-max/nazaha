@@ -8,13 +8,14 @@ import 'package:flutter_appauth/flutter_appauth.dart';
 
 import '../../config.dart';
 import '../../core/api.dart';
+import '../../core/app_flow.dart';
+import '../../core/client_log.dart';
 import '../../core/device_meta.dart';
 import '../../core/lock_bridge.dart';
 import '../../core/login_route.dart';
 import '../../core/ms_auth.dart';
 import '../../core/remote_config.dart';
 import '../../core/session_store.dart';
-import '../../main.dart';
 import '../shared/legal_screen.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -196,7 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Error code and message only; never personal data.
   void _log(String kind, [Map<String, dynamic> detail = const {}]) {
-    Api.instance.rpc('nz_client_log', {'p_kind': kind, 'p_detail': detail}, const Duration(seconds: 6)).catchError((_) => null);
+    ClientLog.send(kind, detail);
   }
 
   String _clip(Object? v) {

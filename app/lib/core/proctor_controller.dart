@@ -304,7 +304,9 @@ class ProctorController extends ChangeNotifier {
     _seen.clear();
     try {
       await Api.instance.rpc('nz_ble_seen', {'p_token': _token, 'p_session_id': sessionId, 'p_items': items});
-    } catch (_) {}
+    } catch (_) {
+      // Not retried: the phones are heard again within seconds and fill the next batch.
+    }
   }
 
   Future<Map<String, dynamic>> checkin(String qr) async {

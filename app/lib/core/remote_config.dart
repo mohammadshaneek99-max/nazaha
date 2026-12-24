@@ -15,7 +15,9 @@ class RemoteConfig {
       final p = await SharedPreferences.getInstance();
       final raw = p.getString(_key);
       if (raw != null) AppConfig.applyRemote(Map<String, dynamic>.from(jsonDecode(raw) as Map));
-    } catch (_) {}
+    } catch (_) {
+      // An unreadable cache counts as none; refresh() fetches a new copy.
+    }
   }
 
   static Future<bool> refresh([Duration timeout = const Duration(seconds: 6)]) async {

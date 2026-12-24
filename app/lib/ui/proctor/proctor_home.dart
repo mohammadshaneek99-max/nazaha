@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api.dart';
+import '../../core/app_flow.dart';
 import '../../core/session_store.dart';
-import '../../main.dart';
 import '../shared/app_menu.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -89,10 +89,11 @@ class _ProctorHomeState extends State<ProctorHome> {
         });
         final id = (r as Map)['id'] as String;
         if (bots > 0) {
-          // The session opens even if the simulated students could not be added.
           try {
             await Api.instance.rpc('nz_demo_add_bots', {'p_token': _token, 'p_session_id': id, 'p_count': bots});
-          } catch (_) {}
+          } catch (_) {
+            // Demo only: the session opens even if the simulated students could not be added.
+          }
         }
         return id;
       });

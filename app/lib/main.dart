@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-import 'core/event_queue.dart';
+import 'core/app_flow.dart';
 import 'core/lock_bridge.dart';
 import 'core/remote_config.dart';
 import 'core/session_store.dart';
@@ -14,10 +14,12 @@ import 'ui/proctor/proctor_home.dart';
 import 'ui/student/student_home.dart';
 import 'ui/theme.dart';
 
-final navKey = GlobalKey<NavigatorState>();
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerScreens(
+    login: () => const LoginScreen(),
+    home: (s) => s.account.isStudent ? const StudentHome() : const ProctorHome(),
+  );
   unawaited(SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]));
   await initializeDateFormatting('ar');
   final s = await SessionStore.instance.load();
@@ -32,30 +34,6 @@ Future<void> main() async {
     home = await homeFor(s);
   }
   runApp(NazahaApp(home: home));
-}
-
-Future<Widget> homeFor(SessionData s) async => s.account.isStudent ? const StudentHome() : const ProctorHome();
-
-bool _signingOut = false;
-
-/// Also called when the session expires or the account signs in on another device.
-Future<void> signOutToLogin() async {
-  if (_signingOut) return;
-  _signingOut = true;
-  try {
-    final account = SessionStore.instance.current?.account.id;
-    await LockBridge.instance.stopLock();
-    // Native events carry no owner: queue them under this account before the next one signs in.
-    if (account != null) await EventQueue.instance.add(account, await LockBridge.instance.drainEvents());
-    await LockBridge.instance.clear();
-    await SessionStore.instance.clear();
-  } finally {
-    _signingOut = false;
-  }
-  navKey.currentState?.pushAndRemoveUntil(
-    MaterialPageRoute(builder: (_) => const LoginScreen()),
-    (_) => false,
-  );
 }
 
 class NazahaApp extends StatelessWidget {

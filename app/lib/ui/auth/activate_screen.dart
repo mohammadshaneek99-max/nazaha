@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../config.dart';
 import '../../core/api.dart';
+import '../../core/app_flow.dart';
 import '../../core/device_meta.dart';
 import '../../core/lock_bridge.dart';
 import '../../core/session_store.dart';
-import '../../main.dart';
 import '../theme.dart';
 import '../widgets.dart';
 

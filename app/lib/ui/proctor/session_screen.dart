@@ -4,10 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/api.dart';
+import '../../core/app_flow.dart';
+import '../../core/client_log.dart';
 import '../../core/proctor_controller.dart';
 import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
-import '../../main.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'hall_scan_screen.dart';
@@ -51,7 +52,10 @@ class _SessionScreenState extends State<SessionScreen> {
       } else {
         await [Permission.bluetooth, Permission.camera, Permission.notification].request();
       }
-    } catch (_) {}
+    } catch (e) {
+      // The readiness card and the scan screen each report what is still missing.
+      ClientLog.once('proctor_permission_prompt', e);
+    }
   }
 
   @override
