@@ -5,6 +5,7 @@ import '../../core/api.dart';
 import '../../core/ble.dart';
 import '../../core/lock_bridge.dart';
 import '../../core/session_store.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -67,40 +68,40 @@ class _ReadyCheckState extends State<ReadyCheck> with WidgetsBindingObserver {
         // Once everything works the details only add reading; they come back with the first problem.
         final ready = _server == true && !slow && _notifications == true && health == ScanHealth.running;
         return NzCard(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 12, 16, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               if (ready) ...[
                 const Icon(Icons.check_circle_outline, size: 20, color: Nz.green),
                 const SizedBox(width: 10),
               ],
-              Expanded(child: Text(ready ? 'جوالك جاهز للمراقبة' : 'جاهزية جوالك', style: const TextStyle(fontWeight: FontWeight.w700))),
-              IconButton(tooltip: 'افحص من جديد', icon: const Icon(Icons.refresh, color: Nz.muted), onPressed: _run),
+              Expanded(child: Text(ready ? tr.readyYes : tr.readyTitle, style: const TextStyle(fontWeight: FontWeight.w700))),
+              IconButton(tooltip: tr.readyCheckAgain, icon: const Icon(Icons.refresh, color: Nz.muted), onPressed: _run),
             ]),
             if (!ready) ...[
               _Line(
                 ok: _server,
                 label: switch (_server) {
-                  null => 'جارٍ فحص الاتصال…',
-                  false => 'لا يوجد اتصال بالسيرفر. بدون اتصال لا يمكن مسح الطلاب',
-                  true => slow ? 'الاتصال بطيء. ابحث عن مكان إشارته أقوى' : 'الاتصال يعمل',
+                  null => tr.readyCheckingConnection,
+                  false => tr.readyNoServer,
+                  true => slow ? tr.readySlow : tr.readyConnected,
                 },
                 warn: slow,
               ),
               _Line(
                 ok: _notifications,
-                label: _notifications == false ? 'الإشعارات مطفأة. لن تصلك التنبيهات والشاشة مقفلة' : 'الإشعارات تعمل',
+                label: _notifications == false ? tr.readyNotificationsOff : tr.readyNotificationsOn,
                 action: _notifications == false ? openAppSettings : null,
               ),
               _Line(
                 ok: health == ScanHealth.starting ? null : health == ScanHealth.running,
                 label: switch (health) {
-                  ScanHealth.running => 'البلوتوث يعمل',
-                  ScanHealth.starting => 'جارٍ فحص البلوتوث…',
-                  ScanHealth.radioOff => 'البلوتوث مطفأ. شغّله من إعدادات الجوال',
-                  ScanHealth.noPermission => 'نزاهة ليس مسموحاً له باستخدام البلوتوث',
-                  ScanHealth.locationOff => 'شغّل خدمة الموقع ليعمل البلوتوث',
-                  _ => 'البلوتوث لا يعمل على هذا الجوال',
+                  ScanHealth.running => tr.readyBluetoothOn,
+                  ScanHealth.starting => tr.readyCheckingBluetooth,
+                  ScanHealth.radioOff => tr.readyBluetoothOff,
+                  ScanHealth.noPermission => tr.readyBluetoothDenied,
+                  ScanHealth.locationOff => tr.readyLocationOff,
+                  _ => tr.readyBluetoothUnsupported,
                 },
                 action: health == ScanHealth.noPermission ? openAppSettings : null,
               ),
@@ -110,7 +111,7 @@ class _ReadyCheckState extends State<ReadyCheck> with WidgetsBindingObserver {
               child: TextButton.icon(
                 onPressed: () => LockBridge.instance.ring(quiet: SessionStore.instance.quietAlerts),
                 icon: const Icon(Icons.volume_up_outlined),
-                label: const Text('جرّب صوت التنبيه'),
+                label: Text(tr.readyTestSound),
               ),
             ),
           ]),
@@ -140,7 +141,7 @@ class _Line extends StatelessWidget {
         Icon(icon, size: 20, color: color),
         const SizedBox(width: 10),
         Expanded(child: Text(label, style: TextStyle(color: ok == false ? Nz.red : Nz.ink))),
-        if (action != null) TextButton(onPressed: action, child: const Text('الإعدادات')),
+        if (action != null) TextButton(onPressed: action, child: Text(tr.settings)),
       ]),
     );
   }

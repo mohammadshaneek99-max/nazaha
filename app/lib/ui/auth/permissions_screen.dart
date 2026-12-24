@@ -3,6 +3,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/lock_bridge.dart';
 import '../../core/session_store.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -24,15 +25,15 @@ class _Perm {
 
 class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindingObserver {
   final _perms = [
-    _Perm('accessibility', 'قفل التطبيقات', 'تفعيل «نزاهة» في إمكانية الوصول', Icons.lock_outline),
-    _Perm('overlay', 'العرض فوق التطبيقات', 'لإعادة شاشة الامتحان فوراً', Icons.layers_outlined),
-    _Perm('dnd', 'عدم الإزعاج', 'لإيقاف المكالمات والرسائل أثناء الامتحان', Icons.do_not_disturb_on_outlined),
-    _Perm('calls', 'رفض المكالمات', 'يرفض أي مكالمة جاية أثناء الامتحان فقط', Icons.phone_disabled_outlined),
-    _Perm('vpn', 'قطع الإنترنت', 'يقطع الإنترنت عن باقي التطبيقات أثناء الامتحان', Icons.wifi_off_outlined),
-    _Perm('device_admin', 'منع الحذف', 'يمنع حذف التطبيق أثناء الامتحان', Icons.admin_panel_settings_outlined),
-    _Perm('battery', 'العمل بالخلفية', 'حتى لا يوقف النظام المراقبة', Icons.battery_charging_full_outlined),
-    _Perm('bluetooth', 'البلوتوث', 'للتواصل مع جهاز المراقب بدون إنترنت', Icons.bluetooth),
-    _Perm('notifications', 'الإشعارات', 'مطلوبة لتشغيل المراقبة في الخلفية', Icons.notifications_none),
+    _Perm('accessibility', tr.permAccessibility, tr.permAccessibilityHint, Icons.lock_outline),
+    _Perm('overlay', tr.permOverlay, tr.permOverlayHint, Icons.layers_outlined),
+    _Perm('dnd', tr.permDnd, tr.permDndHint, Icons.do_not_disturb_on_outlined),
+    _Perm('calls', tr.permCalls, tr.permCallsHint, Icons.phone_disabled_outlined),
+    _Perm('vpn', tr.permVpn, tr.permVpnHint, Icons.wifi_off_outlined),
+    _Perm('device_admin', tr.permDeviceAdmin, tr.permDeviceAdminHint, Icons.admin_panel_settings_outlined),
+    _Perm('battery', tr.permBattery, tr.permBatteryHint, Icons.battery_charging_full_outlined),
+    _Perm('bluetooth', tr.permBluetooth, tr.permBluetoothHint, Icons.bluetooth),
+    _Perm('notifications', tr.permNotifications, tr.permNotificationsHint, Icons.notifications_none),
   ];
 
   bool _busy = false;
@@ -41,13 +42,11 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
   /// Call blocking is optional.
   bool get _allDone => _perms.every((p) => p.granted || p.key == 'calls');
 
-  static const _disclosure = {
+  static Map<String, String> get _disclosure => {
     'accessibility':
-        'نزاهة بتستخدم خدمة «إمكانية الوصول» عشان تعرف بس إذا طلعت من التطبيق لتطبيق ثاني، فبترجّعك لنزاهة وبتبلّغ المراقب.\n\n'
-        'ما بتقرأ محتوى شاشتك ولا رسائلك ولا صورك، وما بتجمع أي بيانات شخصية، وما بتشتغل إلا من مسح رمزك عند المراقب لحد نهاية الامتحان.',
+        tr.permAccessibilityDisclosure,
     'vpn':
-        'نزاهة بتشغّل «VPN» محلي على جوالك وقت الامتحان بس، وظيفته يقطع الإنترنت عن باقي التطبيقات.\n\n'
-        'ما في سيرفر VPN، وما بيمرّ أي إنترنت من خلالنا، وما بنشوف أي إشي من تصفحك. بيوقف لحاله أول ما يخلص الامتحان.',
+        tr.permVpnDisclosure,
   };
 
   @override
@@ -108,7 +107,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
         final note = _disclosure[p.key];
         if (note != null) {
           if (!mounted) return;
-          final ok = await confirm(context, p.label, note, ok: 'موافق، كمّل');
+          final ok = await confirm(context, p.label, note, ok: tr.permAgree);
           if (!ok) return;
         }
         // Opens system settings; the student returns here and taps again to continue.
@@ -134,10 +133,10 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('القفل الكامل (اختياري)', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+            Text(tr.fullLockTitle, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            const Text('نزاهة بيرجّعك لشاشة الامتحان وبيوقف الإنترنت والمكالمات لحاله، من مسح رمزك لحد نهاية الامتحان.',
-                style: TextStyle(color: Nz.muted, height: 1.5)),
+            Text(tr.fullLockIntro,
+                style: const TextStyle(color: Nz.muted, height: 1.5)),
             const SizedBox(height: 20),
             Expanded(
               child: ListView.separated(
@@ -159,13 +158,13 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
                       ),
                       Icon(p.granted ? Icons.check_circle : Icons.radio_button_unchecked,
                           color: p.granted ? Nz.green : Nz.border,
-                          semanticLabel: p.granted ? 'مفعّل' : 'غير مفعّل'),
+                          semanticLabel: p.granted ? tr.permGranted : tr.permNotGranted),
                     ]),
                   );
                 },
               ),
             ),
-            PrimaryButton(_allDone ? 'متابعة' : 'تفعيل', busy: _busy, onPressed: _activate),
+            PrimaryButton(_allDone ? tr.continueAction : tr.permEnable, busy: _busy, onPressed: _activate),
           ]),
         ),
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -9,23 +10,23 @@ class VisibilityScreen extends StatelessWidget {
   final bool firstRun;
   const VisibilityScreen({super.key, this.firstRun = false});
 
-  static const _seen = [
-    'إذا طلعت من نزاهة أو رجعت عليه',
-    'إذا انفتح قفل الشاشة، وإذا الشاشة شغّالة أو مطفية',
-    'نسبة البطارية',
-    'إذا الجوال تحرّك عن مكانه',
-    'إنه في مكالمة شغّالة، بدون رقم ولا اسم',
-    'إنه الكاميرا اشتغلت، بدون أي صورة',
-    'إشارة البلوتوث من الأجهزة القريبة منك، زي سماعة أو ساعة',
-    'إذا انقطع الاتصال أو انطفى الجوال',
+  static List<String> get _seen => [
+    tr.seenExit,
+    tr.seenScreen,
+    tr.seenBattery,
+    tr.seenMoved,
+    tr.seenCall,
+    tr.seenCamera,
+    tr.seenBluetooth,
+    tr.seenOffline,
   ];
 
-  static const _unseen = [
-    'صورك ورسائلك ومحادثاتك',
-    'اللي على شاشتك',
-    'صوتك أو أي تسجيل من الكاميرا والمايك',
-    'مع مين بتحكي',
-    'موقعك',
+  static List<String> get _unseen => [
+    tr.unseenPhotos,
+    tr.unseenScreen,
+    tr.unseenRecording,
+    tr.unseenCalls,
+    tr.unseenLocation,
   ];
 
   @override
@@ -33,24 +34,23 @@ class VisibilityScreen extends StatelessWidget {
     return PopScope(
       canPop: !firstRun,
       child: Scaffold(
-        appBar: AppBar(title: const Text('شو بينشاف وشو لا'), automaticallyImplyLeading: !firstRun),
+        appBar: AppBar(title: Text(tr.visibilityTitle), automaticallyImplyLeading: !firstRun),
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
-            const Text('من مسح رمزك عند باب القاعة لحد نهاية الامتحان، وبس.', style: TextStyle(color: Nz.muted)),
+            Text(tr.visibilityWhen, style: const TextStyle(color: Nz.muted)),
             const SizedBox(height: 16),
-            const _Group(title: 'المراقب بيشوف', icon: Icons.visibility_outlined, color: Nz.navy, lines: _seen),
+            _Group(title: tr.visibilitySeen, icon: Icons.visibility_outlined, color: Nz.navy, lines: _seen),
             const SizedBox(height: 14),
-            const _Group(title: 'ما حدا بيشوف', icon: Icons.visibility_off_outlined, color: Nz.green, lines: _unseen),
+            _Group(title: tr.visibilityUnseen, icon: Icons.visibility_off_outlined, color: Nz.green, lines: _unseen),
             const SizedBox(height: 16),
-            const Text('التنبيه مش مخالفة. المراقب هو اللي بيقرر، وإلك حق الاعتراض من سجل امتحاناتك.',
-                style: TextStyle(color: Nz.muted)),
+            Text(tr.visibilityAlertNote,
+                style: const TextStyle(color: Nz.muted)),
             if (firstRun) ...[
               const SizedBox(height: 16),
               // Asked now, long before any exam, so no system question covers the app at the hall door.
-              const Text('بعد هذه الصفحة يسألك جوالك عن الإشعارات والبلوتوث. اسمح بهما: الإشعارات تخبرك أن الامتحان انتهى، '
-                  'والبلوتوث يُظهر جوالك للمراقب داخل القاعة.'),
+              Text(tr.visibilityPermissions),
               const SizedBox(height: 24),
-              PrimaryButton('متابعة', onPressed: () => Navigator.of(context).pop()),
+              PrimaryButton(tr.continueAction, onPressed: () => Navigator.of(context).pop()),
             ],
           ]),
         ),

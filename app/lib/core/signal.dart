@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
+
 enum Trend { closer, away, still }
 
 /// Smooths the readings of one device. A single reading swings by 10 dB or more when somebody walks
@@ -86,9 +88,9 @@ abstract final class Distance {
   /// Whole metres, for lists.
   static String text(double rssi) {
     final m = metres(rssi);
-    if (m < 1) return 'أقل من متر';
-    if (m > _limit) return 'أبعد من ${_limit.round()} متر';
-    return 'حوالي ${m.round()} متر';
+    if (m < 1) return tr.distanceUnderMetre;
+    if (m > _limit) return tr.distanceOver(_limit.round());
+    return tr.distanceAbout(m.round());
   }
 
   /// Number for the finder: half-metre steps up close, whole metres farther away.

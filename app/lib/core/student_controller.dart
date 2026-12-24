@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/foundation.dart';
 
+import '../l10n/l10n.dart';
 import 'api.dart';
 import 'ble.dart';
 import 'event_queue.dart';
@@ -66,7 +67,7 @@ class StudentController extends ChangeNotifier {
   int battery = 100;
 
   DateTime? get lockEndsAt => native.endsAt ?? session?.endsAt;
-  String get lockTitle => session?.title.isNotEmpty == true ? session!.title : (native.title ?? 'امتحان');
+  String get lockTitle => session?.title.isNotEmpty == true ? session!.title : (native.title ?? tr.examFallbackTitle);
 
   void start() {
     _tick();
@@ -168,7 +169,7 @@ class StudentController extends ChangeNotifier {
         if (lockEnd != null && (!native.locked || sess.relock || native.sessionId != sess.id || endChanged)) {
           final ok = await LockBridge.instance.startLock(
             endsAt: lockEnd,
-            title: sess.title.isEmpty ? 'امتحان' : sess.title,
+            title: sess.title.isEmpty ? tr.examFallbackTitle : sess.title,
             sessionId: sess.id,
             bleCode: sess.bleCode,
             bleId: sess.bleId,
@@ -184,14 +185,14 @@ class StudentController extends ChangeNotifier {
           if (_endNotified != sess.id) {
             _endNotified = sess.id;
             unawaited(LockBridge.instance.notify(
-              sess.status == 'ended' ? 'انتهى الامتحان' : 'المراقب أنهى امتحانك',
-              'بتقدر تستخدم جوالك هلأ. بالتوفيق!',
+              sess.status == 'ended' ? tr.examEnded : tr.notifyProctorEndedYours,
+              tr.notifyPhoneFree,
             ));
           }
         }
         if (sess.powerApproved && !_powerNotified.contains(sess.id)) {
           _powerNotified.add(sess.id);
-          unawaited(LockBridge.instance.notify('المراقب وافق', 'بتقدر تطفي جوالك هلأ بدون ما ينحسب عليك'));
+          unawaited(LockBridge.instance.notify(tr.notifyPowerApprovedTitle, tr.notifyPowerApprovedBody));
         }
         await LockBridge.instance.setPowerApproved(sess.powerApproved);
         powerRequested = sess.myState == 'power_requested';
@@ -248,7 +249,7 @@ class StudentController extends ChangeNotifier {
       }
       await LockBridge.instance.startLock(
         endsAt: b.endsAt!,
-        title: known?.title.isNotEmpty == true ? known!.title : 'امتحان',
+        title: known?.title.isNotEmpty == true ? known!.title : tr.examFallbackTitle,
         sessionId: known?.id ?? 'ble-${b.code}',
         bleCode: b.code,
         bleId: known?.bleId ?? 0,

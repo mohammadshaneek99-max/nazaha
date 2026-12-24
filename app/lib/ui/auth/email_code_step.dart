@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../core/api.dart';
 import '../../core/email_code.dart';
 import '../../core/login_route.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -17,7 +18,7 @@ class EmailCodeStep extends StatefulWidget {
   static const methodId = 'email_code';
 
   /// Names the step on the button that opens it.
-  static const label = 'الدخول برمز على البريد';
+  static String get label => tr.emailCodeSignIn;
 
   /// The address typed on the step before. With a complete one, the code is requested as the step opens.
   final String? email;
@@ -86,7 +87,7 @@ class _EmailCodeStepState extends State<EmailCodeStep> {
     final email = _email.text.trim().toLowerCase();
     if (_busy || _waitLeft > 0 && email == _sentTo) return;
     if (!LoginRoute.isEmail(email)) {
-      setState(() => _error = 'اكتب بريدك الجامعي كاملاً');
+      setState(() => _error = tr.typeFullEmail);
       return;
     }
     setState(() {
@@ -119,7 +120,7 @@ class _EmailCodeStepState extends State<EmailCodeStep> {
     final code = EmailCode.digits(latinDigits(_code.text));
     if (email == null || _busy) return;
     if (code.length != EmailCode.length) {
-      setState(() => _error = 'اكتب الرمز كاملاً: ${EmailCode.length} أرقام');
+      setState(() => _error = tr.emailCodeTypeAll(EmailCode.length));
       return;
     }
     setState(() {
@@ -153,8 +154,8 @@ class _EmailCodeStepState extends State<EmailCodeStep> {
       );
 
   List<Widget> _addressFields() => [
-        const Text('نرسل لك رمز دخول من ${EmailCode.length} أرقام على بريدك الجامعي.',
-            style: TextStyle(color: Nz.muted, fontSize: 15, height: 1.5)),
+        Text(tr.emailCodeIntro(EmailCode.length),
+            style: const TextStyle(color: Nz.muted, fontSize: 15, height: 1.5)),
         const SizedBox(height: 16),
         TextField(
           controller: _email,
@@ -164,28 +165,29 @@ class _EmailCodeStepState extends State<EmailCodeStep> {
           autocorrect: false,
           textDirection: TextDirection.ltr,
           onSubmitted: (_) => _send(),
-          decoration: const InputDecoration(
-            labelText: 'البريد الجامعي',
-            prefixIcon: Icon(Icons.alternate_email_rounded),
+          decoration: InputDecoration(
+            labelText: tr.universityEmail,
+            prefixIcon: const Icon(Icons.alternate_email_rounded),
           ),
         ),
         _errorLine(),
         const SizedBox(height: 16),
-        PrimaryButton('أرسل الرمز', busy: _busy, onPressed: _send),
+        PrimaryButton(tr.emailCodeSend, busy: _busy, onPressed: _send),
         if (widget.onOtherWay != null) ...[
           const SizedBox(height: 4),
           TextButton(
             onPressed: _busy ? null : widget.onOtherWay,
-            child: const Text('طريقة ثانية للدخول', style: TextStyle(color: Nz.muted)),
+            child: Text(tr.loginOtherWay, style: const TextStyle(color: Nz.muted)),
           ),
         ],
       ];
 
   List<Widget> _codeFields(String email) => [
-        const Text('اكتب الرمز الذي وصلك على', style: TextStyle(color: Nz.muted, fontSize: 15)),
+        Text(tr.emailCodeTypeSentTo, style: const TextStyle(color: Nz.muted, fontSize: 15)),
         Text(email,
             textDirection: TextDirection.ltr,
-            textAlign: TextAlign.right,
+            // Read left to right, but placed on the side where the line above starts.
+            textAlign: Directionality.of(context) == TextDirection.rtl ? TextAlign.right : TextAlign.left,
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
         const SizedBox(height: 16),
         TextField(
@@ -207,14 +209,14 @@ class _EmailCodeStepState extends State<EmailCodeStep> {
             if (EmailCode.isComplete(latinDigits(v))) _verify();
           },
           onSubmitted: (_) => _verify(),
-          decoration: const InputDecoration(labelText: 'رمز الدخول', counterText: ''),
+          decoration: InputDecoration(labelText: tr.emailCodeLabel, counterText: ''),
         ),
         _errorLine(),
         const SizedBox(height: 6),
-        const Text('الرمز صالح ${EmailCode.validMinutes} دقائق. إذا ما وصل، تفقّد مجلد الرسائل غير المرغوبة.',
-            style: TextStyle(color: Nz.muted, fontSize: 13, height: 1.5)),
+        Text(tr.emailCodeValidFor(EmailCode.validMinutes),
+            style: const TextStyle(color: Nz.muted, fontSize: 13, height: 1.5)),
         const SizedBox(height: 16),
-        PrimaryButton('دخول', busy: _busy, onPressed: _verify),
+        PrimaryButton(tr.signIn, busy: _busy, onPressed: _verify),
         const SizedBox(height: 4),
         TextButton(
           onPressed: _busy || _waitLeft > 0 ? null : _send,
@@ -222,7 +224,7 @@ class _EmailCodeStepState extends State<EmailCodeStep> {
         ),
         TextButton(
           onPressed: _busy ? null : _changeAddress,
-          child: const Text('تغيير البريد', style: TextStyle(color: Nz.muted)),
+          child: Text(tr.emailCodeChangeEmail, style: const TextStyle(color: Nz.muted)),
         ),
       ];
 

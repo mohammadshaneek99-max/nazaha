@@ -8,6 +8,7 @@ import '../../core/client_log.dart';
 import '../../core/device_meta.dart';
 import '../../core/google_auth.dart';
 import '../../core/ms_auth.dart';
+import '../../l10n/l10n.dart';
 import '../widgets.dart';
 import 'login_steps.dart';
 
@@ -15,11 +16,11 @@ import 'login_steps.dart';
 String googleErrorText(String code) {
   switch (code) {
     case 'NZ_GOOGLE_PERSONAL_ACCOUNT':
-      return 'هذا حساب Google شخصي. ادخل بحساب جامعتك';
+      return tr.googlePersonalAccount;
     case 'NZ_GOOGLE_TOKEN_INVALID':
-      return 'تعذّر التحقق من حساب الجامعة. حاول مرة ثانية';
+      return tr.googleTokenInvalid;
     case 'NZ_GOOGLE_NOT_CONFIGURED':
-      return 'الدخول بحساب Google غير مفعّل بعد';
+      return tr.googleNotConfigured;
     default:
       return errorText(code);
   }
@@ -31,7 +32,7 @@ class GoogleStep extends StatefulWidget {
   static const methodId = 'google';
 
   /// Names the step on the button that opens it.
-  static const label = 'الدخول بحساب Google الجامعي';
+  static String get label => tr.googleSignIn;
 
   /// The address the student already typed, or empty.
   final String email;

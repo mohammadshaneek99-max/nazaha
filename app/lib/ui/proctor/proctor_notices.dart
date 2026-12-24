@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 
 /// Shown on every proctor screen while the university is in security test mode: a phone that goes
@@ -7,7 +8,7 @@ import '../theme.dart';
 class SecurityTestStrip extends StatelessWidget {
   const SecurityTestStrip({super.key});
 
-  static const text = 'وضع الاختبار الأمني شغّال: الجوال اللي بيسكت ما رح يبين';
+  static String get text => tr.securityTestOn;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -63,7 +64,7 @@ Future<String?> askReason(
   required String body,
   required List<String> choices,
   required String ok,
-  String hint = 'سبب ثاني',
+  String? hint,
   bool required = false,
   bool danger = false,
 }) {
@@ -92,11 +93,11 @@ Future<String?> askReason(
             TextField(
               onChanged: (v) => set(() => typed = v),
               maxLength: 200,
-              decoration: InputDecoration(labelText: hint, counterText: ''),
+              decoration: InputDecoration(labelText: hint ?? tr.reasonOther, counterText: ''),
             ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(c), child: Text(tr.cancel)),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: danger ? Nz.red : Nz.navy),
               onPressed: required && reason.isEmpty ? null : () => Navigator.pop(c, reason),

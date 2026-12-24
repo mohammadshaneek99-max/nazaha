@@ -15,6 +15,7 @@ import '../../core/login_route.dart';
 import '../../core/ms_auth.dart';
 import '../../core/remote_config.dart';
 import '../../core/session_store.dart';
+import '../../l10n/l10n.dart';
 import '../shared/legal_screen.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -89,7 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _continue() async {
     final email = _email.text.trim();
     if (!LoginRoute.isEmail(email)) {
-      showInfo(context, 'اكتب بريدك الجامعي كاملاً');
+      showInfo(context, tr.typeFullEmail);
       return;
     }
     FocusScope.of(context).unfocus();
@@ -121,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _byNumber() async {
     final all = AppConfig.universities;
     if (all.isEmpty) {
-      showInfo(context, 'لم تصل قائمة الجامعات بعد. تأكد من الإنترنت وحاول من جديد');
+      showInfo(context, tr.loginNoUniversities);
       _retry?.cancel();
       _tries = 0;
       unawaited(_loadConfig());
@@ -139,9 +140,9 @@ class _LoginScreenState extends State<LoginScreen> {
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.7),
           child: ListView(shrinkWrap: true, children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text('اختر جامعتك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(tr.loginChooseUniversity, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             ),
             for (final u in all) ListTile(title: Text(u.name), onTap: () => Navigator.pop(c, u)),
           ]),
@@ -158,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
     // The keyboard's "done" key can still fire while a sign-in is running.
     if (route == null || _busy) return;
     if (_identifier.isEmpty || _pw.text.isEmpty) {
-      showInfo(context, 'اكتب رقمك الجامعي وكلمة المرور');
+      showInfo(context, tr.loginTypeNumberAndPassword);
       return;
     }
     setState(() => _busy = true);
@@ -185,7 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Activation takes the student number only, never an address.
   void _activate(LoginRoute route) {
     if (AppConfig.microsoftEnabled && AppConfig.universities.any((u) => u.code == route.institution && u.microsoft)) {
-      showInfo(context, 'جامعتك تدخل بحساب الجامعة، ولا تحتاج تفعيلاً');
+      showInfo(context, tr.loginNoActivationNeeded);
       setState(() {
         _form = null;
         _otherWay = false;
@@ -319,7 +320,7 @@ class _LoginScreenState extends State<LoginScreen> {
               TextButton(
                 onPressed: () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => const LegalScreen(kind: LegalKind.privacy))),
-                child: const Text('بدخولك توافق على سياسة الخصوصية', style: TextStyle(color: Nz.muted, fontSize: 12.5)),
+                child: Text(tr.loginAgreePrivacy, style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
               ),
             ]),
           ),
@@ -328,14 +329,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// One sentence under the heading: what this step asks for.
   String get _hint {
-    if (_form != null) return _form!.name ?? 'بالرقم الجامعي وكلمة مرور نزاهة';
+    if (_form != null) return _form!.name ?? tr.loginHintPassword;
     if (_method != null) return _method!.label;
-    if (AppConfig.microsoftEnabled && !_otherWay) return 'ببريدك الجامعي وكلمة مروره، من صفحة مايكروسوفت';
-    return 'اكتب بريدك الجامعي لنعرف جامعتك';
+    if (AppConfig.microsoftEnabled && !_otherWay) return tr.loginHintMicrosoft;
+    return tr.loginHintEmail;
   }
 
   List<Widget> _fields() => [
-        const Text('تسجيل الدخول', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+        Text(tr.loginTitle, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
         const SizedBox(height: 2),
         Text(_hint, style: const TextStyle(color: Nz.muted, fontSize: 15)),
         const SizedBox(height: 24),

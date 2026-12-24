@@ -4,6 +4,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import '../../core/api.dart';
 import '../../core/proctor_controller.dart';
 import '../../core/server_clock.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'hall_scan_widgets.dart' show FillColumn;
@@ -28,7 +29,7 @@ class PreparingView extends StatelessWidget {
     final notReady = controller.alertCount;
     return FillColumn(children: [
       if (controller.stale) ...[
-        const NoticeCard('لا يوجد اتصال بالسيرفر. بدون اتصال لا يمكن مسح الطلاب ولا بدء الامتحان.', icon: Icons.wifi_off),
+        NoticeCard(tr.stageNoServer, icon: Icons.wifi_off),
         const SizedBox(height: 12),
       ],
       const ReadyCheck(),
@@ -36,30 +37,30 @@ class PreparingView extends StatelessWidget {
       const SizedBox(height: 16),
       Text('$n', style: const TextStyle(fontSize: 72, fontWeight: FontWeight.w700, color: Nz.navy, height: 1)),
       const SizedBox(height: 8),
-      const Text('تم المسح', style: TextStyle(color: Nz.muted, fontSize: 16)),
+      Text(tr.statusReady, style: const TextStyle(color: Nz.muted, fontSize: 16)),
       if (notReady > 0) ...[
         const SizedBox(height: 12),
         TextButton(
           onPressed: () => _roster(context),
-          child: Text('$notReady طالب جوالاتهم مش جاهزة. اضغط لتشوفهم', style: const TextStyle(color: Nz.red, fontWeight: FontWeight.w600)),
+          child: Text(tr.stageNotReady(notReady), style: const TextStyle(color: Nz.red, fontWeight: FontWeight.w600)),
         ),
       ] else if (n > 0) ...[
         const SizedBox(height: 4),
         TextButton(
           onPressed: () => _roster(context),
-          child: const Text('قائمة الطلاب', style: TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
+          child: Text(tr.studentList, style: const TextStyle(color: Nz.navy, fontWeight: FontWeight.w600)),
         ),
       ],
       const Spacer(),
       const SizedBox(height: 16),
       // Written down now, a colleague can still join if this phone dies.
-      Text('زميلك معك؟ رمز الانضمام ${controller.session?.joinCode ?? ''}', style: const TextStyle(color: Nz.muted, fontSize: 14)),
+      Text(tr.stageColleague(controller.session?.joinCode ?? ''), style: const TextStyle(color: Nz.muted, fontSize: 14)),
       const SizedBox(height: 12),
-      PrimaryButton('مسح طالب', icon: Icons.qr_code_scanner, onPressed: () {
+      PrimaryButton(tr.scanStudent, icon: Icons.qr_code_scanner, onPressed: () {
         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScanScreen(controller: controller)));
       }),
       const SizedBox(height: 10),
-      SecondaryButton('ابدأ الامتحان', busy: busy, onPressed: n == 0 ? null : onStart),
+      SecondaryButton(tr.startExam, busy: busy, onPressed: n == 0 ? null : onStart),
     ]);
   }
 }
@@ -77,7 +78,7 @@ class _RosterScreenState extends State<RosterScreen> {
   final Set<String> _saving = {};
 
   Future<void> _release(HallStudent s) async {
-    final ok = await confirm(context, 'إخراج من القاعة', 'بيطلع ${s.fullName} من هالقاعة، وبتقدر قاعته تمسح جواله.', ok: 'إخراج');
+    final ok = await confirm(context, tr.removeFromHallTitle, tr.removeFromHallBody(s.fullName), ok: tr.removeFromHall);
     if (!ok || !mounted) return;
     setState(() => _saving.add(s.accountId));
     try {
@@ -91,7 +92,7 @@ class _RosterScreenState extends State<RosterScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('قائمة الطلاب')),
+        appBar: AppBar(title: Text(tr.studentList)),
         body: SafeArea(
           child: ListenableBuilder(
             listenable: widget.controller,
@@ -104,9 +105,9 @@ class _RosterScreenState extends State<RosterScreen> {
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (_, row) {
                   if (notReady && row == 0) {
-                    return const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
-                      child: NoticeCard('الطالب اللي بالأحمر: خلّه يفتح نزاهة على جواله ويكمل الخطوات.', color: Nz.red),
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                      child: NoticeCard(tr.stageRedHint, color: Nz.red),
                     );
                   }
                   final s = students[row - (notReady ? 1 : 0)];
@@ -118,7 +119,7 @@ class _RosterScreenState extends State<RosterScreen> {
                         ? null
                         : TextButton(
                             onPressed: _saving.contains(s.accountId) ? null : () => _release(s),
-                            child: const Text('إخراج', style: TextStyle(color: Nz.red)),
+                            child: Text(tr.removeFromHall, style: const TextStyle(color: Nz.red)),
                           ),
                   );
                 },
@@ -179,9 +180,9 @@ class _EndedViewState extends State<EndedView> {
             const SizedBox(height: 4),
             Text(StatusInfo.of(s.openAlert!).label, style: const TextStyle(color: Nz.red, fontWeight: FontWeight.w600)),
             const SizedBox(height: 20),
-            PrimaryButton('قبول العذر', onPressed: () => Navigator.pop(c, 'excuse')),
+            PrimaryButton(tr.acceptExcuse, onPressed: () => Navigator.pop(c, 'excuse')),
             const SizedBox(height: 8),
-            SecondaryButton('تسجيل مخالفة', color: Nz.red, onPressed: () => Navigator.pop(c, 'violation')),
+            SecondaryButton(tr.recordViolation, color: Nz.red, onPressed: () => Navigator.pop(c, 'violation')),
           ]),
         ),
       ),
@@ -191,11 +192,11 @@ class _EndedViewState extends State<EndedView> {
     if (decision == 'violation') {
       note = await askReason(
         context,
-        title: 'تسجيل مخالفة',
-        body: 'المخالفة تروح للعمادة باسم ${s.fullName}. شو شفت؟',
+        title: tr.recordViolation,
+        body: tr.violationBody(s.fullName),
         choices: LiveView.violationReasons,
-        hint: 'ملاحظة للعمادة (اختياري)',
-        ok: 'تسجيل',
+        hint: tr.violationNoteHint,
+        ok: tr.recordAction,
         danger: true,
       );
       if (note == null || !mounted) return;
@@ -224,35 +225,35 @@ class _EndedViewState extends State<EndedView> {
         child: ListView(padding: const EdgeInsets.fromLTRB(24, 24, 24, 8), children: [
           const Icon(Icons.task_alt, size: 56, color: Nz.green),
           const SizedBox(height: 12),
-          const Text('انتهى الامتحان', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+          Text(tr.examEnded, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          const Text('كل الجوالات طلعت من وضع الامتحان وانحفظ المحضر', textAlign: TextAlign.center, style: TextStyle(color: Nz.muted)),
+          Text(tr.endedAllReleased, textAlign: TextAlign.center, style: const TextStyle(color: Nz.muted)),
           const SizedBox(height: 20),
           NzCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Column(children: [
-              _Count('حضروا', students.length),
-              _Count('منهم بدون جوال', noPhone),
-              if (summary != null) _Count('سلّموا قبل النهاية', summary.leftEarly),
-              _Count('مخالفات مسجّلة', c.violationCount, color: c.violationCount > 0 ? Nz.red : null),
-              _Count('أعذار مقبولة', students.where((s) => s.excused && !s.violation).length),
-              _Count('تنبيهات بدون قرار', open.length, color: open.isNotEmpty ? Nz.red : null),
-              if (summary != null && summary.hallReleases > 0) _Count('فكّ طوارئ لكل القاعة', summary.hallReleases),
-              if (summary != null && summary.extendedMin > 0) _Count('تمديد (دقيقة)', summary.extendedMin),
+              _Count(tr.summaryAttended, students.length),
+              _Count(tr.summaryNoPhone, noPhone),
+              if (summary != null) _Count(tr.summaryLeftEarly, summary.leftEarly),
+              _Count(tr.summaryViolations, c.violationCount, color: c.violationCount > 0 ? Nz.red : null),
+              _Count(tr.summaryExcuses, students.where((s) => s.excused && !s.violation).length),
+              _Count(tr.summaryUndecided, open.length, color: open.isNotEmpty ? Nz.red : null),
+              if (summary != null && summary.hallReleases > 0) _Count(tr.summaryHallReleases, summary.hallReleases),
+              if (summary != null && summary.extendedMin > 0) _Count(tr.summaryExtended, summary.extendedMin),
             ]),
           ),
           if (code != null) ...[
             const SizedBox(height: 12),
             Semantics(
               container: true,
-              label: 'رمز التحقق من المحضر ${summary!.verifyCode!.split('').join(' ')}',
+              label: tr.verifyCodeSpoken(summary!.verifyCode!.split('').join(' ')),
               child: ExcludeSemantics(
                 child: Column(children: [
-                  const Text('رمز التحقق من المحضر', style: TextStyle(color: Nz.muted, fontSize: 13)),
+                  Text(tr.verifyCode, style: const TextStyle(color: Nz.muted, fontSize: 13)),
                   SelectableText(code,
                       textDirection: TextDirection.ltr,
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 1, fontFeatures: [FontFeature.tabularFigures()])),
-                  const Text('المحضر الكامل يُطبع من لوحة الجامعة', style: TextStyle(color: Nz.muted, fontSize: 13)),
+                  Text(tr.reportPrinted, style: const TextStyle(color: Nz.muted, fontSize: 13)),
                 ]),
               ),
             ),
@@ -261,10 +262,10 @@ class _EndedViewState extends State<EndedView> {
             const SizedBox(height: 20),
             NoticeCard(
               !_canDecide
-                  ? 'انتهت مهلة القرار. التنبيهات الباقية تُكتب بالمحضر «بلا قرار»، وتعديلها بعد الآن من إدارة الجامعة.'
+                  ? tr.decideOver
                   : until == null
-                      ? 'قرّر بالتنبيهات الباقية خلال نصف ساعة من النهاية.'
-                      : 'قرّر بالتنبيهات الباقية قبل ${DateFormat('h:mm a', 'ar').format(ServerClock.toDevice(until))}. بعدها تُكتب بالمحضر «بلا قرار».',
+                      ? tr.decideWithinHalfHour
+                      : tr.decideBefore(DateFormat('h:mm a', tr.localeName).format(ServerClock.toDevice(until))),
               color: Nz.red,
             ),
             const SizedBox(height: 4),
@@ -282,7 +283,7 @@ class _EndedViewState extends State<EndedView> {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-        child: PrimaryButton('رجوع للرئيسية', onPressed: () => Navigator.of(context).pop()),
+        child: PrimaryButton(tr.backToHome, onPressed: () => Navigator.of(context).pop()),
       ),
     ]);
   }

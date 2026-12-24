@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 
 enum LegalKind { privacy, terms, help }
@@ -10,41 +11,41 @@ class LegalScreen extends StatelessWidget {
   final LegalKind kind;
   const LegalScreen({super.key, required this.kind});
 
-  static const _privacy = [
-    ('ما الذي نجمعه', 'اسمك ورقمك الجامعي وكليتك وبريدك كما زوّدتنا بها الجامعة، ونوع جهازك. وأثناء الامتحان: القاعة ورقم المقعد، ونسبة البطارية، وهل الشاشة مضاءة والتطبيق مفتوح أمامك، وأوقات الأحداث مثل محاولة الخروج من التطبيق أو إطفاء الجهاز.'),
-    ('ما الذي لا نجمعه', 'لا نقرأ رسائلك أو صورك أو جهات اتصالك أو سجل التصفح، ولا نسجّل الصوت أو الصورة، ولا نتتبع موقعك. إذا دخلت بحساب مايكروسوفت الجامعي نستلم بريدك واسمك فقط، بلا كلمة المرور.'),
-    ('إشارات الجوال', 'وقت الامتحان بس نزاهة بيعرف إذا انرفع الجوال عن الطاولة، أو اشتغلت الكاميرا (أندرويد)، أو صار في مكالمة. بيعرف إنها صارت بس: لا بيشوف صورة، ولا بيسمع صوت، ولا بيعرف مين اتصل.'),
-    ('الاستثناء الطبي والبلوتوث', 'إذا الجامعة سجّلت إلك ملاحظة طبية، بيشوفها مراقب امتحانك ومدير النظام بس. وجوال المراقب بيلقط إشارات البلوتوث القريبة بالقاعة ليلاقي الأجهزة المخبّأة. البيانات محفوظة بفرانكفورت، ألمانيا.'),
-    ('متى تعمل المراقبة', 'من لحظة مسح رمزك عند المراقب حتى نهاية امتحانك. خارج الامتحان لا نحفظ أي بيانات عن استخدامك للجهاز.'),
+  static List<(String, String)> get _privacy => [
+    (tr.legalCollectTitle, tr.legalCollectBody),
+    (tr.legalNotCollectTitle, tr.legalNotCollectBody),
+    (tr.legalSignalsTitle, tr.legalSignalsBody),
+    (tr.legalMedicalTitle, tr.legalMedicalBody),
+    (tr.legalWhenTitle, tr.legalWhenBody),
     if (AppConfig.fullLock)
-      ('القفل الكامل (اختياري)', 'إذا فعّلته: إذن إمكانية الوصول يُستخدم فقط لمعرفة إن خرجت من التطبيق أثناء الامتحان وإعادتك إليه. ويُنشئ التطبيق أثناء الامتحان اتصال VPN محلياً على جهازك لا يمر عبر أي خادم، وظيفته فقط منع باقي التطبيقات من الوصول للإنترنت حتى انتهاء الامتحان.'),
-    ('من يطّلع على البيانات', 'مراقب امتحانك، وإدارة جامعتك، ومسؤول كليتك إن عيّنته الجامعة، لأغراض نزاهة الامتحانات فقط. مطوّر النظام يرى أعداداً إجمالية بلا أسماء. لا تُباع البيانات ولا تُشارك مع أي جهة إعلانية أو تجارية.'),
-    ('مدة الاحتفاظ', 'تُحفظ سجلات الامتحانات حسب أنظمة الجامعة. يمكنك حذف حسابك من القائمة في أي وقت خارج الامتحان، فتُحذف كلمة المرور وربط الجهاز والملاحظة الطبية.'),
-    ('التواصل', 'لأي استفسار عن بياناتك راجع عمادة القبول والتسجيل في جامعتك.'),
+      (tr.fullLockTitle, tr.legalFullLockBody),
+    (tr.legalWhoTitle, tr.legalWhoBody),
+    (tr.legalRetentionTitle, tr.legalRetentionBody),
+    (tr.legalContactTitle, tr.legalContactBody),
   ];
 
-  static const _terms = [
-    ('الاستخدام', 'نزاهة نظام رسمي لضبط الامتحانات داخل القاعات، ويُستخدم بقرار من الجامعة وحسب تعليماتها.'),
-    ('أثناء الامتحان', 'من مسح رمزك حتى نهاية الامتحان أبقِ نزاهة مفتوحاً والشاشة مطفأة، ولا تفتح الجوال. أي فتح للجوال أو خروج من التطبيق يُسجَّل ويظهر عند المراقب فوراً، وإذا خرجت بعد بدء الامتحان يرن جوالك. مكالمات الطوارئ تبقى متاحة دائماً.'),
-    ('إطفاء الجهاز', 'إطفاء الجهاز أثناء الامتحان دون موافقة المراقب يُسجّل كحالة تستدعي المراجعة. لإطفائه اطلب ذلك من داخل التطبيق.'),
-    ('القرار النهائي', 'التطبيق يرصد ويوثّق فقط. القرار في أي حالة يعود للمراقب ولجان الجامعة.'),
+  static List<(String, String)> get _terms => [
+    (tr.termsUseTitle, tr.termsUseBody),
+    (tr.legalDuringExam, tr.termsDuringBody),
+    (tr.termsPowerTitle, tr.termsPowerBody),
+    (tr.termsDecisionTitle, tr.termsDecisionBody),
   ];
 
-  static const _help = [
-    ('قبل الامتحان', 'افتح التطبيق قبل دخول القاعة، وتأكد أن البطارية أكثر من 15٪ وأن البلوتوث شغّال. على آيفون لازم يكون لجوالك رمز قفل (Passcode). اعرض رمز QR على المراقب.'),
-    ('الكاميرا لا تقرأ الرمز', 'اضغط مطولاً على الرمز ليظهر الرمز اليدوي من 6 أرقام، وأعطه للمراقب مع رقمك الجامعي.'),
-    ('البطارية ضعيفة', 'أخبر المراقب. يُسجّل جهازك «بلا جهاز» ويوضع على طاولة المراقب.'),
-    ('أثناء الامتحان', 'اطفِ الشاشة من زر الجنب ونزاهة مفتوح، وخلّيها مطفية لنهاية الامتحان. لا تفتح الجوال ولا الإشعارات، لأن أي فتح أو خروج يظهر عند المراقب.'),
-    ('بلا إنترنت', 'لا مشكلة. الرمز يعمل بلا إنترنت، وأثناء الامتحان يتواصل التطبيق مع جهاز المراقب بالبلوتوث، فأبقه شغّالاً.'),
-    ('تغيير الهاتف', 'سجّل الدخول من الهاتف الجديد قبل الامتحان. لا يمكن تبديل الجهاز أثناء امتحان جارٍ.'),
+  static List<(String, String)> get _help => [
+    (tr.helpBeforeTitle, tr.helpBeforeBody),
+    (tr.helpCameraTitle, tr.helpCameraBody),
+    (tr.helpBatteryTitle, tr.helpBatteryBody),
+    (tr.legalDuringExam, tr.helpDuringBody),
+    (tr.helpOfflineTitle, tr.helpOfflineBody),
+    (tr.helpNewPhoneTitle, tr.helpNewPhoneBody),
   ];
 
   @override
   Widget build(BuildContext context) {
     final (title, items) = switch (kind) {
-      LegalKind.privacy => ('سياسة الخصوصية', _privacy),
-      LegalKind.terms => ('شروط الاستخدام', _terms),
-      LegalKind.help => ('المساعدة', _help),
+      LegalKind.privacy => (tr.privacyPolicy, _privacy),
+      LegalKind.terms => (tr.termsOfUse, _terms),
+      LegalKind.help => (tr.help, _help),
     };
     return Scaffold(
       appBar: AppBar(title: Text(title)),

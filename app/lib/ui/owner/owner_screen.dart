@@ -6,6 +6,7 @@ import '../../core/app_flow.dart';
 import '../../core/device_meta.dart';
 import '../../core/remote_config.dart';
 import '../../core/session_store.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'institution_card.dart';
@@ -71,10 +72,9 @@ class _OwnerScreenState extends State<OwnerScreen> {
   Future<void> _openDemo(String role) async {
     final ok = await confirm(
       context,
-      role == 'proctor' ? 'التجربة كمراقب' : 'التجربة كطالب',
-      'رح تفوت على الجامعة التجريبية (بيانات وهمية وبوتات)، وبتطلع من حسابك الحالي. '
-          'لما تخلص اطلع من القائمة وادخل من جديد بحساب Microsoft.',
-      ok: 'افتح التجربة',
+      role == 'proctor' ? tr.ownerTryAsProctor : tr.ownerTryAsStudent,
+      tr.ownerTryBody,
+      ok: tr.ownerOpenDemo,
     );
     if (!ok || !mounted) return;
     setState(() => _demoBusy = true);
@@ -92,23 +92,23 @@ class _OwnerScreenState extends State<OwnerScreen> {
   }
 
   Future<void> _setDemoButton(bool on) => _call('nz_owner_set_demo_button', {'p_enabled': on},
-      on ? 'زر التجربة ظاهر هلأ بشاشة الدخول' : 'زر التجربة مخفي عن الكل');
+      on ? tr.ownerDemoButtonShown : tr.ownerDemoButtonHidden);
 
   Widget _demoCard() => NzCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('تجربة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          Text(tr.ownerDemo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          const Text('جامعة تجريبية فيها بوتات، للعرض. ما بتلمس بيانات أي جامعة حقيقية.',
-              style: TextStyle(color: Nz.muted, fontSize: 12.5)),
+          Text(tr.ownerDemoNote,
+              style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
-              child: SecondaryButton('كمراقب مع البوتات',
+              child: SecondaryButton(tr.ownerAsProctorWithBots,
                   icon: Icons.badge_outlined, onPressed: _demoBusy ? null : () => _openDemo('proctor')),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: SecondaryButton('كطالب',
+              child: SecondaryButton(tr.demoAsStudent,
                   icon: Icons.school_outlined, onPressed: _demoBusy ? null : () => _openDemo('student')),
             ),
           ]),
@@ -120,9 +120,9 @@ class _OwnerScreenState extends State<OwnerScreen> {
               contentPadding: EdgeInsets.zero,
               value: AppConfig.demoButton,
               onChanged: _setDemoButton,
-              title: const Text('زر التجربة بشاشة الدخول'),
-              subtitle: const Text('شغّله وقت مراجعة Apple أو عرض، وطفّيه بعدها. بيتطبّق فوراً على كل الأجهزة.',
-                  style: TextStyle(fontSize: 12)),
+              title: Text(tr.ownerDemoSwitch),
+              subtitle: Text(tr.ownerDemoSwitchNote,
+                  style: const TextStyle(fontSize: 12)),
             ),
           ),
         ]),
@@ -133,15 +133,15 @@ class _OwnerScreenState extends State<OwnerScreen> {
     return Scaffold(
       backgroundColor: Nz.surface,
       appBar: AppBar(
-        title: const Text('لوحة المالك'),
-        actions: [IconButton(tooltip: 'تحديث', onPressed: _load, icon: const Icon(Icons.refresh))],
+        title: Text(tr.ownerPanel),
+        actions: [IconButton(tooltip: tr.refresh, onPressed: _load, icon: const Icon(Icons.refresh))],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addInstitution,
         backgroundColor: Nz.navy,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
-        label: const Text('جامعة جديدة'),
+        label: Text(tr.ownerNewUniversity),
       ),
       body: _error != null
           ? _errorView()
@@ -161,15 +161,15 @@ class _OwnerScreenState extends State<OwnerScreen> {
       _periodPicker(),
       const SizedBox(height: 12),
       Row(children: [
-        _kpi('${real.length}', 'جامعة'),
+        _kpi('${real.length}', tr.ownerKpiUniversities),
         const SizedBox(width: 8),
-        _kpi('${sum('active_students')}', 'طالب استخدمه'),
+        _kpi('${sum('active_students')}', tr.ownerKpiActive),
         const SizedBox(width: 8),
-        _kpi('${sum('sessions')}', 'جلسة امتحان'),
+        _kpi('${sum('sessions')}', tr.ownerKpiSessions),
       ]),
       const SizedBox(height: 6),
-      const Text('«طالب استخدمه» = طلاب دخلوا امتحان واحد على الأقل بالفترة. هاد الرقم اللي بتبني عليه فاتورة التأجير.',
-          style: TextStyle(color: Nz.muted, fontSize: 12)),
+      Text(tr.ownerKpiNote,
+          style: const TextStyle(color: Nz.muted, fontSize: 12)),
       const SizedBox(height: 16),
       _demoCard(),
       const SizedBox(height: 12),
@@ -185,8 +185,8 @@ class _OwnerScreenState extends State<OwnerScreen> {
 
   String get _errorText {
     final e = _error;
-    if (e is! ApiError) return 'صار خطأ';
-    return e.code == 'NZ_FORBIDDEN' ? 'انتهت جلسة المالك. اطلع من التطبيق وادخل من جديد بحساب Microsoft.' : e.message;
+    if (e is! ApiError) return tr.ownerError;
+    return e.code == 'NZ_FORBIDDEN' ? tr.ownerSessionEnded : e.message;
   }
 
   Widget _errorView() => Center(
@@ -197,13 +197,13 @@ class _OwnerScreenState extends State<OwnerScreen> {
             const SizedBox(height: 12),
             Text(_errorText, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            SecondaryButton('حاول مرة ثانية', onPressed: _load),
+            SecondaryButton(tr.tryAgainAlt, onPressed: _load),
           ]),
         ),
       );
 
   Widget _periodPicker() => Wrap(spacing: 8, children: [
-        for (final e in const [(30, 'شهر'), (120, 'فصل'), (365, 'سنة')])
+        for (final e in [(30, tr.periodMonth), (120, tr.periodSemester), (365, tr.periodYear)])
           ChoiceChip(
             label: Text(e.$2),
             selected: _days == e.$1,
@@ -227,18 +227,18 @@ class _OwnerScreenState extends State<OwnerScreen> {
   Future<void> _setSecurityTest(Map<String, dynamic> i, bool on) => _call(
       'nz_owner_set_security_test',
       {'p_institution': i['id'], 'p_enabled': on},
-      on ? 'وضع الاختبار الأمني شغّال على ${i['name']}' : 'النظام صارم على ${i['name']}');
+      on ? tr.ownerSecurityTestOnFor('${i['name']}') : tr.ownerStrictFor('${i['name']}'));
 
   Future<void> _setAdminActive(Map<String, dynamic> admin, bool on) =>
-      _call('nz_owner_set_admin_active', {'p_account': admin['id'], 'p_active': on}, on ? 'تم التفعيل' : 'تم الإيقاف');
+      _call('nz_owner_set_admin_active', {'p_account': admin['id'], 'p_active': on}, on ? tr.ownerActivated : tr.ownerDeactivated);
 
   Future<void> _addInstitution() async {
     final args = await askNewInstitution(context);
-    if (args != null) await _call('nz_owner_create_institution', args, 'انضافت الجامعة');
+    if (args != null) await _call('nz_owner_create_institution', args, tr.ownerUniversityAdded);
   }
 
   Future<void> _addAdmin(Map<String, dynamic> i) async {
     final args = await askNewAdmin(context, i);
-    if (args != null) await _call('nz_owner_add_admin', args, 'انضاف المدير');
+    if (args != null) await _call('nz_owner_add_admin', args, tr.ownerAdminAdded);
   }
 }

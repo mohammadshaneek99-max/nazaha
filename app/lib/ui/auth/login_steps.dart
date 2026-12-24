@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'secondary_methods.dart';
@@ -43,9 +44,9 @@ class PasswordStep extends StatelessWidget {
           controller: id,
           textInputAction: TextInputAction.next,
           autocorrect: false,
-          decoration: const InputDecoration(
-            labelText: 'الرقم الجامعي أو البريد',
-            prefixIcon: Icon(Icons.person_outline_rounded),
+          decoration: InputDecoration(
+            labelText: tr.loginNumberOrEmail,
+            prefixIcon: const Icon(Icons.person_outline_rounded),
           ),
         ),
         const SizedBox(height: 12),
@@ -54,26 +55,26 @@ class PasswordStep extends StatelessWidget {
           obscureText: hidePassword,
           onSubmitted: (_) => onSubmit(),
           decoration: InputDecoration(
-            labelText: 'كلمة مرور نزاهة',
+            labelText: tr.nazahaPassword,
             prefixIcon: const Icon(Icons.lock_outline_rounded),
             suffixIcon: IconButton(
-              tooltip: hidePassword ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
+              tooltip: hidePassword ? tr.passwordShow : tr.passwordHide,
               icon: Icon(hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Nz.muted),
               onPressed: onTogglePassword,
             ),
           ),
         ),
         const SizedBox(height: 20),
-        PrimaryButton('دخول', busy: busy, onPressed: onSubmit),
+        PrimaryButton(tr.signIn, busy: busy, onPressed: onSubmit),
         const SizedBox(height: 4),
         TextButton(
           onPressed: busy ? null : onActivate,
-          child: const Text('أول مرة؟ فعّل حسابك', style: _link),
+          child: Text(tr.loginFirstTime, style: _link),
         ),
         demo,
         TextButton(
           onPressed: busy ? null : onUseEmail,
-          child: const Text('الدخول بالبريد الجامعي', style: TextStyle(color: Nz.muted)),
+          child: Text(tr.loginWithEmail, style: const TextStyle(color: Nz.muted)),
         ),
       ]);
 }
@@ -89,11 +90,11 @@ class MicrosoftStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _column([
-        PrimaryButton('الدخول بحساب الجامعة', busy: busy, onPressed: onSignIn),
+        PrimaryButton(tr.loginWithUniversityAccount, busy: busy, onPressed: onSignIn),
         const SizedBox(height: 4),
         TextButton(
           onPressed: busy ? null : onOtherWay,
-          child: const Text('طريقة ثانية للدخول', style: TextStyle(color: Nz.muted)),
+          child: Text(tr.loginOtherWay, style: const TextStyle(color: Nz.muted)),
         ),
         demo,
       ]);
@@ -136,24 +137,24 @@ class EmailStep extends StatelessWidget {
           autocorrect: false,
           textDirection: TextDirection.ltr,
           onSubmitted: (_) => busy ? null : onContinue(),
-          decoration: const InputDecoration(
-            labelText: 'البريد الجامعي',
-            prefixIcon: Icon(Icons.alternate_email_rounded),
+          decoration: InputDecoration(
+            labelText: tr.universityEmail,
+            prefixIcon: const Icon(Icons.alternate_email_rounded),
           ),
         ),
         const SizedBox(height: 16),
-        PrimaryButton('متابعة', busy: busy, onPressed: onContinue),
+        PrimaryButton(tr.continueAction, busy: busy, onPressed: onContinue),
         const SizedBox(height: 4),
         TextButton(
           onPressed: busy ? null : onByNumber,
-          child: const Text('الدخول بالرقم الجامعي', style: _link),
+          child: Text(tr.loginWithNumber, style: _link),
         ),
         for (final m in methods)
           TextButton(onPressed: busy ? null : () => onMethod(m), child: Text(m.label, style: _link)),
         if (onBackToMicrosoft != null)
           TextButton(
             onPressed: busy ? null : onBackToMicrosoft,
-            child: const Text('رجوع للدخول بحساب الجامعة', style: TextStyle(color: Nz.muted)),
+            child: Text(tr.loginBackToUniversityAccount, style: const TextStyle(color: Nz.muted)),
           ),
         demo,
       ]);
@@ -171,7 +172,7 @@ class SecondaryStep extends StatelessWidget {
   Widget build(BuildContext context) => _column([
         method.build(context, host),
         const SizedBox(height: 4),
-        TextButton(onPressed: onBack, child: const Text('رجوع', style: TextStyle(color: Nz.muted))),
+        TextButton(onPressed: onBack, child: Text(tr.back, style: const TextStyle(color: Nz.muted))),
       ]);
 }
 
@@ -187,19 +188,19 @@ class DemoButtons extends StatelessWidget {
       ? const SizedBox.shrink()
       : _column([
           const SizedBox(height: 14),
-          const Row(children: [
-            Expanded(child: Divider()),
+          Row(children: [
+            const Expanded(child: Divider()),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 10),
-              child: Text('تجربة سريعة', style: TextStyle(color: Nz.muted, fontSize: 12.5)),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Text(tr.demoQuick, style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
             ),
-            Expanded(child: Divider()),
+            const Expanded(child: Divider()),
           ]),
           const SizedBox(height: 10),
           Row(children: [
-            Expanded(child: SecondaryButton('كدكتور', icon: Icons.badge_outlined, onPressed: busy ? null : () => onPick('proctor'))),
+            Expanded(child: SecondaryButton(tr.demoAsProctor, icon: Icons.badge_outlined, onPressed: busy ? null : () => onPick('proctor'))),
             const SizedBox(width: 10),
-            Expanded(child: SecondaryButton('كطالب', icon: Icons.school_outlined, onPressed: busy ? null : () => onPick('student'))),
+            Expanded(child: SecondaryButton(tr.demoAsStudent, icon: Icons.school_outlined, onPressed: busy ? null : () => onPick('student'))),
           ]),
           const SizedBox(height: 8),
         ]);
@@ -214,14 +215,14 @@ String clipAddresses(Object? v) {
 Future<void> showMicrosoftFailure(BuildContext context, String code, String message) => showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('لم يكتمل الدخول بحساب الجامعة'),
+        title: Text(tr.loginMsFailedTitle),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('حاول مرة ثانية. إذا تكرر، صوّر هذه الشاشة وأرسلها للدعم الفني في جامعتك.'),
+            Text(tr.loginMsFailedBody),
             const SizedBox(height: 12),
             Text('$code\n${clipAddresses(message)}', textDirection: TextDirection.ltr, style: const TextStyle(color: Nz.muted, fontSize: 13)),
           ]),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(tr.ok))],
       ),
     );

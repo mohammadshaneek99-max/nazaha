@@ -1,4 +1,5 @@
 import '../config.dart';
+import '../l10n/l10n.dart';
 import 'api.dart';
 
 enum LoginMethod { microsoft, password }
@@ -59,6 +60,6 @@ class UniversityNotJoined implements Exception {
   UniversityNotJoined(this.name);
 
   String get message => name == null
-      ? 'ما عرفنا هالجامعة. تأكد إنك كاتب بريدك الجامعي مش الشخصي'
-      : 'جامعتك ($name) لسا مش مشتركة بنزاهة';
+      ? tr.universityUnknown
+      : tr.universityNotJoinedYet(name!);
 }

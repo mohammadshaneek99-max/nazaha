@@ -12,6 +12,7 @@ import '../../core/qr_token.dart';
 import '../../core/server_clock.dart';
 import '../../core/session_store.dart';
 import '../../core/student_controller.dart';
+import '../../l10n/l10n.dart';
 import '../shared/app_menu.dart';
 import '../shared/visibility_screen.dart';
 import '../theme.dart';
@@ -160,38 +161,38 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
 
     Widget status;
     if (checked && sess != null) {
-      status = StatusPill('تم المسح${sess.seat != null ? ' · المقعد ${sess.seat}' : ''} · بانتظار بدء الامتحان',
+      status = StatusPill([tr.statusReady, if (sess.seat != null) tr.seatNumber(sess.seat!), tr.studentWaitingStart].join(' · '),
           color: StudentInk.green, icon: Icons.check_circle_rounded);
     } else if (released) {
-      status = const StatusPill('أخرجك المراقب من الامتحان. يمكنك استخدام جوالك الآن',
+      status = StatusPill(tr.studentReleased,
           color: StudentInk.green, icon: Icons.task_alt_rounded);
     } else if (_c.phase == StudentPhase.ended) {
       status = _guided && Theme.of(context).platform == TargetPlatform.iOS
-          ? const StatusPill('انتهى الامتحان. اضغط الزر الجانبي 3 مرات ثم «إنهاء»', color: StudentInk.green, icon: Icons.task_alt_rounded)
-          : const StatusPill('انتهى الامتحان. يمكنك استخدام جوالك الآن', color: StudentInk.green, icon: Icons.task_alt_rounded);
+          ? StatusPill(tr.studentEndedGuided, color: StudentInk.green, icon: Icons.task_alt_rounded)
+          : StatusPill(tr.studentEnded, color: StudentInk.green, icon: Icons.task_alt_rounded);
     } else if (!_passcode) {
       status = const SizedBox.shrink();
     } else if (!_c.online) {
       // The code is read without internet, but the phone only learns of the scan once it is back.
-      status = const StatusPill('لا يوجد إنترنت. الرمز يعمل، لكن شغّل الإنترنت قبل بدء الامتحان',
+      status = StatusPill(tr.studentNoInternet,
           color: StudentInk.amber, icon: Icons.wifi_off_rounded);
     } else if (!ServerClock.synced) {
-      status = const StatusPill('لحظة، نضبط الوقت…', color: Nz.navy, icon: Icons.schedule_rounded);
+      status = StatusPill(tr.studentSettingClock, color: Nz.navy, icon: Icons.schedule_rounded);
     } else {
-      status = const StatusPill('حط جوالك صامت، واعرض الرمز للمراقب عند الباب', color: Nz.navy, icon: Icons.qr_code_2_rounded);
+      status = StatusPill(tr.studentShowCode, color: Nz.navy, icon: Icons.qr_code_2_rounded);
     }
     if (_c.battery <= 15 && _passcode && !checked && _c.phase != StudentPhase.ended) {
-      status = StatusPill('بطاريتك ${_c.battery}%. اشحن جوالك قبل الامتحان', color: Nz.amber, icon: Icons.battery_alert_rounded);
+      status = StatusPill(tr.studentLowBattery(_c.battery), color: Nz.amber, icon: Icons.battery_alert_rounded);
     }
     if (_bluetoothOff && _passcode && !checked && _c.phase != StudentPhase.ended) {
-      status = const StatusPill('البلوتوث مطفأ. شغّله قبل دخول القاعة', color: StudentInk.amber, icon: Icons.bluetooth_disabled_rounded);
+      status = StatusPill(tr.studentBluetoothOff, color: StudentInk.amber, icon: Icons.bluetooth_disabled_rounded);
     }
 
     return Scaffold(
       appBar: AppBar(title: const NzBrand(), automaticallyImplyLeading: false, actions: [
         Builder(
           builder: (c) => IconButton(
-            tooltip: 'القائمة',
+            tooltip: tr.menu,
             icon: const Icon(Icons.menu_rounded),
             onPressed: () => Scaffold.of(c).openEndDrawer(),
           ),
@@ -236,7 +237,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
               Center(
                 child: TextButton(
                   onPressed: () => setState(() => _showManual = !_showManual),
-                  child: Text(_showManual ? 'إخفاء الرمز اليدوي' : 'الكاميرا لم تقرأ الرمز؟ أظهر الرمز اليدوي'),
+                  child: Text(_showManual ? tr.manualCodeHide : tr.manualCodeShow),
                 ),
               ),
             ],
@@ -257,7 +258,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
               size: 236,
               gapless: true,
               padding: EdgeInsets.zero,
-              semanticsLabel: 'رمز الدخول. اعرضه للمراقب عند باب القاعة',
+              semanticsLabel: tr.qrSemantics,
               errorCorrectionLevel: QrErrorCorrectLevel.M,
               eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Nz.navy),
               dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Nz.navy),
@@ -270,7 +271,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
             width: 16,
             height: 16,
             child: CircularProgressIndicator(
-              semanticsLabel: 'الوقت حتى تجدّد الرمز',
+              semanticsLabel: tr.qrRenewSemantics,
               value: _qr.secondsLeft / QrToken.stepSeconds,
               strokeWidth: 2.4,
               color: Nz.green,
@@ -279,7 +280,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
             ),
           ),
           const SizedBox(width: 8),
-          const Text('الرمز يتجدّد تلقائياً', style: TextStyle(color: Nz.muted, fontSize: 13)),
+          Text(tr.qrRenews, style: const TextStyle(color: Nz.muted, fontSize: 13)),
         ]),
         AnimatedSize(
           duration: const Duration(milliseconds: 220),
@@ -288,7 +289,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
               ? Padding(
                   padding: const EdgeInsets.only(top: 18),
                   child: Column(children: [
-                    const Text('أعطِ المراقب هذا الرمز مع رقمك الجامعي', style: TextStyle(color: Nz.muted, fontSize: 13)),
+                    Text(tr.manualCodeGive, style: const TextStyle(color: Nz.muted, fontSize: 13)),
                     Semantics(
                       // Read digit by digit, not as one number in the hundreds of thousands.
                       label: _qr.manualCode().split('').join(' '),
@@ -311,17 +312,15 @@ class _PasscodeNeeded extends StatelessWidget {
   Widget build(BuildContext context) => ConstrainedBox(
         // As tall as the code it stands in for; taller when the system text size needs it.
         constraints: const BoxConstraints(minHeight: 236),
-        child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.lock_open_rounded, size: 52, color: Nz.amber),
-          SizedBox(height: 14),
-          Text('ضع رمز قفل لجوالك أولاً', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          SizedBox(height: 8),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const Icon(Icons.lock_open_rounded, size: 52, color: Nz.amber),
+          const SizedBox(height: 14),
+          Text(tr.passcodeNeededTitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
           Text(
-            'بدونه لا يعرف نزاهة أنك أطفأت الشاشة، وقد يظهر عليك تنبيه بالخطأ.\n'
-            'من الإعدادات: Face ID & Passcode ثم Turn Passcode On، وارجع إلى نزاهة.\n'
-            'إن لم تستطع الآن فاطلب من المراقب أن يسجّلك بلا جوال.',
+            tr.passcodeNeededBody,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Nz.muted, fontSize: 13.5, height: 1.6),
+            style: const TextStyle(color: Nz.muted, fontSize: 13.5, height: 1.6),
           ),
         ]),
       );
@@ -352,7 +351,7 @@ class _PermissionNotice extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(permission.problem, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                    Text('${permission.why}. اضغط هنا لفتح الإعدادات', style: const TextStyle(color: Nz.muted, fontSize: 13, height: 1.5)),
+                    Text(tr.permissionOpenSettings(permission.why), style: const TextStyle(color: Nz.muted, fontSize: 13, height: 1.5)),
                   ]),
                 ),
               ]),

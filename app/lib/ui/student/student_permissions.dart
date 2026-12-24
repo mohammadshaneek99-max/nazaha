@@ -3,16 +3,23 @@ import 'dart:io';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/lock_bridge.dart';
+import '../../l10n/l10n.dart';
 
 /// The two system permissions a student's phone needs: Bluetooth, so the proctor's phone finds it in
 /// the hall, and notifications, which tell the student the exam ended or a request was answered.
 enum StudentPermission {
-  bluetooth('نزاهة غير مسموح له بالبلوتوث', 'بدونه لا يظهر جوالك عند المراقب داخل القاعة'),
-  notifications('إشعارات نزاهة مقفلة', 'بدونها لا يصلك أن الامتحان انتهى');
+  bluetooth,
+  notifications;
 
-  const StudentPermission(this.problem, this.why);
-  final String problem;
-  final String why;
+  String get problem => switch (this) {
+        bluetooth => tr.permBluetoothProblem,
+        notifications => tr.permNotificationsProblem,
+      };
+
+  String get why => switch (this) {
+        bluetooth => tr.permBluetoothWhy,
+        notifications => tr.permNotificationsWhy,
+      };
 
   static List<Permission> get _radio => Platform.isAndroid
       ? [Permission.bluetoothAdvertise, Permission.bluetoothScan, Permission.bluetoothConnect]

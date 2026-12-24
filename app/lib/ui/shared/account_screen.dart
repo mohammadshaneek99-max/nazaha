@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
 import '../../core/session_store.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -35,7 +36,7 @@ class _AccountScreenState extends State<AccountScreen> {
       });
       _old.clear();
       _new.clear();
-      if (mounted) showInfo(context, 'تم تغيير كلمة المرور');
+      if (mounted) showInfo(context, tr.passwordChanged);
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -54,26 +55,26 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('الحساب')),
+      appBar: AppBar(title: Text(tr.account)),
       body: ListView(padding: const EdgeInsets.all(24), children: [
-        _row('الاسم', _account.fullName),
+        _row(tr.name, _account.fullName),
         const Divider(),
-        _row('الرقم الجامعي', _account.number),
+        _row(tr.universityNumber, _account.number),
         const Divider(),
-        _row('الكلية', _account.faculty),
+        _row(tr.faculty, _account.faculty),
         const Divider(),
-        _row('الجامعة', _account.institutionName),
+        _row(tr.university, _account.institutionName),
         const SizedBox(height: 32),
-        const Text('تغيير كلمة مرور نزاهة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        Text(tr.passwordChangeTitle, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
         const SizedBox(height: 4),
-        const Text('لمن بيدخل بالرقم الجامعي. إذا بتدخل بحساب مايكروسوفت، كلمة مرورك بتتغيّر من الجامعة.',
-            style: TextStyle(color: Nz.muted, fontSize: 13, height: 1.5)),
+        Text(tr.passwordChangeNote,
+            style: const TextStyle(color: Nz.muted, fontSize: 13, height: 1.5)),
         const SizedBox(height: 12),
-        TextField(controller: _old, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور الحالية')),
+        TextField(controller: _old, obscureText: true, decoration: InputDecoration(labelText: tr.passwordCurrent)),
         const SizedBox(height: 12),
-        TextField(controller: _new, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور الجديدة')),
+        TextField(controller: _new, obscureText: true, decoration: InputDecoration(labelText: tr.passwordNew)),
         const SizedBox(height: 16),
-        SecondaryButton('حفظ', busy: _busy, onPressed: _change),
+        SecondaryButton(tr.save, busy: _busy, onPressed: _change),
       ]),
     );
   }

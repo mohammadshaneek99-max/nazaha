@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../widgets.dart';
 
 /// Logo and name on blue. Beside each other when the keyboard leaves little room.
@@ -34,7 +35,7 @@ class LoginHeader extends StatelessWidget {
                           children: [
                             const NzLogo(size: 48),
                             const SizedBox(width: 14),
-                            Text('نزاهة', style: _name.copyWith(fontSize: 24)),
+                            Text(tr.appName, style: _name.copyWith(fontSize: 24)),
                           ],
                         )
                       : Column(
@@ -43,9 +44,9 @@ class LoginHeader extends StatelessWidget {
                           children: [
                             const NzLogo(size: 112),
                             const SizedBox(height: 18),
-                            Text('نزاهة', style: _name.copyWith(fontSize: 34)),
+                            Text(tr.appName, style: _name.copyWith(fontSize: 34)),
                             const SizedBox(height: 2),
-                            const Text('امتحانات بلا غش', style: TextStyle(color: Color(0xFFB9C3DC), fontSize: 16)),
+                            Text(tr.appTagline, style: const TextStyle(color: Color(0xFFB9C3DC), fontSize: 16)),
                           ],
                         ),
                 ),

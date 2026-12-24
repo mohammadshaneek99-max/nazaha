@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import 'api.dart';
 import 'device_meta.dart';
 
@@ -14,7 +15,7 @@ class EmailCode {
   static bool isComplete(String typed) => digits(typed).length == length;
 
   static String resendLabel(int secondsLeft) =>
-      secondsLeft > 0 ? 'رمز جديد بعد $secondsLeft ثانية' : 'أرسل رمزاً جديداً';
+      secondsLeft > 0 ? tr.emailCodeResendIn(secondsLeft) : tr.emailCodeResend;
 
   /// The reply is the same whether or not the address has an account.
   static Future<void> request(String email) async {
@@ -35,14 +36,14 @@ class EmailCode {
     if (error is! ApiError) return ApiError('NZ_UNKNOWN').message;
     switch (error.code) {
       case 'NZ_BAD_EMAIL_CODE':
-        return 'الرمز غير صحيح أو انتهت مدته. تأكد منه أو اطلب رمزاً جديداً';
+        return tr.emailCodeWrong;
       case 'NZ_CODE_WAIT':
-        return 'أرسلنا لك رمزاً قبل قليل. تفقّد بريدك، وبعد دقيقة تقدر تطلب غيره';
+        return tr.emailCodeWait;
       case 'NZ_MAIL_LIMIT':
-        return 'وصلنا حدّ الرسائل لليوم. جرّب غداً أو راجع الدعم الفني في جامعتك';
+        return tr.emailCodeLimit;
       case 'NZ_MAIL_NOT_CONFIGURED':
       case 'NZ_LOGIN_FAILED':
-        return 'تعذّر إرسال الرمز الآن. جرّب بعد قليل';
+        return tr.emailCodeSendFailed;
       default:
         return error.message;
     }

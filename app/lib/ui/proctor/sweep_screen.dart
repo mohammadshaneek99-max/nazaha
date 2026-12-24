@@ -7,6 +7,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../core/ble.dart';
 import '../../core/proctor_controller.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'hall_scan_screen.dart' show FillColumn, ScanHealthNotice;
@@ -134,14 +135,14 @@ class _SweepScreenState extends State<SweepScreen> {
             builder: (_, health, __) => ScanHealthNotice(health),
           ),
           Text(
-            calibrating ? 'خلّي جوالك ثابتاً وبعيداً عن الطالب ثانيتين' : 'مرّر جوالك من كتف الطالب إلى ركبته',
+            calibrating ? tr.sweepHoldStill : tr.sweepPass,
             style: const TextStyle(color: Nz.muted, fontSize: 15),
             textAlign: TextAlign.center,
           ),
           if (_noMagnetometer)
-            const Text(
-              'الفحص على جوالك يلقط الأجهزة الشغّالة فقط.',
-              style: TextStyle(color: Nz.amber, fontSize: 13.5),
+            Text(
+              tr.sweepOnlyOn,
+              style: const TextStyle(color: Nz.amber, fontSize: 13.5),
               textAlign: TextAlign.center,
             ),
           const Spacer(),
@@ -157,27 +158,27 @@ class _SweepScreenState extends State<SweepScreen> {
             child: calibrating
                 ? const SizedBox(width: 36, height: 36, child: CircularProgressIndicator(strokeWidth: 3))
                 : _detected
-                    ? const Text('في جهاز قريب', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700))
+                    ? Text(tr.sweepDeviceNear, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700))
                     : Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text('${(level * 100).round()}٪', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: color)),
-                        const Text('قريب من جهاز', style: TextStyle(color: Nz.muted)),
+                        Text(tr.percent((level * 100).round()), style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: color)),
+                        Text(tr.sweepNearDevice, style: const TextStyle(color: Nz.muted)),
                       ]),
           ),
           const SizedBox(height: 20),
           if (_detected)
-            const Text(
-              'ممكن يكون جهازك أنت أو جوال الطالب نفسه. فتّش بعينك قبل ما تسجّل.',
+            Text(
+              tr.sweepCaution,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Nz.muted, height: 1.4),
+              style: const TextStyle(color: Nz.muted, height: 1.4),
             ),
           const Spacer(),
           // Two equal answers: the screen can be wrong, so finding nothing is not the smaller button.
           if (_detected) ...[
-            SecondaryButton('ما لقيت شيء', busy: _saving, onPressed: () => _finish(false)),
+            SecondaryButton(tr.sweepNothing, busy: _saving, onPressed: () => _finish(false)),
             const SizedBox(height: 10),
-            SecondaryButton('لقيت معه جهاز', color: Nz.red, busy: _saving, onPressed: () => _finish(true)),
+            SecondaryButton(tr.sweepFound, color: Nz.red, busy: _saving, onPressed: () => _finish(true)),
           ] else
-            PrimaryButton('ما لقيت شيء', busy: _saving, onPressed: calibrating ? null : () => _finish(false)),
+            PrimaryButton(tr.sweepNothing, busy: _saving, onPressed: calibrating ? null : () => _finish(false)),
         ]),
       ),
     );

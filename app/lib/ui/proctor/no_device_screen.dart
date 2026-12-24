@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
 import '../../core/proctor_controller.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'proctor_notices.dart';
@@ -15,7 +16,7 @@ class NoDeviceScreen extends StatefulWidget {
 }
 
 class _NoDeviceScreenState extends State<NoDeviceScreen> {
-  static const _reasons = ['ما معه جوال', 'جواله معطّل', 'بطاريته ضعيفة', 'ما قدر يدخل على حسابه'];
+  static List<String> get _reasons => [tr.noPhoneNone, tr.noPhoneBroken, tr.noPhoneBattery, tr.noPhoneNoAccount];
 
   final _number = TextEditingController();
   Map<String, dynamic>? _student;
@@ -40,7 +41,7 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
     } catch (e) {
       if (!mounted) return;
       if (e is ApiError && e.code == 'NZ_NOT_FOUND') {
-        showInfo(context, 'ما في طالب بهالرقم. تأكد من الرقم الجامعي.');
+        showInfo(context, tr.noPhoneNotFound);
       } else {
         showError(context, e);
       }
@@ -66,16 +67,16 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
         if (_scanned &&
             !await confirm(
               context,
-              'جواله ممسوح بهذه القاعة',
-              'إذا سجّلته بدون جوال يتوقف وضع الامتحان على جواله. أي تنبيه عليه يبقى بالمحضر لتقرّر فيه.',
-              ok: 'حوّله لبدون جوال',
+              tr.noPhoneScannedTitle,
+              tr.noPhoneScannedBody,
+              ok: tr.noPhoneSwitch,
               danger: true,
             )) {
           return;
         }
         await widget.controller.markNoDevice(_student!['university_number'] as String, _reason!);
         if (!mounted) return;
-        showInfo(context, 'تم التسجيل');
+        showInfo(context, tr.registered);
         Navigator.of(context).pop();
       });
 
@@ -83,7 +84,7 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
   Widget build(BuildContext context) {
     final s = _student;
     return Scaffold(
-      appBar: AppBar(title: const Text('طالب بدون جوال')),
+      appBar: AppBar(title: Text(tr.studentNoPhone)),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: [
           TextField(
@@ -95,11 +96,11 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
               // A different number must never be saved under the previous student's name.
               if (_student != null) setState(() => _student = null);
             },
-            decoration: const InputDecoration(labelText: 'الرقم الجامعي', prefixIcon: Icon(Icons.badge_outlined)),
+            decoration: InputDecoration(labelText: tr.universityNumber, prefixIcon: const Icon(Icons.badge_outlined)),
           ),
           const SizedBox(height: 16),
           if (s == null)
-            PrimaryButton('ابحث', busy: _busy, onPressed: _find)
+            PrimaryButton(tr.search, busy: _busy, onPressed: _find)
           else ...[
             NzCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -112,7 +113,7 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
               ]),
             ),
             const SizedBox(height: 16),
-            const Text('السبب', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(tr.reason, style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final r in _reasons)
@@ -120,12 +121,12 @@ class _NoDeviceScreenState extends State<NoDeviceScreen> {
             ]),
             const SizedBox(height: 16),
             if (_scanned) ...[
-              const NoticeCard('هذا الطالب ممسوح بجواله بهذه القاعة.'),
+              NoticeCard(tr.noPhoneScannedNotice),
               const SizedBox(height: 12),
             ],
-            const Text('إذا معه جوال، يبقى مطفأ على طاولتك.', style: TextStyle(color: Nz.muted, fontSize: 13)),
+            Text(tr.noPhoneStaysOff, style: const TextStyle(color: Nz.muted, fontSize: 13)),
             const SizedBox(height: 16),
-            PrimaryButton('تسجيل', busy: _busy, onPressed: _reason == null ? null : _save),
+            PrimaryButton(tr.registerAction, busy: _busy, onPressed: _reason == null ? null : _save),
           ],
         ]),
       ),
