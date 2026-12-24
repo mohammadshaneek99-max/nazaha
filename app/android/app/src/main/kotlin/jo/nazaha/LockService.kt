@@ -11,7 +11,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
-import android.net.VpnService
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -24,7 +23,7 @@ import java.net.URL
 
 /**
  * Runs for the whole exam, screen on or off, even if the app is swiped away: heartbeat, queued
- * events, Bluetooth beacon, Do Not Disturb, network block, and releasing the lock at the end.
+ * events, Bluetooth beacon, phone-use signals, and ending exam mode when the time is up.
  */
 class LockService : Service() {
     companion object {
@@ -147,13 +146,12 @@ class LockService : Service() {
             return START_NOT_STICKY
         }
         store.screenOn = (getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
-        Dnd.apply(this, store)
         if (watch == null) watch = PhoneWatch(this, main) { type, detail ->
             store.addEvent(type, Util.battery(this), detail)
             sendSoon()
         }
         watch?.start()
-        startVpn()
+        enforcement.examStarted(this, store)
         val f = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
@@ -177,10 +175,7 @@ class LockService : Service() {
         watch?.stop()
         try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
         beacon?.stop()
-        if (!store.isActive()) {
-            Dnd.restore(this, store)
-            stopVpn()
-        }
+        if (!store.isActive()) enforcement.examEnded(this, store)
         // Released after the last events have been sent, or the phone would fall asleep first.
         net.post { releaseWake() }
         netThread?.quitSafely()
@@ -193,8 +188,7 @@ class LockService : Service() {
             store.addEvent("lock_ended", Util.battery(this))
         }
         net.post { flushEvents() }
-        Dnd.restore(this, store)
-        stopVpn()
+        enforcement.examEnded(this, store)
         beacon?.stop()
         watch?.stop()
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -236,15 +230,6 @@ class LockService : Service() {
     private fun releaseWake() {
         try { wake?.takeIf { it.isHeld }?.release() } catch (_: Exception) {}
         wake = null
-    }
-
-    private fun startVpn() {
-        if (VpnService.prepare(this) != null) return
-        try { startService(Intent(this, BlackholeVpnService::class.java).setAction(BlackholeVpnService.ACTION_START)) } catch (_: Exception) {}
-    }
-
-    private fun stopVpn() {
-        try { startService(Intent(this, BlackholeVpnService::class.java).setAction(BlackholeVpnService.ACTION_STOP)) } catch (_: Exception) {}
     }
 
     private fun updateBeacon() {

@@ -2,7 +2,7 @@
 """
 يُشغَّل مرة واحدة بعد:  flutter create --org jo --project-name nazaha --platforms android,ios .
 يعدّل الملفات التي يولّدها Flutter (ولا يلمس ملفات نزاهة الموجودة مسبقاً):
-  - أندرويد: minSdk 26 + رابط العودة لدخول Microsoft
+  - أندرويد: minSdk 26 + رابط العودة لدخول Microsoft + نسختا play و full + توقيع الإصدار
   - آيفون: iOS 16، الأذونات في Info.plist، الاستحقاقات، رابط العودة
 الاستخدام:  python tool/setup_native.py
 """
@@ -30,6 +30,38 @@ def write(path, s):
 
 
 # ---------------- Android ----------------
+VARIANTS = """\
+    // nz-variants: `play` only monitors (Google Play), `full` adds the optional lock (src/full).
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") { dimension = "distribution" }
+        create("full") { dimension = "distribution" }
+    }
+
+    // The upload key never enters the repository: CI passes it through the environment.
+    signingConfigs {
+        create("upload") {
+            storeFile = System.getenv("NZ_KEYSTORE_FILE")?.let { file(it) }
+            storePassword = System.getenv("NZ_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("NZ_KEY_ALIAS")
+            keyPassword = System.getenv("NZ_KEY_PASSWORD")
+        }
+    }
+
+"""
+DEBUG_SIGNING = 'signingConfig = signingConfigs.getByName("debug")'
+RELEASE_SIGNING = 'signingConfig = signingConfigs.getByName(if (System.getenv("NZ_KEYSTORE_FILE") != null) "upload" else "debug")'
+
+
+def add_variants(s, is_kts):
+    """Two builds from one codebase, and release signing with the upload key when CI provides one."""
+    if "nz-variants" in s:
+        return s
+    if not is_kts or s.count("    buildTypes {\n") != 1 or s.count(DEBUG_SIGNING) != 1:
+        raise SystemExit("android/app/build.gradle.kts: قالب Flutter تغيّر، حدّث add_variants")
+    return s.replace("    buildTypes {\n", VARIANTS + "    buildTypes {\n").replace(DEBUG_SIGNING, RELEASE_SIGNING)
+
+
 def android():
     kts, groovy = p("android", "app", "build.gradle.kts"), p("android", "app", "build.gradle")
     path = kts if os.path.exists(kts) else groovy
@@ -63,9 +95,10 @@ def android():
         line = (f'        manifestPlaceholders["appAuthRedirectScheme"] = "{SCHEME}"\n' if is_kts
                 else f"        manifestPlaceholders += [appAuthRedirectScheme: '{SCHEME}']\n")
         s2 = re.sub(r"(defaultConfig\s*\{\s*\n)", r"\1" + line, s2, count=1)
+    s2 = add_variants(s2, is_kts)
     if s2 != s:
         write(path, s2)
-    ok.append("أندرويد: minSdk 26 + appAuthRedirectScheme")
+    ok.append("أندرويد: minSdk 26 + appAuthRedirectScheme + play/full + مفتاح الرفع")
 
     # flutter create adds its own MainActivity under another package path.
     kroot = p("android", "app", "src", "main", "kotlin")

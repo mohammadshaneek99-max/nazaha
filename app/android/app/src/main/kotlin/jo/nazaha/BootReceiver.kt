@@ -1,6 +1,5 @@
 package jo.nazaha
 
-import android.app.admin.DeviceAdminReceiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -24,7 +23,7 @@ class BootReceiver : BroadcastReceiver() {
         if (!store.isActive()) {
             // The exam ended while the device was off.
             store.clearLock()
-            Dnd.restore(ctx, store)
+            enforcement.restoreSound(ctx, store)
             store.addEvent("lock_ended", Util.battery(ctx))
             return
         }
@@ -42,17 +41,5 @@ class BootReceiver : BroadcastReceiver() {
         if (action == Intent.ACTION_BOOT_COMPLETED && boot != 0 && boot == store.reportedBoot) return false
         store.reportedBoot = boot
         return true
-    }
-}
-
-/** Device admin: blocks uninstalling the app while it is active. */
-class NazahaAdminReceiver : DeviceAdminReceiver() {
-    override fun onDisableRequested(context: Context, intent: Intent): CharSequence {
-        val store = LockStore(context)
-        if (store.isActive()) {
-            store.addEvent("exit_attempt", Util.battery(context), JSONObject().put("kind", "admin_disable"))
-            Util.bringToFront(context)
-        }
-        return "إلغاء هذا الإذن أثناء الامتحان يظهر للمراقب كتنبيه."
     }
 }
