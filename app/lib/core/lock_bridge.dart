@@ -58,8 +58,16 @@ class LockBridge {
 
   Future<void> stopLock() => _call('stopLock');
 
-  /// iOS: keeps the app alive in the background so proctor alarms still fire.
-  Future<void> keepAlive(bool on) => _call('keepAlive', {'on': on});
+  /// iOS: the proctor's phone connects over Bluetooth to the students of the session with [code] and
+  /// reads their state every few seconds. iOS runs a student's app for each read, screen off included.
+  Future<void> proctorLink(bool on, {int code = 0}) => _call('proctorLink', {'on': on, 'code': code});
+
+  /// iOS: what the link read since the last call, one map per student: `b` number, `bat`, `f`, `rssi`.
+  Future<List<Map<String, dynamic>>> linkStates() async {
+    final r = await _call<List<Object?>>('linkStates');
+    if (r == null) return [];
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
 
   /// Arms the leave-app bell only once the exam has started, not at check-in.
   Future<void> setRunning(bool v) => _call('setRunning', {'value': v});
