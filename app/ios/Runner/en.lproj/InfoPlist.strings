@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Nazaha";
+"NSBluetoothAlwaysUsageDescription" = "From the scan of your code at the hall door until the exam ends, Nazaha links to the proctor's phone over Bluetooth to confirm your phone is in the hall and report its state, even without internet. On the proctor's phone the device finder lists nearby Bluetooth devices.";
+"NSCameraUsageDescription" = "The proctor uses the camera to scan the student's code at the hall door. No picture is saved or sent.";
+"NSMotionUsageDescription" = "After the exam starts, Nazaha uses the motion sensor to tell the proctor if the phone is lifted from the desk, and to calibrate the device finder on the proctor's phone.";
