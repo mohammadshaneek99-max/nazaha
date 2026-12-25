@@ -42,7 +42,9 @@ class EventQueue {
           detail['eid'] ??= _id();
           q.add(jsonEncode({...e, 'detail': detail, 'account': account}));
         }
-        if (q.length > _max) q.removeRange(0, q.length - _max);
+        while (q.length > _max) {
+          q.removeAt(_expendable(q));
+        }
         await p.setStringList(_key, q);
       });
 
@@ -76,6 +78,12 @@ class EventQueue {
           await p.setStringList(_key, q);
         }
       });
+
+  /// The screen going on and off fills the queue; a record of leaving the exam must outlive it.
+  static int _expendable(List<String> q) {
+    final i = q.indexWhere((e) => const {'screen_on', 'screen_off'}.contains((jsonDecode(e) as Map)['type']));
+    return i < 0 ? 0 : i;
+  }
 
   static final _random = Random.secure();
 

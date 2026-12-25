@@ -50,7 +50,9 @@ class _RecordScreenState extends State<RecordScreen> {
       final items = await widget.load();
       if (mounted) setState(() => _items = items);
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (!mounted) return;
+      setState(() => _error = e);
+      if (e is ApiError && e.isAuth) showError(context, e);
     }
   }
 

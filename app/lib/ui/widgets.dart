@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
+import '../core/app_flow.dart';
 import '../l10n/l10n.dart';
 import 'theme.dart';
 
@@ -110,7 +113,7 @@ class SecondaryButton extends StatelessWidget {
   }
 }
 
-/// The full-width, 56-point tap area both buttons share.
+/// The full-width tap area, at least 56 points high, both buttons share.
 class _ButtonFrame extends StatelessWidget {
   final VoidCallback? onTap;
   final BoxDecoration decoration;
@@ -122,17 +125,17 @@ class _ButtonFrame extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       child: Container(
-        height: 56,
+        constraints: const BoxConstraints(minHeight: 56),
         width: double.infinity,
-        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: decoration,
-        child: child,
+        child: Center(heightFactor: 1, child: child),
       ),
     );
   }
 }
 
-/// Icon and text of a button; a long text shrinks to fit instead of wrapping.
+/// Icon and text of a button; a text too long for one line, or enlarged by the reader, wraps.
 class _ButtonLabel extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -145,9 +148,10 @@ class _ButtonLabel extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       if (icon != null) ...[Icon(icon, size: 20, color: color), const SizedBox(width: 8)],
       Flexible(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(label, style: TextStyle(color: color, fontSize: 16, fontWeight: weight)),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: color, fontSize: 16, fontWeight: weight),
         ),
       ),
     ]);
@@ -250,6 +254,8 @@ class FadeSlideIn extends StatelessWidget {
 
 void showError(BuildContext context, Object e) {
   showInfo(context, e is ApiError ? e.message : errorText('NZ_UNKNOWN'));
+  // No screen can go on without a sign-in, so none is left standing with a button that cannot work.
+  if (e is ApiError && e.isAuth) unawaited(leaveExpiredSession());
 }
 
 void showInfo(BuildContext context, String msg) {

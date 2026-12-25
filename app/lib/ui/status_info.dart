@@ -13,8 +13,8 @@ class StatusInfo {
   const StatusInfo(this.label, this.color, {this.red = false});
 
   static StatusInfo of(String status) => switch (status) {
-        'ready' => StatusInfo(tr.statusReady, Nz.green),
-        'asleep' => StatusInfo(tr.statusAsleep, Nz.green),
+        'ready' => StatusInfo(tr.statusReady, Nz.greenInk),
+        'asleep' => StatusInfo(tr.statusAsleep, Nz.greenInk),
         'locked' => StatusInfo(tr.statusLocked, Nz.amber),
         // iOS cannot tell a sleeping screen from a powered-off phone.
         'asleep_check' => StatusInfo(tr.statusAsleepCheck, Nz.amber),

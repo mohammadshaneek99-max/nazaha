@@ -229,7 +229,7 @@ class ScanResult extends StatelessWidget {
   (String, Color) _phone() {
     final s = controller.students.where((s) => s.accountId == student['account_id']).firstOrNull;
     if (s == null) return (tr.scanWaitingPhone, Nz.muted);
-    if (s.lockedNow) return (tr.scanPhoneInNazaha, Nz.green);
+    if (s.lockedNow) return (tr.scanPhoneInNazaha, Nz.greenInk);
     final info = StatusInfo.of(s.status);
     return info.red ? (info.label, Nz.red) : (tr.scanWaitingPhone, Nz.muted);
   }
@@ -259,6 +259,10 @@ class ScanResult extends StatelessWidget {
         ),
       ]),
       if (student['new_phone'] == true) ...[const SizedBox(height: 12), const NewPhoneNotice()],
+      if (student['seat_taken_by'] case final String other) ...[
+        const SizedBox(height: 12),
+        _Notice(icon: Icons.event_seat_outlined, text: tr.scanSeatTaken('${student['seat']}', other)),
+      ],
       if (med != null) ...[const SizedBox(height: 12), MedicalNote(med)],
     ]);
   }
@@ -268,12 +272,22 @@ class NewPhoneNotice extends StatelessWidget {
   const NewPhoneNotice({super.key});
 
   @override
+  Widget build(BuildContext context) => _Notice(icon: Icons.phonelink_setup_rounded, text: tr.scanNewPhone);
+}
+
+/// One amber line the proctor should read before the next student.
+class _Notice extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _Notice({required this.icon, required this.text});
+
+  @override
   Widget build(BuildContext context) => Row(children: [
-        const Icon(Icons.phonelink_setup_rounded, size: 20, color: Nz.amber),
+        Icon(icon, size: 20, color: Nz.amber),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            tr.scanNewPhone,
+            text,
             style: const TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600),
           ),
         ),

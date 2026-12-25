@@ -26,6 +26,14 @@ Future<Widget> startSession(Map<String, dynamic> login) async {
   return _homeScreen(s);
 }
 
+/// The server no longer accepts this sign-in. A phone in an exam stays as it is: the hall comes first,
+/// and the student screen signs out once the exam is over.
+Future<void> leaveExpiredSession() async {
+  if (SessionStore.instance.current == null) return;
+  if ((await LockBridge.instance.state()).locked) return;
+  await signOutToLogin();
+}
+
 bool _signingOut = false;
 
 /// Also called when the session expires or the account signs in on another device.

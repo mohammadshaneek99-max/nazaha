@@ -49,6 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// The address step, for universities the Microsoft button does not cover.
   bool _otherWay = false;
   bool _busy = false;
+  bool _msOpen = false;
   bool _hidePw = true;
 
   @override
@@ -223,6 +224,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _microsoftLogin([String email = '']) async {
+    // A second page would close the first one.
+    if (_msOpen) return;
+    _msOpen = true;
     if (!_busy) setState(() => _busy = true);
     _log('ms_start', {'via': Platform.isIOS ? 'native' : 'appauth'});
     try {
@@ -240,7 +244,8 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) showError(context, e);
     } on MsAuthError catch (e) {
       if (e.cancelled) {
-        _log('ms_cancelled');
+        _log('ms_cancelled', e.detail);
+        if (mounted) showInfo(context, tr.loginNotCompleted);
       } else if (e.code == 'token_network') {
         _log('ms_auth_error', {'code': e.code});
         if (mounted) showError(context, ApiError('NZ_NETWORK', network: true));
@@ -248,10 +253,12 @@ class _LoginScreenState extends State<LoginScreen> {
         await _msFailed('ms_auth_error', e.code, e.message);
       }
     } on TimeoutException {
+      unawaited(MsAuth.abandon());
       await _msFailed('ms_timeout', 'timeout', 'no reply from the Microsoft page');
     } catch (e) {
       await _msFailed('ms_unknown_error', e.runtimeType.toString(), e.toString());
     } finally {
+      _msOpen = false;
       if (mounted) setState(() => _busy = false);
     }
   }

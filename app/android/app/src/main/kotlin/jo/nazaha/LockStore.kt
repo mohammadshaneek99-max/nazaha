@@ -105,10 +105,12 @@ class LockStore(private val context: Context) {
         if (battery != null) e.put("battery", battery)
         arr.put(e)
         // Bounded so a long offline exam cannot grow storage without limit.
-        val trimmed = JSONArray()
-        val start = if (arr.length() > 100) arr.length() - 100 else 0
-        for (i in start until arr.length()) trimmed.put(arr.get(i))
-        prefs.edit().putString("events", trimmed.toString()).commit()
+        // The screen going on and off fills it; a record of leaving the exam must outlive that.
+        while (arr.length() > 200) {
+            val screen = (0 until arr.length()).firstOrNull { arr.getJSONObject(it).optString("type") in SCREEN_EVENTS }
+            arr.remove(screen ?: 0)
+        }
+        prefs.edit().putString("events", arr.toString()).commit()
     }
 
     fun peekEvent(): JSONObject? = synchronized(QUEUE) {
@@ -137,5 +139,6 @@ class LockStore(private val context: Context) {
     private companion object {
         /** One queue shared by the activity, the service and the receivers. */
         val QUEUE = Any()
+        private val SCREEN_EVENTS = setOf("screen_on", "screen_off")
     }
 }

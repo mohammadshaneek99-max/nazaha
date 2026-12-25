@@ -93,6 +93,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     private var assessment: AEAssessmentSession?
     private var screenOn = true
     private var webAuth: ASWebAuthenticationSession?
+    /// Counts sign-in pages, so a late answer of an older one does not drop the page that replaced it.
+    private var webAuthAttempt = 0
 
     // Monitor mode
     private var appActive = true
@@ -119,16 +121,25 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
 
     private func startWebAuth(url: URL, scheme: String, result: @escaping FlutterResult) {
         webAuth?.cancel()
+        webAuthAttempt += 1
+        let attempt = webAuthAttempt
+        let opened = Date()
         var answered = false
         let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] callback, error in
             DispatchQueue.main.async {
                 guard !answered else { return }
                 answered = true
-                self?.webAuth = nil
+                let replaced = self?.webAuthAttempt != attempt
+                if !replaced { self?.webAuth = nil }
                 if let callback = callback {
                     result(callback.absoluteString)
                 } else if let e = error as? ASWebAuthenticationSessionError, e.code == .canceledLogin {
-                    result(FlutterError(code: "cancelled", message: nil, details: nil))
+                    result(FlutterError(code: "cancelled", message: nil, details: [
+                        "ms": Int(Date().timeIntervalSince(opened) * 1000),
+                        "replaced": replaced,
+                        "reason": String(((e as NSError).userInfo[NSLocalizedFailureReasonErrorKey] as? String ?? "").prefix(120)),
+                        "ios": UIDevice.current.systemVersion,
+                    ]))
                 } else {
                     let ns = error as NSError?
                     result(FlutterError(code: "\(ns?.domain ?? "unknown")_\(ns?.code ?? 0)", message: ns?.localizedDescription, details: nil))
@@ -246,6 +257,9 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
                     result(FlutterError(code: "bad_args", message: nil, details: nil)); return
                 }
                 self.startWebAuth(url: u, scheme: scheme, result: result)
+            case "cancelWebAuth":
+                self.webAuth?.cancel()
+                result(nil)
             case "hasPasscode":
                 result(NazahaLock.hasPasscode)
             case "guidedAccess":
@@ -344,7 +358,11 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
         var d = detail
         if d["eid"] == nil { d["eid"] = UUID().uuidString.lowercased() }
         ev.append(["type": type, "at": Int64(Date().timeIntervalSince1970 * 1000), "battery": battery, "detail": d])
-        if ev.count > 100 { ev.removeFirst(ev.count - 100) }
+        // The screen going on and off fills the list; a record of leaving the exam must outlive it.
+        while ev.count > 200 {
+            let screen = ev.firstIndex { ["screen_on", "screen_off"].contains(($0 as? [String: Any])?["type"] as? String ?? "") }
+            ev.remove(at: screen ?? 0)
+        }
         defaults.set(ev, forKey: "events")
     }
 

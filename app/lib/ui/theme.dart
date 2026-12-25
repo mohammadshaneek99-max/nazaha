@@ -7,6 +7,8 @@ class Nz {
   static const navySoft = Color(0xFF1C2E5C);
   static const blue = Color(0xFF2F5BEA);
   static const green = Color(0xFF14A44D);
+  /// Green for text on white; the plain one is too light to read.
+  static const greenInk = Color(0xFF0C6F34);
   static const greenSoft = Color(0xFFE7F6EE);
   static const red = Color(0xFFD92D20);
   static const redSoft = Color(0xFFFDECEA);

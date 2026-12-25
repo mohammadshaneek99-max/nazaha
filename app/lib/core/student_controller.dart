@@ -131,7 +131,14 @@ class StudentController extends ChangeNotifier {
       } on ApiError catch (e) {
         if (_isStale(s)) return;
         if (e.isAuth) {
-          if (!native.locked) onSignedOut();
+          if (!native.locked) {
+            onSignedOut();
+            return;
+          }
+          // The exam goes on without the server; the screen must not keep saying it is connected.
+          online = false;
+          _updatePhase();
+          notifyListeners();
           return;
         }
         if (e.network) {
@@ -247,8 +254,10 @@ class StudentController extends ChangeNotifier {
       } else if (b.rssi < -65) {
         return;
       }
+      final longest = ServerClock.now().add(const Duration(hours: 8));
       await LockBridge.instance.startLock(
-        endsAt: b.endsAt!,
+        // A beacon of an unknown hall cannot hold the phone longer than an exam can last.
+        endsAt: known != null || b.endsAt!.isBefore(longest) ? b.endsAt! : longest,
         title: known?.title.isNotEmpty == true ? known!.title : tr.examFallbackTitle,
         sessionId: known?.id ?? 'ble-${b.code}',
         bleCode: b.code,

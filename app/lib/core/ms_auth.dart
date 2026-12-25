@@ -12,7 +12,10 @@ import '../config.dart';
 class MsAuthError implements Exception {
   final String code;
   final String message;
-  MsAuthError(this.code, this.message);
+
+  /// What the phone reported about a cancelled attempt: how long it lasted and the system's own code.
+  final Map<String, dynamic> detail;
+  MsAuthError(this.code, this.message, [this.detail = const {}]);
   bool get cancelled => code == 'cancelled';
   @override
   String toString() => '$code $message';
@@ -71,6 +74,11 @@ class MsAuth {
   static Future<String> signIn({required MsNonce nonce, String email = '', void Function(String step)? onStep}) =>
       Platform.isIOS ? _signInWebSession(nonce, email, onStep) : _signInAppAuth(nonce, email);
 
+  /// Closes a sign-in page nobody is waiting for any more.
+  static Future<void> abandon() async {
+    if (Platform.isIOS) await _ch.invokeMethod<void>('cancelWebAuth');
+  }
+
   static Future<String> _signInAppAuth(MsNonce nonce, String email) async {
     try {
       final result = await const FlutterAppAuth().authorizeAndExchangeCode(
@@ -113,7 +121,9 @@ class MsAuth {
         'scheme': Uri.parse(AppConfig.msRedirect).scheme,
       });
     } on PlatformException catch (e) {
-      throw MsAuthError(e.code == 'cancelled' ? 'cancelled' : 'web_${e.code}', e.message ?? '');
+      final d = e.details;
+      throw MsAuthError(e.code == 'cancelled' ? 'cancelled' : 'web_${e.code}', e.message ?? '',
+          d is Map ? d.map((k, v) => MapEntry('$k', v)) : const {});
     }
     if (cb == null) throw MsAuthError('no_callback', '');
     onStep?.call('ms_callback');
