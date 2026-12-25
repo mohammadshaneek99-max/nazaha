@@ -34,7 +34,16 @@ class Nz {
       scaffoldBackgroundColor: surface,
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
-      colorScheme: ColorScheme.fromSeed(seedColor: navy, primary: navy, secondary: green, surface: Colors.white, error: red),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: navy,
+        primary: navy,
+        secondary: green,
+        // Selected chips and segments; the generated tone is a lavender the palette does not have.
+        secondaryContainer: const Color(0xFFE1E6F1),
+        onSecondaryContainer: navy,
+        surface: Colors.white,
+        error: red,
+      ),
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
         TargetPlatform.android: CupertinoPageTransitionsBuilder(),
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
