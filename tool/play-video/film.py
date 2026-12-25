@@ -69,6 +69,22 @@ def tap(pattern, seconds=30):
     return at is not None
 
 
+def decline_pinning(name, seconds=20):
+    """Answers "No thanks" to Android's pinning question. It belongs to System UI and is missing from the
+    window dump, so the button is tapped by place; a tap anywhere else would accept."""
+    end = time.time() + seconds
+    while time.time() < end:
+        if "ScreenPinning" in adb("shell", "dumpsys", "window", "windows"):
+            time.sleep(3)
+            mark(name)
+            adb("shell", "input", "tap", "458", "2299")
+            time.sleep(4)
+            print("still asking:", "ScreenPinning" in adb("shell", "dumpsys", "window", "windows"), flush=True)
+            return
+        time.sleep(0.5)
+    print(name, "was never asked", flush=True)
+
+
 def shade():
     w, h = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
     adb("shell", "input", "swipe", str(w // 2), "5", str(w // 2), str(int(h * 0.7)), "450")
@@ -101,16 +117,11 @@ def main():
     time.sleep(3)
     proctor("scan")
     mark("scanned")
-    time.sleep(5)
-    shot("pinning")
-    # The pinning question belongs to System UI and is missing from the window dump: "No thanks" by place.
-    adb("shell", "input", "tap", "458", "2299")
-    mark("pin_declined")
-    time.sleep(3)
+    decline_pinning("declined_1")
     proctor("start")
     mark("started")
-    time.sleep(6)
-    shot("running")
+    decline_pinning("declined_2")
+    print("pinned:", re.findall(r"mLockTaskModeState=\S+", adb("shell", "dumpsys", "activity", "activities")), flush=True)
     mark("shade_during")
     shade()  # the exam screen is full screen: the first swipe brings the status bar, the second the shade
     time.sleep(1)
