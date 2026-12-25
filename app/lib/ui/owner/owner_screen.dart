@@ -99,7 +99,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
           Text(tr.ownerDemo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(tr.ownerDemoNote,
-              style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
+              style: const TextStyle(color: Nz.muted, fontSize: 13)),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(

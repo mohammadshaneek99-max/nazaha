@@ -327,7 +327,7 @@ class _LoginScreenState extends State<LoginScreen> {
               TextButton(
                 onPressed: () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => const LegalScreen(kind: LegalKind.privacy))),
-                child: Text(tr.loginAgreePrivacy, style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
+                child: Text(tr.loginAgreePrivacy, style: const TextStyle(color: Nz.muted, fontSize: 13)),
               ),
             ]),
           ),

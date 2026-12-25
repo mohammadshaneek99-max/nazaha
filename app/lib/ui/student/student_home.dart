@@ -209,7 +209,7 @@ class _StudentHomeState extends State<StudentHome> with WidgetsBindingObserver {
                 padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
                 borderColor: checked || released ? Nz.green : null,
                 child: Column(children: [
-                  Text(_account.fullName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                  Text(_account.fullName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
                   Text(_account.number ?? '', textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 15, color: Nz.muted, letterSpacing: 1.5, fontWeight: FontWeight.w500)),
@@ -320,7 +320,7 @@ class _PasscodeNeeded extends StatelessWidget {
           Text(
             tr.passcodeNeededBody,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Nz.muted, fontSize: 13.5, height: 1.6),
+            style: const TextStyle(color: Nz.muted, fontSize: 14, height: 1.6),
           ),
         ]),
       );

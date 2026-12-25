@@ -153,7 +153,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(p.label, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          Text(p.hint, style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
+                          Text(p.hint, style: const TextStyle(color: Nz.muted, fontSize: 13)),
                         ]),
                       ),
                       Icon(p.granted ? Icons.check_circle : Icons.radio_button_unchecked,

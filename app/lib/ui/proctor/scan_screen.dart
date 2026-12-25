@@ -169,8 +169,8 @@ class ScanLayout extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr.scanNotScanned, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Nz.red)),
-            Text(error!, style: const TextStyle(color: Nz.muted, fontSize: 13.5)),
+            Text(tr.scanNotScanned, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Nz.red)),
+            Text(error!, style: const TextStyle(color: Nz.muted, fontSize: 14)),
           ]),
         ),
       ]);
@@ -243,16 +243,16 @@ class ScanResult extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(student['full_name'] as String, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+            Text(student['full_name'] as String, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             Text(
               [student['university_number'], student['faculty']].whereType<String>().join(' · '),
-              style: const TextStyle(color: Nz.muted, fontSize: 13.5),
+              style: const TextStyle(color: Nz.muted, fontSize: 14),
             ),
             AnimatedBuilder(
               animation: controller,
               builder: (_, __) {
                 final (text, color) = _phone();
-                return Text(text, style: TextStyle(color: color, fontSize: 13.5, fontWeight: FontWeight.w600));
+                return Text(text, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w600));
               },
             ),
           ]),
@@ -288,7 +288,7 @@ class _Notice extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600),
+            style: const TextStyle(color: Nz.amber, fontSize: 14, fontWeight: FontWeight.w600),
           ),
         ),
       ]);

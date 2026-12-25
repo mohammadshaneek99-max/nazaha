@@ -23,7 +23,7 @@ class SecurityTestStrip extends StatelessWidget {
               const Icon(Icons.info_outline_rounded, size: 18, color: Nz.amber),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(text, style: const TextStyle(color: Nz.amber, fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.35)),
+                child: Text(text, style: const TextStyle(color: Nz.amber, fontSize: 14, fontWeight: FontWeight.w600, height: 1.35)),
               ),
             ]),
           ),
@@ -50,7 +50,7 @@ class NoticeCard extends StatelessWidget {
         child: Row(children: [
           Icon(icon, size: 20, color: color),
           const SizedBox(width: 8),
-          Expanded(child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.4))),
+          Expanded(child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 14, height: 1.4))),
           if (action != null) action!,
         ]),
       );

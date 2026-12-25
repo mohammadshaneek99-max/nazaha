@@ -20,10 +20,8 @@ class LockedScreen extends StatefulWidget {
   State<LockedScreen> createState() => _LockedScreenState();
 }
 
-class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderStateMixin {
+class _LockedScreenState extends State<LockedScreen> {
   Timer? _t;
-  late final AnimationController _pulse =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat(reverse: true);
 
   @override
   void initState() {
@@ -37,7 +35,6 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
   @override
   void dispose() {
     _t?.cancel();
-    _pulse.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -72,105 +69,82 @@ class _LockedScreenState extends State<LockedScreen> with SingleTickerProviderSt
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
         child: Scaffold(
-          backgroundColor: const Color(0xFF070F24),
-          body: Container(
-            decoration: const BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0, -0.25),
-                radius: 1.1,
-                colors: [Color(0xFF14285A), Color(0xFF0B1636), Color(0xFF060C1E)],
-                stops: [0, 0.55, 1],
-              ),
-            ),
-            child: SafeArea(
-              child: _FillOrScroll(
-                child: Column(children: [
-                  const SizedBox(height: 18),
-                  Row(children: [
-                    const NzLogo(size: 30),
-                    const SizedBox(width: 10),
-                    Text(tr.appName, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
-                    const Spacer(),
-                    _Chip(online: c.online),
-                  ]),
-                  const Spacer(flex: 2),
-                  Text(c.lockTitle,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700, height: 1.3)),
-                  if (totalMin > 0) ...[
-                    const SizedBox(height: 6),
-                    Text(tr.lockExamLength(minutesLabel(totalMin)),
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 14)),
-                  ],
-                  const SizedBox(height: 34),
-                  AnimatedBuilder(
-                    animation: _pulse,
-                    builder: (_, child) => Container(
-                      decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
-                        BoxShadow(
-                          color: Nz.green.withValues(alpha: 0.10 + 0.10 * _pulse.value),
-                          blurRadius: 60 + 30 * _pulse.value,
-                          spreadRadius: 4,
-                        ),
-                      ]),
-                      child: child,
-                    ),
-                    child: SizedBox(
-                      width: 260,
-                      height: 260,
-                      child: CustomPaint(
-                        painter: _RingPainter(waiting ? 1.0 : progress),
-                        child: Padding(
-                          padding: const EdgeInsets.all(22),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: _RingText(waiting: waiting, left: left),
-                          ),
-                        ),
+          backgroundColor: Nz.night,
+          body: SafeArea(
+            child: _FillOrScroll(
+              child: Column(children: [
+                const SizedBox(height: 18),
+                Row(children: [
+                  const NzLogo(size: 30),
+                  const SizedBox(width: 10),
+                  Text(tr.appName, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+                  const Spacer(),
+                  _Chip(online: c.online),
+                ]),
+                const Spacer(flex: 2),
+                Text(c.lockTitle,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700, height: 1.3)),
+                if (totalMin > 0) ...[
+                  const SizedBox(height: 6),
+                  Text(tr.lockExamLength(minutesLabel(totalMin)),
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 14)),
+                ],
+                const SizedBox(height: 34),
+                SizedBox(
+                  width: 260,
+                  height: 260,
+                  child: CustomPaint(
+                    painter: _RingPainter(waiting ? 1.0 : progress),
+                    child: Padding(
+                      padding: const EdgeInsets.all(22),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: _RingText(waiting: waiting, left: left),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 30),
-                  Text(
-                      c.native.enforced
-                          ? tr.lockScreenOffNow
-                          // Readable only once he is back inside the app.
-                          : tr.lockExitSeen,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: c.native.enforced ? Colors.white.withValues(alpha: 0.85) : StudentInk.amberOnDark,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600)),
-                  if (endsText != null) ...[
-                    const SizedBox(height: 4),
-                    Text(endsText, style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
-                  ],
-                  const SizedBox(height: 18),
-                  const _EarlyFinishNote(),
-                  const Spacer(flex: 3),
-                  if (approved)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Text(tr.powerApproved,
-                          textAlign: TextAlign.center, style: const TextStyle(color: Nz.green, fontWeight: FontWeight.w600)),
-                    )
-                  else if (c.powerRequested)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Text(tr.powerWaiting,
-                          style: const TextStyle(color: StudentInk.amberOnDark, fontWeight: FontWeight.w600)),
-                    ),
-                  if (!approved)
-                    TextButton(
-                      onPressed: _power,
-                      child: Text(c.powerRequested ? tr.powerRequestCancel : tr.powerRequest,
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
-                    ),
-                  Text('${acc?.fullName ?? ''}${acc?.number != null ? ' · ${acc!.number}' : ''}',
-                      style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12)),
-                  const SizedBox(height: 14),
-                ]),
-              ),
+                ),
+                const SizedBox(height: 30),
+                Text(
+                    c.native.enforced
+                        ? tr.lockScreenOffNow
+                        // Readable only once he is back inside the app.
+                        : tr.lockExitSeen,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        color: c.native.enforced ? Colors.white.withValues(alpha: 0.85) : StudentInk.amberOnDark,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600)),
+                if (endsText != null) ...[
+                  const SizedBox(height: 4),
+                  Text(endsText, style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
+                ],
+                const SizedBox(height: 18),
+                const _EarlyFinishNote(),
+                const Spacer(flex: 3),
+                if (approved)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(tr.powerApproved,
+                        textAlign: TextAlign.center, style: const TextStyle(color: Nz.green, fontWeight: FontWeight.w600)),
+                  )
+                else if (c.powerRequested)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(tr.powerWaiting,
+                        style: const TextStyle(color: StudentInk.amberOnDark, fontWeight: FontWeight.w600)),
+                  ),
+                if (!approved)
+                  TextButton(
+                    onPressed: _power,
+                    child: Text(c.powerRequested ? tr.powerRequestCancel : tr.powerRequest,
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
+                  ),
+                Text('${acc?.fullName ?? ''}${acc?.number != null ? ' · ${acc!.number}' : ''}',
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12)),
+                const SizedBox(height: 14),
+              ]),
             ),
           ),
         ),
@@ -216,7 +190,7 @@ class _RingText extends StatelessWidget {
         if (waiting) ...[
           Text(tr.lockWaitingToStart, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700, height: 1.2)),
           const SizedBox(height: 8),
-          Text(tr.lockTimerStarts, style: TextStyle(color: faint, fontSize: 12.5)),
+          Text(tr.lockTimerStarts, style: TextStyle(color: faint, fontSize: 13)),
         ] else ...[
           Text(ServerClock.format(left),
               textDirection: TextDirection.ltr,
@@ -252,7 +226,7 @@ class _EarlyFinishNote extends StatelessWidget {
           Expanded(
             child: Text(
               tr.lockFinishedEarly,
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13.5, height: 1.6),
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 14, height: 1.6),
             ),
           ),
         ]),
@@ -295,11 +269,7 @@ class _RingPainter extends CustomPainter {
       ..strokeWidth = 10;
     canvas.drawCircle(c, r, track);
     final arc = Paint()
-      ..shader = const SweepGradient(
-        startAngle: -math.pi / 2,
-        endAngle: 3 * math.pi / 2,
-        colors: [Color(0xFF2BD47A), Nz.green, Color(0xFF2BD47A)],
-      ).createShader(Rect.fromCircle(center: c, radius: r))
+      ..color = Nz.green
       ..style = PaintingStyle.stroke
       ..strokeWidth = 10
       ..strokeCap = StrokeCap.round;

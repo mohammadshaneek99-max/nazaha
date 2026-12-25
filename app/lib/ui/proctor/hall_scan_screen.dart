@@ -133,7 +133,7 @@ class _HallScanScreenState extends State<HallScanScreen> {
                       list.isEmpty
                           ? tr.hallNotProof
                           : tr.hallSuspiciousClose(suspicious, close),
-                      style: const TextStyle(color: Nz.muted, fontSize: 13.5),
+                      style: const TextStyle(color: Nz.muted, fontSize: 14),
                     ),
                   ]),
                 ),

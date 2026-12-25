@@ -73,7 +73,6 @@ class PrimaryButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 8))],
       ),
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 180),
@@ -207,8 +206,7 @@ class NzCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Nz.card,
         borderRadius: BorderRadius.circular(Nz.radius),
-        border: Border.all(color: borderColor ?? Nz.border.withValues(alpha: 0.7), width: borderColor != null ? 1.6 : 1),
-        boxShadow: Nz.shadow,
+        border: Border.all(color: borderColor ?? Nz.border, width: borderColor != null ? 1.6 : 1),
       ),
       child: child,
     );
@@ -229,7 +227,7 @@ class StatusPill extends StatelessWidget {
       decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(100)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 16, color: color), const SizedBox(width: 6)],
-        Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 13.5, fontWeight: FontWeight.w600))),
+        Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w600))),
       ]),
     );
   }

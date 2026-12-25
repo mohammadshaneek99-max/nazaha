@@ -117,7 +117,7 @@ class _RecordScreenState extends State<RecordScreen> {
               Text((x['course_name'] as String?)?.isNotEmpty == true ? x['course_name'] as String : tr.examFallbackTitle,
                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               Text([x['hall_name'] ?? '', _date(x['started_at'])].where((e) => e != '').join(' · '),
-                  style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
+                  style: const TextStyle(color: Nz.muted, fontSize: 13)),
             ]),
           ),
           StatusPill(label, color: color),

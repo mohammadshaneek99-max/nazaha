@@ -150,8 +150,8 @@ class _ProctorHomeState extends State<ProctorHome> {
     final now = DateTime.now();
     final today = start != null && start.year == now.year && start.month == now.month && start.day == now.day;
     return [
-      if (start != null && !today) DateFormat('EEEE d/M', tr.localeName).format(start),
-      if (start != null) DateFormat('h:mm a', tr.localeName).format(start),
+      if (start != null && !today) latinDigits(DateFormat('EEEE d/M', tr.localeName).format(start)),
+      if (start != null) latinDigits(DateFormat('h:mm a', tr.localeName).format(start)),
     ].join(' ');
   }
 
@@ -248,7 +248,7 @@ class _ProctorHomeState extends State<ProctorHome> {
   @override
   Widget build(BuildContext context) {
     final now = ServerClock.now();
-    final today = DateFormat(tr.dateWeekdayPattern, tr.localeName).format(DateTime.now());
+    final today = latinDigits(DateFormat(tr.dateWeekdayPattern, tr.localeName).format(DateTime.now()));
     final current = _home.sessions.firstOrNull;
     final next = current == null ? _home.nextExam(now) : null;
     final ended = _ended;
@@ -273,7 +273,7 @@ class _ProctorHomeState extends State<ProctorHome> {
               child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
                 FadeSlideIn(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(today, style: const TextStyle(color: Nz.muted, fontSize: 13.5)),
+                    Text(today, style: const TextStyle(color: Nz.muted, fontSize: 14)),
                     const SizedBox(height: 2),
                     Text(tr.helloName(_account.fullName), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                   ]),
@@ -356,7 +356,7 @@ class _ProctorHomeState extends State<ProctorHome> {
                       _Tile(
                         title: s.title,
                         subtitle: s.canDecide(now)
-                            ? tr.homeUndecided(s.openAlerts, DateFormat('h:mm a', tr.localeName).format(ServerClock.toDevice(s.decideUntil!)))
+                            ? tr.homeUndecided(s.openAlerts, latinDigits(DateFormat('h:mm a', tr.localeName).format(ServerClock.toDevice(s.decideUntil!))))
                             : tr.homeSummaryAndCode,
                         accent: s.canDecide(now) ? Nz.red : Nz.muted,
                         icon: s.canDecide(now) ? Icons.error_outline_rounded : Icons.task_alt,
@@ -420,9 +420,9 @@ class _Now extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(color: Nz.navy, borderRadius: BorderRadius.circular(Nz.radius)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(color: Color(0xFFB9C3DC), fontSize: 13.5, fontWeight: FontWeight.w600)),
+            Text(label, style: const TextStyle(color: Color(0xFFB9C3DC), fontSize: 14, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            Text(title, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+            Text(title, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
             if (detail != null && detail!.isNotEmpty)
               Text(detail!, style: const TextStyle(color: Color(0xFFB9C3DC), fontSize: 14)),
             const SizedBox(height: 14),
@@ -466,23 +466,15 @@ class _Action extends StatelessWidget {
           color: dark ? Nz.navy : Colors.white,
           borderRadius: BorderRadius.circular(Nz.radius),
           border: dark ? null : Border.all(color: Nz.border),
-          boxShadow: Nz.shadow,
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 40, height: 40,
-            decoration: BoxDecoration(
-              color: dark ? Colors.white.withValues(alpha: 0.12) : Nz.surface,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: dark ? Colors.white : Nz.navy),
-          ),
+          Icon(icon, size: 28, color: dark ? Colors.white : Nz.navy),
           const Spacer(),
           Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: dark ? const Color(0xFFB9C3DC) : Nz.muted, fontSize: 12.5)),
+              style: TextStyle(color: dark ? const Color(0xFFB9C3DC) : Nz.muted, fontSize: 13)),
         ]),
       ),
     );
@@ -508,15 +500,11 @@ class _Tile extends StatelessWidget {
         onTap: onTap,
         padding: const EdgeInsets.all(14),
         child: Row(children: [
-          Container(
-            width: 44, height: 44,
-            decoration: BoxDecoration(color: accent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, color: accent, size: 22),
-          ),
+          Icon(icon, color: accent, size: 24),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               const SizedBox(height: 2),
               Text(subtitle, style: const TextStyle(color: Nz.muted, fontSize: 13)),
             ]),

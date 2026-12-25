@@ -192,7 +192,7 @@ class DemoButtons extends StatelessWidget {
             const Expanded(child: Divider()),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Text(tr.demoQuick, style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
+              child: Text(tr.demoQuick, style: const TextStyle(color: Nz.muted, fontSize: 13)),
             ),
             const Expanded(child: Divider()),
           ]),

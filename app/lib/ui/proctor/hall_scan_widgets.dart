@@ -55,7 +55,7 @@ class ScanHealthNotice extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(tr.scanStopped, style: const TextStyle(color: Nz.red, fontWeight: FontWeight.w800, fontSize: 16)),
               const SizedBox(height: 4),
-              Text(text, style: const TextStyle(fontSize: 13.5, height: 1.45)),
+              Text(text, style: const TextStyle(fontSize: 14, height: 1.45)),
             ]),
           ),
         ]),
@@ -111,7 +111,7 @@ class ScanTip extends StatelessWidget {
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline_rounded, size: 16, color: Nz.muted)),
         const SizedBox(width: 6),
-        Expanded(child: Text(text, style: const TextStyle(color: Nz.muted, fontSize: 12.5, height: 1.45))),
+        Expanded(child: Text(text, style: const TextStyle(color: Nz.muted, fontSize: 13, height: 1.45))),
       ]);
 }
 
@@ -152,7 +152,7 @@ class DeviceTile extends StatelessWidget {
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),
-            if (d.subtitle != null) Text(d.subtitle!, style: const TextStyle(color: Nz.muted, fontSize: 12.5)),
+            if (d.subtitle != null) Text(d.subtitle!, style: const TextStyle(color: Nz.muted, fontSize: 13)),
             const SizedBox(height: 4),
             SignalBar(level: d.level, color: color),
           ]),

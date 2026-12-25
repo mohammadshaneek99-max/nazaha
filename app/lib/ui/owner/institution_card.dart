@@ -94,7 +94,7 @@ class InstitutionCard extends StatelessWidget {
 
   Widget _stat(String label, Object? value) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${value ?? 0}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-        Text(label, style: const TextStyle(color: Nz.muted, fontSize: 11)),
+        Text(label, style: const TextStyle(color: Nz.muted, fontSize: 12)),
       ]);
 
   static String _date(String iso) {

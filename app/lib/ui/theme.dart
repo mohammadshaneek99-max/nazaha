@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 /// Palette derived from the logo: navy shield, green check.
 class Nz {
   static const navy = Color(0xFF0E1B3D);
+  /// Behind the exam screen, which stays open for hours in a dim hall.
+  static const night = Color(0xFF0B1636);
   static const navySoft = Color(0xFF1C2E5C);
   static const blue = Color(0xFF2F5BEA);
   static const green = Color(0xFF14A44D);
@@ -24,10 +26,6 @@ class Nz {
 
   static const radius = 16.0;
 
-  static const shadow = [
-    BoxShadow(color: Color(0x0F101828), blurRadius: 24, offset: Offset(0, 8)),
-    BoxShadow(color: Color(0x08101828), blurRadius: 4, offset: Offset(0, 1)),
-  ];
 
   static ThemeData theme() {
     final base = ThemeData(
@@ -42,7 +40,8 @@ class Nz {
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
       }),
     );
-    final r = BorderRadius.circular(14);
+    final r = BorderRadius.circular(radius);
+    final button = ButtonStyle(shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))));
     return base.copyWith(
       textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink, fontFamily: 'Plex'),
       appBarTheme: const AppBarTheme(
@@ -51,7 +50,7 @@ class Nz {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(fontFamily: 'Plex', fontSize: 17, fontWeight: FontWeight.w700, color: ink),
+        titleTextStyle: TextStyle(fontFamily: 'Plex', fontSize: 18, fontWeight: FontWeight.w700, color: ink),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -64,6 +63,10 @@ class Nz {
         floatingLabelStyle: const TextStyle(color: navy, fontWeight: FontWeight.w600),
         prefixIconColor: muted,
       ),
+      filledButtonTheme: FilledButtonThemeData(style: button),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: button),
+      textButtonTheme: TextButtonThemeData(style: button),
+      segmentedButtonTheme: SegmentedButtonThemeData(style: button),
       dividerTheme: const DividerThemeData(color: border, thickness: 1, space: 1),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

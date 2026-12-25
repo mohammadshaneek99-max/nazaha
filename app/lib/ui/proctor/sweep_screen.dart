@@ -142,7 +142,7 @@ class _SweepScreenState extends State<SweepScreen> {
           if (_noMagnetometer)
             Text(
               tr.sweepOnlyOn,
-              style: const TextStyle(color: Nz.amber, fontSize: 13.5),
+              style: const TextStyle(color: Nz.amber, fontSize: 14),
               textAlign: TextAlign.center,
             ),
           const Spacer(),

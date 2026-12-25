@@ -14,6 +14,6 @@ class PresenceLabel extends StatelessWidget {
     final text = presence.label(bleId);
     if (text == null) return const SizedBox.shrink();
     final color = presence.of(bleId) == Presence.faint ? Nz.amber : Nz.muted;
-    return Text(text, style: TextStyle(color: color, fontSize: 12.5));
+    return Text(text, style: TextStyle(color: color, fontSize: 13));
   }
 }

@@ -265,7 +265,7 @@ class _EndedViewState extends State<EndedView> {
                   ? tr.decideOver
                   : until == null
                       ? tr.decideWithinHalfHour
-                      : tr.decideBefore(DateFormat('h:mm a', tr.localeName).format(ServerClock.toDevice(until))),
+                      : tr.decideBefore(latinDigits(DateFormat('h:mm a', tr.localeName).format(ServerClock.toDevice(until)))),
               color: Nz.red,
             ),
             const SizedBox(height: 4),
@@ -301,7 +301,7 @@ class _Count extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(children: [
             Expanded(child: Text(label, style: TextStyle(color: color ?? Nz.ink, fontSize: 15))),
-            Text('$value', style: TextStyle(color: color ?? Nz.ink, fontSize: 17, fontWeight: FontWeight.w700)),
+            Text('$value', style: TextStyle(color: color ?? Nz.ink, fontSize: 18, fontWeight: FontWeight.w700)),
           ]),
         ),
       );
