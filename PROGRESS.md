@@ -148,3 +148,4 @@
 - Not set up: push notifications (APNs key, `nz-push`), Google and email-code sign-in.
 - App Store: version 1.0, build 37, submitted for review 25-12-2026 at 03:26 (owner's order). Jordan only, free, public, manual release. Until the answer: keep the demo button on and do not change the server.
 - Google Play production is blocked by one thing: the foreground-service declaration needs a video link (store/google-play.md, section 4).
+- TestFlight: build 37 is live for the external group «الشباب» through its public link (approved at once, 25-12-2026).
