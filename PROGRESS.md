@@ -143,6 +143,6 @@
 - Production database: 040 to 056 applied, listed in `nazaha.applied_migrations`. Rollback: put `nz-microsoft-login` v5 back first, then `supabase/rollback/` in reverse order. `pg_net` was enabled briefly and removed.
 - `nz-microsoft-login` v6 live. A real Microsoft sign-in with it is not tested yet.
 - Live: panel, verify page and privacy pages on GitHub Pages; public site on `nazaha.unimate.my` (fonts and images come from GitHub Pages).
-- iPhone: TestFlight run 51687290225 from `integration`.
-- Google Play (organisation account, app 4973054241798932974, `jo.nazaha`): draft with the Arabic and English listing, images, category, contact, privacy link, no ads. Bundle built by run 51687348148 (unsigned). Remaining: signed bundle, sign-in details, content rating, audience, data safety, other declarations. Nothing sent for review.
+- iPhone: uploaded to TestFlight by run 51687290225 from `integration`.
+- Google Play (organisation account, app 4973054241798932974, `jo.nazaha`): draft with the Arabic and English listing, images, category, contact, privacy link, no ads. Bundle 1 (1.0.0) from run 51687348148 is live on the internal test track, tester list «نزاهة». All app-content declarations are filled. Before production: test on a real Android phone, switch the demo button on, foreground-service declaration and video. Nothing sent for review.
 - Not set up: push notifications (APNs key, `nz-push`), Google and email-code sign-in.
