@@ -146,3 +146,5 @@
 - iPhone: uploaded to TestFlight by run 51687290225 from `integration`.
 - Google Play (organisation account, app 4973054241798932974, `jo.nazaha`): draft with the Arabic and English listing, images, category, contact, privacy link, no ads. Bundle 1 (1.0.0) from run 51687348148 is live on the internal test track, tester list «نزاهة». All app-content declarations are filled. Before production: test on a real Android phone, switch the demo button on, foreground-service declaration and video. Nothing sent for review.
 - Not set up: push notifications (APNs key, `nz-push`), Google and email-code sign-in.
+- App Store: version 1.0, build 37, submitted for review 25-12-2026 at 03:26 (owner's order). Jordan only, free, public, manual release. Until the answer: keep the demo button on and do not change the server.
+- Google Play production is blocked by one thing: the foreground-service declaration needs a video link (store/google-play.md, section 4).
