@@ -38,6 +38,7 @@ begin
     perform public.nz_session_start(tp2, s2);
     -- The exam began a minute ago, so the phones' reports below fall inside it.
     update nazaha.sessions set started_at = now() - interval '1 minute' where id in (s, s2);
+    update nazaha.session_students set checked_in_at = now() - interval '2 minutes' where session_id in (s, s2);
 
     perform public.nz_student_event(ta_s, 'screen_opened', '{}', 80, v_seen);
     perform public.nz_decide(tp, s, a, 'violation', 'ملاحظة عن الطالب أ');

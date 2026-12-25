@@ -119,6 +119,46 @@ def students(panel, conn, institution):
     check("students: the student can be restored", active() is True)
 
 
+def late_alert(panel, conn, ended):
+    """An alert nobody decided on, long after the end: the admin settles it, with a reason."""
+    conn.execute("""update nazaha.sessions set ended_at = now() - interval '2 hours' where id = %s""", (ended,))
+    account = conn.execute(
+        """update nazaha.session_students set alert = 'exit_attempt', alert_at = now(), violation = false
+           where session_id = %s and account_id = (select id from nazaha.accounts where university_number = '9001')
+           returning account_id""", (ended,)).fetchone()[0]
+
+    def row():
+        return conn.execute("select alert, excused from nazaha.session_students where session_id = %s and account_id = %s",
+                            (ended, account)).fetchone()
+
+    conn.execute("delete from nazaha.appeals where session_id = %s and account_id = %s", (ended, account))
+    panel.page.evaluate("id => sessionDetail(id)", str(ended))
+    panel.settle()
+    check("late alert: shown on the exam page", "تنبيهات بلا قرار" in panel.text())
+    panel.shot("late-alert")
+    panel.page.click("text=قبول عذر")
+    panel.page.click("#lateSave")
+    panel.settle()
+    check("late alert: no decision without a reason", row() == ("exit_attempt", False), row())
+    panel.page.fill("#lateNote", "النت كان مقطوع")
+    panel.shot("late-alert-reason")
+    panel.page.click("#lateSave")
+    panel.settle()
+    check("late alert: the decision is saved", row() == (None, True), row())
+    check("late alert: gone from the page", "تنبيهات بلا قرار" not in panel.text())
+
+
+def narrow_screen(panel):
+    size = panel.page.viewport_size
+    panel.page.set_viewport_size({"width": 320, "height": 700})
+    for name in ("proctors", "log", "appeals"):
+        panel.go(name)
+        over = panel.page.evaluate("""[...document.querySelectorAll('.head button')]
+            .filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth }).length""")
+        check(f"narrow: {name} buttons fit a small phone", over == 0, over)
+    panel.page.set_viewport_size(size)
+
+
 def browser_checks(db, shots):
     with psycopg.connect(dbname=db, autocommit=True) as conn:
         conn.execute((HERE / "seed.sql").read_text(encoding="utf-8"))
@@ -133,6 +173,8 @@ def browser_checks(db, shots):
             proctors(panel)
             sessions(panel, ended)
             students(panel, conn, institution)
+            late_alert(panel, conn, ended)
+            narrow_screen(panel)
             check("no page errors", not panel.errors, panel.errors[:3])
             check("no failed server calls", not backend.failed, backend.failed[:3])
         finally:

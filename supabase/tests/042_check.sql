@@ -47,14 +47,14 @@ begin
     if r ? 'proctor' or r::text like '%اسم المراقب%' then raise exception 'proctor name still returned'; end if;
     if (public.nz_verify_record('000000000000')->>'valid')::boolean then raise exception 'unknown code valid'; end if;
 
-    -- 5. Route: same answers, 600 per address, other addresses and server calls unaffected.
+    -- 5. Route: same answers, 6000 per address, other addresses and server calls unaffected.
     update nazaha.institutions set email_domain = 'zz42.test' where id = i;
     perform set_config('request.headers', '', true);
     if public.nz_login_route('a@zz42.test')->>'status' <> 'joined' then raise exception 'route joined'; end if;
     if public.nz_login_route('a@nowhere-zz.example')->>'status' <> 'unknown' then raise exception 'route unknown'; end if;
     if exists (select 1 from nazaha.login_attempts where key = 'route') then raise exception 'counted with no address'; end if;
     perform set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', true);
-    for n in 1..600 loop perform public.nz_login_route('a@zz42.test'); end loop;
+    for n in 1..6000 loop perform public.nz_login_route('a@zz42.test'); end loop;
     failed := false;
     begin perform public.nz_login_route('a@zz42.test'); exception when sqlstate '54000' then failed := true; end;
     if not failed then raise exception 'route not limited'; end if;

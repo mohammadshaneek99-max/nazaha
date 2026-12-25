@@ -71,7 +71,8 @@ async function check(code){
       <dt>الطلاب</dt><dd class="num">${d.students}</dd>
       <dt>المخالفات</dt><dd class="num">${d.violations}</dd>
       <dt>الأعذار</dt><dd class="num">${d.excused}</dd>
-      <dt>الاعتراضات</dt><dd class="num">${d.appeals}</dd></dl>
+      <dt>الاعتراضات</dt><dd class="num">${d.appeals}</dd>
+      ${d.changed_after_close ? `<dt>تعديل بعد الإغلاق</dt><dd><span class="num">${Number(d.changed_after_close)}</span>، آخره ${when(d.last_change)}</dd>` : ''}</dl>
       <div class="note">الرمز لحاله مش كافي: ممكن حدا ينسخ رمز صحيح على ورقة معدّلة. قارن هاي الأرقام بالمحضر المطبوع، وإذا شكّيت باسم طالب، اطلب المحضر من لوحة الجامعة مباشرة. إذا المحضر مطبوع لكلية وحدة، أرقامه بتكون أقل لأنه هاي الصفحة بتعرض الجلسة كاملة. غير هيك، إذا اختلفت الأرقام يمكن صار تعديل بعد الطباعة (مثلاً قبول اعتراض) بتاريخ ${when(d.last_change)}، أو المحضر معدّل يدوياً. أسماء الطلاب ما بتظهر هون حفاظاً على خصوصيتهم.</div>`;
   } catch {
     r.className = 'res bad'; r.innerHTML = '<h2>تعذّر الاتصال</h2><div>تأكد من الإنترنت وحاول مرة ثانية.</div>';

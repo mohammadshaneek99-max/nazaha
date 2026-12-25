@@ -91,4 +91,14 @@ void main() {
     expect(ids, everyElement(matches(v4)));
     expect(ids.toSet(), hasLength(2));
   });
+
+  test('a full queue drops screen changes before a record of leaving the exam', () async {
+    final sent = <Object?>[];
+    final q = EventQueue(send: (a) async => sent.add(a['p_type']));
+    await q.add('a', [{'type': 'exit_attempt', 'at': 1}]);
+    await q.add('a', [for (var i = 0; i < 260; i++) {'type': i.isEven ? 'screen_on' : 'screen_off', 'at': 2 + i}]);
+    await q.flush('a', 't');
+    expect(sent, hasLength(200));
+    expect(sent.first, 'exit_attempt');
+  });
 }

@@ -209,7 +209,7 @@ begin
     r := public.nz_admin_actions(ta);
     if (r->>'total')::int <> jsonb_array_length(r->'rows') then raise exception 'actions total'; end if;
     if (select array_agg(distinct x->>'type' order by x->>'type') from jsonb_array_elements(r->'rows') x)
-       <> array['device_revoked','login','staff_imported','staff_saved','student_changed','students_imported'] then raise exception 'action types: %', r; end if;
+       <> array['device_revoked','exam_saved','login','staff_imported','staff_saved','student_changed','students_imported'] then raise exception 'action types: %', r; end if;
     if r->'rows'->0->>'type' <> 'device_revoked' or r->'rows'->0->>'subject' <> 'أحمد علي العُمري' or r->'rows'->0->>'actor' <> 'مدير' or r->'rows'->0->'detail' ? 'device_id' then raise exception 'device action: %', r->'rows'->0; end if;
     select x into e from jsonb_array_elements(r->'rows') x where x->>'type' = 'login';
     if e->>'actor' <> 'مدير' or e->>'subject' is not null then raise exception 'panel sign-in row: %', e; end if;
@@ -220,9 +220,9 @@ begin
     r := public.nz_admin_actions(td);
     if (r->>'total')::int <> 2 or (select array_agg(x->>'type' order by x->>'type') from jsonb_array_elements(r->'rows') x) <> array['device_revoked','student_changed']
        or exists (select 1 from jsonb_array_elements(r->'rows') x where x->>'subject' <> 'أحمد علي العُمري') then raise exception 'dean actions: %', r; end if;
-    -- The other university sees its own two saves only.
+    -- The other university sees its own three saves only.
     r := public.nz_admin_actions(ta2);
-    if (r->>'total')::int <> 2 or exists (select 1 from jsonb_array_elements(r->'rows') x where x->>'actor' <> 'مدير ثاني') then raise exception 'actions cross university: %', r; end if;
+    if (r->>'total')::int <> 3 or exists (select 1 from jsonb_array_elements(r->'rows') x where x->>'actor' <> 'مدير ثاني') then raise exception 'actions cross university: %', r; end if;
 
     raise exception 'CHECK_OK';
   exception when others then if sqlerrm <> 'CHECK_OK' then raise; end if; end;

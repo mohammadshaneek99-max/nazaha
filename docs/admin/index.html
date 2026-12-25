@@ -548,7 +548,7 @@ function pager(total, offset, shown, fn){
 function onSearch(box, run){
   box.addEventListener('input', () => { clearTimeout(box._t); box._t = setTimeout(() => box.isConnected && run(box.value.trim()), 350); });
 }
-const header = (t, sub, action='') => `<div class="head"><div><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div style="display:flex;gap:8px">${action}</div></div>`;
+const header = (t, sub, action='') => `<div class="head"><div><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${action}</div></div>`;
 
 // ===================== Overview =====================
 let serverSkew = 0; // server_now - client now, ms
@@ -654,7 +654,7 @@ async function sessionDetail(id){
     const rows = shown.map(x => {
       const last = x.last_seen, a = last ? Math.round((Date.now()+serverSkew-new Date(last).getTime())/1000) : null;
       const ageCls = !live||a==null?'':a>90?'old':a>40?'mid':'';
-      return `<tr style="cursor:pointer" onclick="studentProfile('${x.account_id}', '${id}')">
+      return `<tr style="cursor:pointer" tabindex="0" onkeydown="if(event.key==='Enter')this.click()" onclick="studentProfile('${x.account_id}', '${id}')">
         <td>${esc(x.full_name)} ${x.has_medical?'<span class="chip amber" style="font-size:11px">طبي</span>':''}${newPhoneChip(x)}${deletedChip(x.deleted)}</td>
         <td>${chip(x.status)}</td>
         <td class="muted num">${esc(x.university_number||'—')}</td>
@@ -678,6 +678,7 @@ async function sessionDetail(id){
         ${nGrey?`<span class="pill"><b class="num">${nGrey}</b> بلا جهاز/مطفأ</span>`:''}
         <span class="pill green"><b class="num">${nOk}</b> سليم</span>
       </div>
+      ${openAlerts(s, all)}
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
         <div class="seg">${fbtn('all','الكل',all.length)}${fbtn('flagged','يحتاج انتباه',nRed+nAmber)}${fbtn('green','سليم',nOk)}</div>
         ${live?'<span class="muted" style="font-size:12px">يتحدّث كل 5 ثوانٍ · «آخر إشارة» يعني آخر مرة وصل خبر من جوال الطالب</span>':''}
@@ -692,7 +693,7 @@ async function sessionDetail(id){
 // The student signed in on another phone shortly before the exam.
 // The student deleted the account; the record stays with the university.
 // The same university number had an earlier account that was deleted; its exam record is still there.
-const previousRecord = (id, fromSession=null) => id ? ` <span class="link prev" onclick="studentProfile('${id}', ${fromSession ? `'${fromSession}'` : 'null'})">له سجل سابق محذوف</span>` : '';
+const previousRecord = (id, fromSession=null) => id ? ` <span class="link prev" role="button" tabindex="0" onkeydown="if(event.key==='Enter'){event.stopPropagation();this.click()}" onclick="studentProfile('${id}', ${fromSession ? `'${fromSession}'` : 'null'})">له سجل سابق محذوف</span>` : '';
 const deletedChip = at => at ? ` <span class="chip red" style="font-size:11px"${at===true?'':` title="حذف حسابه ${fmtFull(at)}"`}>حساب محذوف</span>` : '';
 const newPhoneChip = x => x.new_phone ? ' <span class="chip amber" style="font-size:11px">جوال جديد</span>' : '';
 const STATUS_RANK = s => (['violation','exit_attempt','screen_opened','not_locked','offline','unlocked_boot','device_detected','unexpected_shutdown'].includes(s)?0
@@ -712,7 +713,7 @@ async function studentProfile(id, fromSession=null){
   let r; try { r = await api('nz_admin_student_profile', {p_account_id:id}); } catch(e) { return toast(errMsg(e)); }
   const a = r.account, med = r.medical, dev = r.devices||[], exams = r.exams||[], ev = r.events||[], ap = r.appeals||[];
   const viol = exams.filter(x=>x.violation).length, examined = exams.filter(x=>x.checked_in_at).length;
-  const examRows = exams.map(x => `<tr style="cursor:pointer" onclick="sessionDetail('${x.session_id}')">
+  const examRows = exams.map(x => `<tr style="cursor:pointer" tabindex="0" onkeydown="if(event.key==='Enter')this.click()" onclick="sessionDetail('${x.session_id}')">
     <td>${esc(x.course_name||'بدون اسم')}</td><td class="muted">${esc(x.hall_name||'—')}</td>
     <td class="muted">${fmtFull(x.checked_in_at || x.created_at)}</td>
     <td class="muted">${esc(x.seat||'—')}</td>
@@ -1341,7 +1342,7 @@ async function owner(){
         <div class="muted" style="margin:4px 0 10px">جامعة تجريبية فيها بوتات، للعرض. ما بتلمس بيانات أي جامعة حقيقية.</div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <a class="btn ghost sm" href="./?demo" target="_blank" rel="noopener">افتح لوحة الجامعة التجريبية</a>
-          <label class="switch"><input type="checkbox" ${cfg.demo_button?'checked':''} onchange="ownerDemoButton(this.checked)"><span></span></label>
+          <label class="switch"><input type="checkbox" aria-label="زر التجربة بشاشة دخول التطبيق" ${cfg.demo_button?'checked':''} onchange="ownerDemoButton(this.checked)"><span></span></label>
           <span>زر التجربة بشاشة دخول التطبيق <span class="muted">(شغّله وقت مراجعة Apple أو عرض، وطفّيه بعدها)</span></span>
         </div>
       </div>` + ownerUnis.map(ownerUniCard).join(''));
@@ -1859,6 +1860,31 @@ async function sessionRows(offset=ses.offset){
 const FINAL = (s, silent) => s.open_alert && !s.violation ? ['تنبيه بلا قرار','red'] : s.violation ? ['مخالفة','red'] : s.status === 'no_device' ? ['بلا جهاز',''] : s.excused ? ['عذر مقبول',''] : silent ? ['انقطع حتى النهاية',''] : ['سليم',''];
 const fmtFull = iso => iso ? new Date(iso).toLocaleString('ar-JO', {year:'numeric', month:'2-digit', day:'2-digit', hour:'numeric', minute:'2-digit', numberingSystem:'latn'}) : '—';
 const fmtClock = iso => iso ? new Date(iso).toLocaleTimeString('ar-JO', {hour:'numeric', minute:'2-digit', second:'2-digit', numberingSystem:'latn'}) : '—';
+// Alerts the proctor left open, or that a phone reported long after the end. Only an admin can still decide.
+const openAlerts = (s, all) => {
+  const list = s.status === 'ended' && me?.account?.role === 'admin' ? all.filter(x => x.open_alert && !x.violation) : [];
+  return !list.length ? '' : `<div class="card"><h2>تنبيهات بلا قرار</h2>
+    <p class="muted" style="margin:0 0 6px">وصلت من جوال الطالب وما انحسمت وقت الامتحان. القرار بيتسجّل باسمك مع السبب.</p>
+    ${list.map(x => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)">
+      <b>${esc(x.full_name)}</b><span class="muted num">${esc(x.university_number||'')}</span>
+      <span>${esc((EVFEED[x.open_alert]||[EV[x.open_alert]||'تنبيه من الجوال'])[0])}${x.alert_at?` · ${fmtClock(x.alert_at)}`:''}</span>
+      <span style="margin-inline-start:auto;display:flex;gap:8px"><button class="btn ghost sm" onclick="decideLate('${s.id}','${x.account_id}','excuse')">قبول عذر</button>
+      <button class="btn danger sm" onclick="decideLate('${s.id}','${x.account_id}','violation')">تسجيل مخالفة</button></span></div>`).join('')}</div>`;
+};
+function decideLate(session, account, decision){
+  const d = $('#dlg');
+  $('#dlgBody').innerHTML = `<h3>${decision === 'violation' ? 'تسجيل مخالفة' : 'قبول عذر'}</h3>
+    <label for="lateNote">السبب</label><textarea id="lateNote" rows="3" maxlength="300"></textarea>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="lateSave" type="button">حفظ القرار</button>
+    <button class="btn ghost" type="button" onclick="$('#dlg').close()">رجوع</button></div>`;
+  $('#lateSave').onclick = async () => {
+    const note = $('#lateNote').value.trim();
+    if (note.length < 3) return toast('اكتب السبب');
+    try { await api('nz_decide', {p_session_id:session, p_account_id:account, p_decision:decision, p_note:note}); d.close(); toast('انحفظ القرار'); sessionDetail(session); }
+    catch(e) { toast(errMsg(e)); }
+  };
+  d.showModal();
+}
 async function printRecord(id){
   let r;
   try { r = await api('nz_admin_session_detail', {p_session_id:id}); } catch(e) { return toast(errMsg(e)); }
@@ -1950,7 +1976,7 @@ function printReport(){
 }
 function saveCsv(name, rows){
   // A leading = + - @ would run as a formula when the file is opened in Excel.
-  const cell = v => `"${String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g,'""')}"`;
+  const cell = v => `"${String(v ?? '').replace(/^([=+\-@\t\r\n＝＋－＠])/, "'$1").replace(/"/g,'""')}"`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'}));
   a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -1973,15 +1999,20 @@ const EV = {decision_release:'إخراج طالب من الامتحان',decisio
   power_approved:'وافق المراقب على الإطفاء',powered_off:'أطفأ جواله بإذن',checked_in:'تم مسحه ودخل القاعة',lock_started:'بدأ القفل',lock_ended:'انتهى القفل',relock:'أُعيد قفله',screen_on:'أضاء الشاشة',screen_off:'أطفأ الشاشة',heartbeat:'نبضة',
   appeal_submitted:'اعتراض من الطالب',appeal_accepted:'قبول الاعتراض وإلغاء المخالفة',appeal_rejected:'رفض الاعتراض',medical_viewed:'عرض الملاحظة الطبية',
   phone_moved:'رفع جواله عن الطاولة',camera_opened:'الكاميرا اشتغلت',screen_lit:'الشاشة ضلّت مضوّية',call_connected:'مكالمة على الجوال',monitor_gap:'المراقبة انقطعت لفترة',app_covered:'إشي غطّى نزاهة',
-  decision_checked:'المراقب شيّك عليه',proctor_joined:'انضم مراقب',codes_issued:'إصدار أكواد تفعيل',student_changed:'تعديل حساب طالب'};
+  decision_checked:'المراقب شيّك عليه',proctor_joined:'انضم مراقب',codes_issued:'إصدار أكواد تفعيل',student_changed:'تعديل حساب طالب',moved_hall:'انتقل إلى قاعة ثانية',hall_released:'إخراج القاعة كاملة',session_extended:'تمديد الوقت'};
 const ACTION = {students_imported:'استيراد طلاب', staff_imported:'استيراد موظفين', staff_saved:'حفظ حساب موظف', student_changed:'تعديل حساب طالب',
   codes_issued:'إصدار أكواد تفعيل', device_revoked:'تسجيل خروج جهاز', '2fa_enabled':'تفعيل التحقق بخطوتين', '2fa_reset':'إعادة ضبط التحقق بخطوتين',
-  login:'دخول إلى اللوحة', invoice_submitted:'تبليغ عن حوالة', admin_added_by_owner:'إضافة مدير من صاحب النظام'};
+  login:'دخول إلى اللوحة', invoice_submitted:'تبليغ عن حوالة', admin_added_by_owner:'إضافة مدير من صاحب النظام',
+  admin_active_by_owner:'إيقاف أو تفعيل مدير من صاحب النظام', medical_saved:'ملاحظة طبية', exam_saved:'حفظ امتحان', exam_deleted:'حذف امتحان'};
 function actionNote(e){
   const d = e.detail || {};
   if (e.type === 'students_imported' || e.type === 'staff_imported') return `جديد ${d.new ?? 0}، تحديث ${d.updated ?? 0}${d.skipped ? `، بدون حفظ ${d.skipped}` : ''}`;
-  if (e.type === 'staff_saved') return [ROLE[d.role], d.active === false ? 'موقوف' : '', d.was_student ? 'كان طالب' : ''].filter(Boolean).join(' · ');
+  if (e.type === 'staff_saved') return [ROLE[d.role], d.active === false ? 'موقوف' : '', d.was_student ? 'كان طالب' : '', d.password ? 'تغيّرت كلمة المرور' : ''].filter(Boolean).join(' · ');
   if (e.type === 'student_changed') return d.active === false ? 'إيقاف' : d.active === true ? 'إعادة تفعيل' : d.reset ? 'إعادة ضبط الدخول' : '';
+  if (e.type === 'medical_saved') return d.removed ? 'حذف' : 'حفظ';
+  if (e.type === 'exam_saved') return [d.course, d.new ? 'جديد' : 'تعديل'].filter(Boolean).join(' · ');
+  if (e.type === 'exam_deleted') return d.course || '';
+  if (e.type === 'admin_active_by_owner') return d.active ? 'تفعيل' : 'إيقاف';
   if (e.type === 'codes_issued') return `${d.count ?? 0} كود`;
   return '';
 }
