@@ -11,6 +11,7 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import org.json.JSONObject
 
 /**
@@ -23,7 +24,9 @@ class PhoneWatch(
     private val report: (type: String, detail: JSONObject) -> Unit,
 ) {
     companion object {
-        private const val LIT_MS = 30_000L
+        private const val LIT_MIN_MS = 30_000L
+        private const val LIT_MAX_MS = 150_000L
+        private const val LIT_MARGIN_MS = 15_000L
         private const val CAMERA_MS = 2_000L
         private const val SAMPLE_US = 200_000
         private const val REPEAT_MS = 60_000L
@@ -89,7 +92,16 @@ class PhoneWatch(
         main.removeCallbacks(lit)
     }
 
-    fun screenOn() { main.removeCallbacks(lit); main.postDelayed(lit, LIT_MS) }
+    /**
+     * A notification lights the screen by itself, and it then stays on for the phone's own timeout, because
+     * the exam screen shows over the lock. Only a screen that outlasts that timeout was kept on by somebody.
+     */
+    private fun litAfter(): Long {
+        val timeout = Settings.System.getInt(ctx.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, 30_000).toLong()
+        return (timeout + LIT_MARGIN_MS).coerceIn(LIT_MIN_MS, LIT_MAX_MS)
+    }
+
+    fun screenOn() { main.removeCallbacks(lit); main.postDelayed(lit, litAfter()) }
     fun screenOff() = main.removeCallbacks(lit)
 
     /** Called on every service tick: a call that lasts two ticks was answered, not just ringing. */

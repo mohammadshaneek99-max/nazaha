@@ -74,6 +74,8 @@ class LockService : Service() {
                     store.addEvent("screen_off", Util.battery(c))
                     main.removeCallbacks(openCheck)
                     watch?.screenOff()
+                    // Some phones freeze the app from here on, and the beacon would go on saying the screen is lit.
+                    if (store.isActive()) updateBeacon()
                     sendSoon()
                 }
                 Intent.ACTION_USER_PRESENT -> {
@@ -86,6 +88,7 @@ class LockService : Service() {
                     store.screenOn = true
                     store.addEvent("screen_on", Util.battery(c))
                     watch?.screenOn()
+                    if (store.isActive()) updateBeacon()
                     main.removeCallbacks(openCheck)
                     main.postDelayed(openCheck, OPEN_CHECK_MS)
                     // Show the exam screen above the keyguard.
