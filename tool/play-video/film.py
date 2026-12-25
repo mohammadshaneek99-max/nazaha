@@ -79,6 +79,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     proctor("open")
     adb("shell", "am", "force-stop", APP)
+    adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     adb("emu", "screenrecord", "start", "--time-limit", "175", "--fps", "30", "--bit-rate", "8000000", f"{OUT}/exam.webm")
     t0 = time.time()
@@ -102,15 +103,17 @@ def main():
     mark("scanned")
     time.sleep(5)
     shot("pinning")
-    print("window:", [n[0] for n in nodes() if n[0]], flush=True)
-    if tap("لا شكر|No thanks|لا،|لا, ", 8):
-        mark("pin_declined")
+    # The pinning question belongs to System UI and is missing from the window dump: "No thanks" by place.
+    adb("shell", "input", "tap", "458", "2299")
+    mark("pin_declined")
     time.sleep(3)
     proctor("start")
     mark("started")
     time.sleep(6)
     shot("running")
     mark("shade_during")
+    shade()  # the exam screen is full screen: the first swipe brings the status bar, the second the shade
+    time.sleep(1)
     shade()
     time.sleep(3)
     shot("notification-during")
