@@ -92,6 +92,9 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     private let defaults = UserDefaults(suiteName: NazahaLock.appGroup) ?? .standard
     private var assessment: AEAssessmentSession?
     private var screenOn = true
+    /// When the screen was last reported dark, and whether the phone has really locked since.
+    private var darkAt = Date.distantPast
+    private var lockSeen = false
     private var webAuth: ASWebAuthenticationSession?
     /// Counts sign-in pages, so a late answer of an older one does not drop the page that replaced it.
     private var webAuthAttempt = 0
@@ -459,9 +462,14 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     /// A read from the proctor's phone can be the first code to run since iOS suspended the app, and
     /// iOS may have dropped the lock or unlock notice meanwhile.
     private func syncScreenState() {
-        let unlocked = UIApplication.shared.isProtectedDataAvailable
-        if unlocked && !screenOn { screenOnNotif() }
-        if !unlocked && screenOn { screenOff() }
+        guard UIApplication.shared.isProtectedDataAvailable else {
+            if screenOn { screenOff() }
+            lockSeen = true
+            return
+        }
+        // iOS announces the lock some ten seconds before the data is closed. A read in between finds the
+        // phone still open, which is not an unlock: nobody has touched it.
+        if !screenOn && (lockSeen || Date().timeIntervalSince(darkAt) > 20) { screenOnNotif() }
     }
 
     // MARK: - Bell
@@ -649,6 +657,8 @@ final class NazahaLock: NSObject, AEAssessmentSessionDelegate, ASWebAuthenticati
     @objc private func screenOff() {
         guard screenOn else { return }
         screenOn = false
+        darkAt = Date()
+        lockSeen = false
         guard isActive else { return }
         addEvent("screen_off")
         runInBackground(seconds: 0) { done in self.heartbeat(status: "screen_off", done: done) }
